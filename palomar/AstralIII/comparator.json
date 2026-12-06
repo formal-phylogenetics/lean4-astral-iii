@@ -13,6 +13,7 @@
     "AstralIIIChallenge.not_le_alpha_valpha",
     "AstralIIIChallenge.not_ualpha_ge",
     "AstralIIIChallenge.alpha_prune_wrong",
+    "AstralIIIChallenge.alpha_prune_wrong_root",
     "AstralIIIChallenge.eq4_not_twice",
     "AstralIIIChallenge.polytree_edges_gt"
   ],

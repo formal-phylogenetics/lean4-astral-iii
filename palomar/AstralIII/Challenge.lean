@@ -422,6 +422,29 @@ def cex6X : Finset (Finset (Fin 6)) :=
     {1, 2, 3, 4, 5}, {1, 3, 4, 5}, {1, 3, 5}, {1, 5}, {2}, {2, 3, 4}, {2, 3, 4, 5}, {2, 4},
     {2, 4, 5}, {3}, {4}, {4, 5}, {5}}
 
+/-- The gene trees of the counterexample at the root with every side of the gene trees in the
+constraint set, on the species `0, …, 5`: the binary tree with the splits `0234|15`, `034|125`,
+`03|1245`, given three times, and the one with `0145|23`, `0234|15`, `04|1235`, given twice. -/
+def cexRootGenes : Fin 5 → Finset (Finset (Fin 6)) :=
+  let g₁ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {1, 5}, {0, 3, 4}, {1, 2, 5}, {0, 2, 3, 4}, {1, 2, 4, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  let g₂ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 4}, {1, 5}, {2, 3}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  ![g₁, g₁, g₁, g₂, g₂]
+
+/-- The constraint set of the counterexample at the root with every side of the gene trees: the
+sides of the gene trees `cexRootGenes`, and the clusters `{0,1,3}`, `{0,1,3,4}` and their
+complements. -/
+def cexRootX : Finset (Finset (Fin 6)) :=
+  {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {0, 4}, {1, 5}, {2, 3}, {2, 5}, {0, 1, 3}, {0, 3, 4},
+    {1, 2, 5}, {2, 4, 5}, {0, 1, 3, 4}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5}, {1, 2, 4, 5},
+    {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+    {1, 2, 3, 4, 5}}
+
 end AstralIIIChallenge
 -- END SHARED DEFINITIONS
 
@@ -528,6 +551,23 @@ theorem alpha_prune_wrong :
         V cex6Genes cex6X {0, 1, 2, 3, 5} = 26 ∧
         ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cex6Genes cex6X ordV ∧
           prunedValue cex6Genes cex6X 3 ordα ordV {0, 1, 2, 3, 5} = 24 := by
+  sorry
+
+/-- **The second stage of the α-trimming can return a suboptimal tree** (Zhang et al. 2018,
+"Two-staged α-trimming": "While any choice of `α ≥ 1` would guarantee the correct solution to the
+dynamic programming"): on six species, with two binary gene trees, the first given three times and
+the second twice, `X` made of every side of the gene trees and four more clusters, `α = 2`, an ordering
+for the first stage and the resolutions in the decreasing order of `U(A, Aᵢ)` in the second, the
+recursion's value is `61` at `L`, the largest score of a binary tree with sides in `X`, and at
+`L - {0}`; the trimmed recursion at `L - {0}`, which ASTRAL's code computes for its root split
+`{0} | L - {0}`, returns `58`. -/
+theorem alpha_prune_wrong_root :
+    (∀ i, IsBinaryTree (cexRootGenes i)) ∧ (∀ i, cexRootGenes i ⊆ cexRootX) ∧
+      (∀ A ∈ cexRootX, Aᶜ ∈ cexRootX) ∧ IsResolvable cexRootX ∧
+      V cexRootGenes cexRootX univ = 61 ∧ V cexRootGenes cexRootX {0}ᶜ = 61 ∧
+      ∃ ordα : Finset (Fin 6) → List (Finset (Fin 6)), IsOrdering cexRootX ordα ∧
+        ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cexRootGenes cexRootX ordV ∧
+          prunedValue cexRootGenes cexRootX 2 ordα ordV {0}ᶜ = 58 := by
   sorry
 
 /-- **`QI` on a quartet tree** (compared; Zhang et al. 2018, "ASTRAL-I and ASTRAL-II algorithms"): the

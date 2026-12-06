@@ -430,5 +430,28 @@ def cex6X : Finset (Finset (Fin 6)) :=
     {1, 2, 3, 4, 5}, {1, 3, 4, 5}, {1, 3, 5}, {1, 5}, {2}, {2, 3, 4}, {2, 3, 4, 5}, {2, 4},
     {2, 4, 5}, {3}, {4}, {4, 5}, {5}}
 
+/-- The gene trees of the counterexample at the root with every side of the gene trees in the
+constraint set, on the species `0, …, 5`: the binary tree with the splits `0234|15`, `034|125`,
+`03|1245`, given three times, and the one with `0145|23`, `0234|15`, `04|1235`, given twice. -/
+def cexRootGenes : Fin 5 → Finset (Finset (Fin 6)) :=
+  let g₁ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {1, 5}, {0, 3, 4}, {1, 2, 5}, {0, 2, 3, 4}, {1, 2, 4, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  let g₂ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 4}, {1, 5}, {2, 3}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  ![g₁, g₁, g₁, g₂, g₂]
+
+/-- The constraint set of the counterexample at the root with every side of the gene trees: the
+sides of the gene trees `cexRootGenes`, and the clusters `{0,1,3}`, `{0,1,3,4}` and their
+complements. -/
+def cexRootX : Finset (Finset (Fin 6)) :=
+  {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {0, 4}, {1, 5}, {2, 3}, {2, 5}, {0, 1, 3}, {0, 3, 4},
+    {1, 2, 5}, {2, 4, 5}, {0, 1, 3, 4}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5}, {1, 2, 4, 5},
+    {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+    {1, 2, 3, 4, 5}}
+
 end AstralIIIChallenge
 -- END SHARED DEFINITIONS

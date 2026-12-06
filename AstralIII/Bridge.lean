@@ -30,7 +30,7 @@ theorems to the Challenge's statements.
   guarantees (`Additions.isValid_toAstralIII`).
 * The α-trimming: `isOrdering_iff`, `isResolvable_iff`, `valpha_eq`, `Valpha_eq`; `Vsplit_eq`,
   `Usplit_eq`, `Ualpha_eq`, `isUOrdering_iff`; the second stage, `prunedValue_eq`; and the instances
-  of the counterexamples, `cexGenes_eq`, `cexX_eq`, `cex6Genes_eq`, `cex6X_eq`.
+  of the counterexamples, `cexGenes_eq`, `cexX_eq`, `cex6Genes_eq`, `cex6X_eq`, `cexRootGenes_eq`, `cexRootX_eq`.
 -/
 
 @[expose] public noncomputable section
@@ -370,5 +370,9 @@ theorem cexX_eq : cexX = AstralIII.cexX := rfl
 theorem cex6Genes_eq : cex6Genes = AstralIII.cex6Genes := rfl
 
 theorem cex6X_eq : cex6X = AstralIII.cex6X := rfl
+
+theorem cexRootGenes_eq : cexRootGenes = AstralIII.cexRootGenes := rfl
+
+theorem cexRootX_eq : cexRootX = AstralIII.cexRootX := rfl
 
 end AstralIIIChallenge

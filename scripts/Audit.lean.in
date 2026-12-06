@@ -132,8 +132,11 @@ meta def paperResults : List (String × Name) :=
    ("V_alpha <= V", ``AstralIII.valpha_le),
    ("V_alpha pruning", ``AstralIII.valpha_prune),
    ("V <= alpha V_alpha, counterex.", ``AstralIII.not_le_alpha_valpha),
+   ("V <= alpha V_alpha, counterex. with sides", ``AstralIII.not_le_alpha_valpha_of_sides),
    ("U_alpha >= V, counterex.", ``AstralIII.not_ualpha_ge),
    ("Stage 2 pruning, counterex.", ``AstralIII.alpha_prune_wrong),
+   ("Stage 2, counterex. at the root", ``AstralIII.alpha_prune_wrong_root),
+   ("Stage 2, counterex. at the root with sides", ``AstralIII.alpha_prune_wrong_root_of_sides),
    ("V_alpha <= V, counterex.", ``AstralIII.valpha_gt_of_not_resolvable),
    ("V <= alpha^(|A|-1) V_alpha", ``AstralIII.v_le_pow_valpha),
    ("U_alpha corrected", ``AstralIII.ualphaPow_ge),
@@ -149,7 +152,8 @@ meta def solutionResults : List Name :=
    ``AstralIIIChallenge.lemma2, ``AstralIIIChallenge.theorem1, ``AstralIIIChallenge.card_X_le_default,
    ``AstralIIIChallenge.theorem1_astral3, ``AstralIIIChallenge.U_bound,
    ``AstralIIIChallenge.not_le_alpha_valpha, ``AstralIIIChallenge.not_ualpha_ge,
-   ``AstralIIIChallenge.alpha_prune_wrong, ``AstralIIIChallenge.eq4_not_twice,
+   ``AstralIIIChallenge.alpha_prune_wrong, ``AstralIIIChallenge.alpha_prune_wrong_root,
+   ``AstralIIIChallenge.eq4_not_twice,
    ``AstralIIIChallenge.polytree_edges_gt]
 
 /-- Lean's standard axioms. -/

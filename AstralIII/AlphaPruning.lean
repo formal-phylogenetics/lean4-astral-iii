@@ -179,9 +179,9 @@ theorem al_V_eq_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
   funext A B C
   ring
 
-/-- **The recursion solves the constrained problem, for binary gene trees** (`recursion`;
-`recursion_solves` with the formula for binary gene trees, `weightFormula_of_binary`, in place of
-ASTRAL-II's weight formula). For binary gene trees and a constraint set `X` from which some binary
+/-- **The recursion solves the constrained problem, for binary gene trees**: `recursion_solves`, by
+its proof, with the formula for binary gene trees (`weightFormula_of_binary`) in place of ASTRAL-II's
+weight formula. For binary gene trees and a constraint set `X` from which some binary
 tree draws its bipartitions, `V(L)` is the largest score of a binary tree whose sides lie in `X`. -/
 theorem recursion_solves_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {X : Finset (Finset L)} (hX : IsConstraintSet X)
