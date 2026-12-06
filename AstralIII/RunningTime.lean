@@ -445,6 +445,40 @@ def astral3Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (r : L) (pi
     (X : Finset (Finset L)) : ℕ :=
   #(Astral.allowedTripartitions X) * (lemma2Operations 𝒯 (fun _ => r) pick + 1)
 
+/-- From Lemma 2: with at least one gene tree on at least three species, `D ≥ 1` (the operations of
+Lemma 2 count the cluster `{r}` of the polytree, and are at most `13 D`), so that Lemma 2 and one
+step of the recursion take at most `14 D` operations. -/
+private theorem rt_lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
+    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) :
+    1 ≤ D 𝒯 ∧ lemma2Operations 𝒯 (fun _ => r) pick ≤ 13 * D 𝒯 ∧
+      lemma2Operations 𝒯 (fun _ => r) pick + 1 ≤ 14 * D 𝒯 := by
+  obtain ⟨-, -, hub⟩ := lemma2 𝒯 h𝒯 hk hn r hpick ∅ ∅ ∅
+  have hr : ({r} : Finset L) ∈ polytreeClusters 𝒯 (fun _ => r) := by
+    refine mem_erase.2 ⟨fun h => ?_, mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _,
+      mem_rootedAt.2 (Or.inr (Or.inl rfl))⟩⟩
+    have := congrArg card h
+    rw [card_singleton, card_univ] at this
+    omega
+  have hpos : 1 ≤ lemma2Operations 𝒯 (fun _ => r) pick := by
+    unfold lemma2Operations
+    have := card_pos.2 ⟨_, hr⟩
+    omega
+  omega
+
+/-- For `x ≥ 2`, `5x/4 ≤ x^{1.726}`: `x^{0.726} ≥ x^{1/2} ≥ √2`. -/
+private theorem rt_rpow_ge {x : ℝ} (hx : 2 ≤ x) : 5 / 4 * x ≤ x ^ (1.726 : ℝ) := by
+  have hx0 : 0 < x := by linarith
+  have hs : (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
+    norm_num
+  have hs0 : 0 ≤ x ^ (1 / 2 : ℝ) := Real.rpow_nonneg hx0.le _
+  have h54 : 5 / 4 ≤ x ^ (1 / 2 : ℝ) := by nlinarith
+  have hmono : x ^ (1 / 2 : ℝ) ≤ x ^ (0.726 : ℝ) :=
+    Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
+  rw [show (1.726 : ℝ) = 1 + 0.726 by norm_num, rt_rpow_one_add hx0]
+  nlinarith
+
 /-- **Theorem 1** (`thm1`, Zhang et al. 2018, Theorem 1: "The running time of ASTRAL-III grows as
 `O(D(nk)^{1.726})` for both binary and multifurcating gene trees"), and feature 4. For `k ≥ 1`
 unrooted gene trees on `n ≥ 3` species and a nonempty `X`, at most `28 D |X|^{1.726}` operations; with
@@ -456,7 +490,27 @@ theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, 
       ∀ C : ℝ, (#X : ℝ) ≤ C * Fintype.card L * k →
         (astral3Operations 𝒯 r pick X : ℝ) ≤
           28 * C ^ (1.726 : ℝ) * D 𝒯 * ((Fintype.card L * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
-  sorry
+  set n := Fintype.card L
+  obtain ⟨-, -, hl⟩ := rt_lemma2 𝒯 h𝒯 hk hn r hpick
+  -- `|Y| + |X|` tripartitions (Kane and Tao), each scored by Lemma 2 in `O(D)`
+  have hnat : astral3Operations 𝒯 r pick X ≤ (#(Y X) + #X) * (14 * D 𝒯) :=
+    Nat.mul_le_mul (card_allowed_le X) hl
+  have h1 : (astral3Operations 𝒯 r pick X : ℝ) ≤ 28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) := by
+    calc (astral3Operations 𝒯 r pick X : ℝ) ≤ (((#(Y X) + #X) * (14 * D 𝒯) : ℕ) : ℝ) := by
+          exact_mod_cast hnat
+      _ = ((#(Y X) + #X : ℕ) : ℝ) * (14 * (D 𝒯 : ℝ)) := by push_cast; ring
+      _ ≤ (2 * (#X : ℝ) ^ (1.726 : ℝ)) * (14 * (D 𝒯 : ℝ)) := by
+          gcongr
+          exact rt_card_add_le hX
+      _ = 28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) := by ring
+  refine ⟨h1, fun C hC => h1.trans ?_⟩
+  have h1X : (1 : ℝ) ≤ #X := by exact_mod_cast hX.card_pos
+  have hn' : (0 : ℝ) ≤ n := Nat.cast_nonneg _
+  have hk' : (0 : ℝ) ≤ k := Nat.cast_nonneg _
+  have hp := rt_rpow_le_of_le h1X hn' hk' hC (a := 1.726) (by norm_num)
+  calc 28 * (D 𝒯 : ℝ) * (#X : ℝ) ^ (1.726 : ℝ)
+      ≤ 28 * (D 𝒯 : ℝ) * (C ^ (1.726 : ℝ) * ((n : ℝ) * k) ^ (1.726 : ℝ)) := by gcongr
+    _ = 28 * C ^ (1.726 : ℝ) * D 𝒯 * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by push_cast; ring
 
 /-- **Theorem 1 for the constraint set of ASTRAL-III** (`thm1`): with `X` built by ASTRAL-III's
 heuristics with their defaults, at most `28 · 29344^{1.726} · D (nk)^{1.726}` operations. -/
@@ -466,7 +520,17 @@ theorem theorem1_astral3 {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (ha : a.IsValid 25) (hR : a.R ≤ 7) (hM : a.M ≤ 205) (hQ : a.Q ≤ 9) :
     (astral3Operations 𝒯 r pick a.X : ℝ) ≤
       28 * (29344 : ℝ) ^ (1.726 : ℝ) * D 𝒯 * ((Fintype.card L * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
-  sorry
+  -- `X` holds the sides of the gene trees, among them `{r}`
+  have hX : a.X.Nonempty := by
+    have hr : ({r} : Finset L) ∈ 𝒯 ⟨0, hk⟩ :=
+      ((h𝒯 ⟨0, hk⟩).isSplitFamily (by omega)).singleton_mem r
+    refine ⟨{r}, ?_⟩
+    unfold Additions.X
+    exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _
+      (mem_union_left _ (mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _, hr⟩)))))
+  have hc : (#a.X : ℝ) ≤ 29344 * Fintype.card L * k := by
+    exact_mod_cast card_X_le_default h𝒯 hk ha hR hM hQ
+  exact (theorem1 𝒯 h𝒯 hk hn r hpick hX).2 29344 hc
 
 /-- **Theorem 1, with the search for the allowed tripartitions** (`thm1:enumeration`). Adding
 lean4-astral's count of the search (one operation for each pair `A' ⊂ A` of clusters of `X ∪ {L}`)
@@ -477,7 +541,20 @@ theorem theorem1_with_enumeration {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (hX : X.Nonempty) :
     ((astral3Operations 𝒯 r pick X + Astral.recursionOperations X : ℕ) : ℝ) ≤
       28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) + 2 * (#X : ℝ) ^ 2 := by
-  sorry
+  have h1 := (theorem1 𝒯 h𝒯 hk hn r hpick hX).1
+  -- the search: for each `A ∈ X ∪ {L}`, the `A' ∈ X` inside it
+  have h2 : Astral.recursionOperations X ≤ 2 * #X ^ 2 := by
+    unfold Astral.recursionOperations
+    calc ∑ A ∈ insert univ X, #(X.filter fun A' => A' ⊂ A) ≤ ∑ _A ∈ insert univ X, #X :=
+          sum_le_sum fun _ _ => card_filter_le _ _
+      _ = #(insert univ X) * #X := by rw [sum_const, smul_eq_mul]
+      _ ≤ (#X + 1) * #X := Nat.mul_le_mul_right _ (card_insert_le _ _)
+      _ ≤ 2 * #X ^ 2 := by
+          have := hX.card_pos
+          nlinarith
+  have h2' : (Astral.recursionOperations X : ℝ) ≤ 2 * (#X : ℝ) ^ 2 := by exact_mod_cast h2
+  push_cast
+  linarith
 
 /-- ASTRAL-III's operations with the trimming (features 5 and 6): the bounds `U(A) = w(A|A|L)/2 -
 w(A|A|A)/3` of all the clusters of `X ∪ {L}`, two weights each by Lemma 2, and two passes of the
@@ -496,7 +573,43 @@ theorem features56 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i
     {S₁ S₂ : Finset (Finset L × Finset L)} (h₁ : S₁ ⊆ Astral.allowedTripartitions X)
     (h₂ : S₂ ⊆ Astral.allowedTripartitions X) :
     (trimmedOperations 𝒯 r pick X S₁ S₂ : ℝ) ≤ 82 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) := by
-  sorry
+  obtain ⟨-, hl13, hl14⟩ := rt_lemma2 𝒯 h𝒯 hk hn r hpick
+  have hS : #S₁ + #S₂ ≤ 2 * (#(Y X) + #X) := by
+    have := card_le_card h₁
+    have := card_le_card h₂
+    have := card_allowed_le X
+    omega
+  -- the bounds `U`: `2(|X| + 1)` weights; the two passes: at most twice the allowed tripartitions
+  have hnat : trimmedOperations 𝒯 r pick X S₁ S₂ ≤ D 𝒯 * (54 * #X + 26 + 28 * #(Y X)) := by
+    unfold trimmedOperations
+    calc (#X + 1) * (2 * lemma2Operations 𝒯 (fun _ => r) pick) +
+          (#S₁ + #S₂) * (lemma2Operations 𝒯 (fun _ => r) pick + 1)
+        ≤ (#X + 1) * (2 * (13 * D 𝒯)) + (2 * (#(Y X) + #X)) * (14 * D 𝒯) :=
+          Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hl13))
+            (Nat.mul_le_mul hS hl14)
+      _ = D 𝒯 * (54 * #X + 26 + 28 * #(Y X)) := by ring
+  have hcast : (trimmedOperations 𝒯 r pick X S₁ S₂ : ℝ) ≤
+      (D 𝒯 : ℝ) * (54 * (#X : ℝ) + 26 + 28 * (#(Y X) : ℝ)) := by exact_mod_cast hnat
+  refine hcast.trans ?_
+  rw [show 82 * (D 𝒯 : ℝ) * (#X : ℝ) ^ (1.726 : ℝ) = (D 𝒯 : ℝ) * (82 * (#X : ℝ) ^ (1.726 : ℝ)) by
+    ring]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  rcases (show #X = 1 ∨ 2 ≤ #X by have := hX.card_pos; omega) with h1 | h2
+  · -- one cluster: no tripartition in `Y`
+    have hY : #(Y X) = 0 := by
+      rw [card_eq_zero, Y, image_eq_empty, filter_eq_empty_iff]
+      rintro p hp ⟨hss, -⟩
+      obtain ⟨hp1, hp2⟩ := mem_product.1 hp
+      exact hss.ne (card_le_one.1 h1.le _ hp2 _ hp1)
+    rw [hY, h1]
+    norm_num
+  · have hx : (2 : ℝ) ≤ #X := by exact_mod_cast h2
+    have h1X : (1 : ℝ) ≤ #X := by linarith
+    obtain ⟨-, hlt, -, -⟩ := External.KaneTao2017.three_div_p_bounds
+    have hY : (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) :=
+      (card_Y_le X).trans (Real.rpow_le_rpow_of_exponent_le h1X hlt.le)
+    have := rt_rpow_ge hx
+    linarith
 
 /-- **ASTRAL-II's search space can be exponential** (`astral2:exponential`, "In the worst case, `|X|`
 can grow exponentially, and thus, ASTRAL-II does not guarantee polynomial running time"). With all
