@@ -100,13 +100,131 @@ decreasing_by
       | exact card_lt_of_mem_astralSplits h
       | exact card_sdiff_lt_of_mem_astralSplits h
 
+/-! ### The fold of `V_α` -/
+
+/-- On a single species, `V_α(A) = 0`. -/
+theorem al_valpha_of_card_eq_one (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
+    (α : ℝ) (ord : Finset L → List (Finset L)) {A : Finset L} (h : #A = 1) :
+    valpha wt X α ord A = 0 := by
+  rw [valpha, ite_eq_left h]
+
+/-- On a single species, `V_α(A) = 0`. -/
+@[simp]
+theorem al_valpha_singleton (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
+    (α : ℝ) (ord : Finset L → List (Finset L)) (x : L) : valpha wt X α ord {x} = 0 :=
+  al_valpha_of_card_eq_one wt X α ord (card_singleton x)
+
+/-- `V_α(A)` on a cluster that is not a single species, as a fold over the listed resolutions. -/
+theorem al_valpha_of_card_ne_one (wt : Finset L → Finset L → Finset L → ℝ)
+    (X : Finset (Finset L)) (α : ℝ) (ord : Finset L → List (Finset L)) {A : Finset L}
+    (h : #A ≠ 1) :
+    valpha wt X α ord A = ((ord A).filter (· ∈ astralSplits X A)).foldl (fun cur A' =>
+      if α * cur < valpha wt X α ord A' + valpha wt X α ord (A \ A') + wt A' (A \ A') Aᶜ
+      then valpha wt X α ord A' + valpha wt X α ord (A \ A') + wt A' (A \ A') Aᶜ
+      else cur) 0 := by
+  rw [valpha, ite_eq_right h]
+  exact List.foldl_attach (f := fun cur A' =>
+    if α * cur < valpha wt X α ord A' + valpha wt X α ord (A \ A') + wt A' (A \ A') Aᶜ
+    then valpha wt X α ord A' + valpha wt X α ord (A \ A') + wt A' (A \ A') Aᶜ
+    else cur)
+
+omit [Fintype L] in
+/-- For an ordering, every listed cluster is a resolution. -/
+theorem al_filter_ord {X : Finset (Finset L)} {ord : Finset L → List (Finset L)}
+    (hord : IsOrdering X ord) (A : Finset L) :
+    (ord A).filter (· ∈ astralSplits X A) = ord A :=
+  List.filter_eq_self.2 fun A' hA' => by simpa using ((hord A).2 A').1 hA'
+
+/-- A fold whose step keeps the accumulator or replaces it by the value of `g` at the element ends
+at the initial value or at a value of `g` on the list. -/
+theorem al_foldl_eq_or_exists {β γ : Type*} (f : γ → β → γ) (g : β → γ)
+    (hf : ∀ c x, f c x = c ∨ f c x = g x) (l : List β) (c : γ) :
+    l.foldl f c = c ∨ ∃ x ∈ l, l.foldl f c = g x := by
+  induction l generalizing c with
+  | nil => exact Or.inl rfl
+  | cons x l ih =>
+    rw [List.foldl_cons]
+    rcases ih (f c x) with h | ⟨y, hy, h⟩
+    · rcases hf c x with h' | h'
+      · exact Or.inl (h.trans h')
+      · exact Or.inr ⟨x, by simp, h.trans h'⟩
+    · exact Or.inr ⟨y, List.mem_cons_of_mem _ hy, h⟩
+
+/-- With `α = 1` the fold is a running maximum. -/
+theorem al_foldl_max {β : Type*} [DecidableEq β] (g : β → ℝ) (l : List β) (c : ℝ) :
+    ((l.foldl (fun cur x => if 1 * cur < g x then g x else cur) c : ℝ) : WithBot ℝ) =
+      (c : WithBot ℝ) ⊔ l.toFinset.sup fun x => (g x : WithBot ℝ) := by
+  induction l generalizing c with
+  | nil => simp
+  | cons x l ih =>
+    rw [List.foldl_cons, ih, List.toFinset_cons, Finset.sup_insert, ← sup_assoc, one_mul,
+      ← max_def_lt, WithBot.coe_max]
+
+/-- The weights of Eq. 3 are nonnegative. -/
+theorem al_w_nonneg {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
+    0 ≤ w 𝒯 A B C := by
+  unfold w
+  positivity
+
+/-- For nonnegative weights, a cluster with a tree has a nonnegative value. -/
+theorem al_recValue_nonneg {wt : Finset L → Finset L → Finset L → ℝ}
+    (hwt : ∀ A B C, 0 ≤ wt A B C) {X : Finset (Finset L)} {A : Finset L} {R : Finset (Finset L)}
+    (hR : IsBinaryClusterTree X A R) : 0 ≤ recValue wt X A := by
+  induction hR with
+  | leaf x => rw [recValue_of_card_eq_one wt X (card_singleton x)]
+  | @node A B RA RB hA hB hAB hRA hRB ihA ihB =>
+    have hAne := hRA.nonempty A hRA.self_mem
+    have hBne := hRB.nonempty B hRB.self_mem
+    have hcard : #(A ∪ B) ≠ 1 := by
+      rw [card_union_of_disjoint hAB]
+      have h1 := card_pos.2 hAne
+      have h2 := card_pos.2 hBne
+      omega
+    have hAT : A ⊂ A ∪ B := by
+      obtain ⟨x, hx⟩ := hBne
+      exact (ssubset_iff_of_subset subset_union_left).2
+        ⟨x, mem_union_right _ hx, fun hxA => disjoint_left.1 hAB hxA hx⟩
+    have hsd : (A ∪ B) \ A = B := union_sdiff_cancel_left hAB
+    have hmem : A ∈ astralSplits X (A ∪ B) := mem_filter.2 ⟨hA, hAne, hAT, by rwa [hsd]⟩
+    rw [recValue_of_card_ne_one wt X hcard]
+    refine le_trans ?_ (le_sup hmem)
+    simp only [hsd]
+    have hw : (0 : WithBot ℝ) ≤ ((wt A B (A ∪ B)ᶜ : ℝ) : WithBot ℝ) := by
+      exact_mod_cast hwt A B (A ∪ B)ᶜ
+    simpa using add_le_add (add_le_add ihA ihB) hw
+
 /-- **`α = 1` reproduces the recursion** (`Valpha:one`: "`α = 1` simply reproduces our existing
 dynamic programming"), on a cluster with a tree when every cluster of `X` has one. -/
 theorem valpha_one {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Finset L)}
     {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) (hX : IsResolvable X)
     {A : Finset L} (hA : ∃ R, IsBinaryClusterTree X A R) :
     ((Valpha 𝒯 X 1 ord A : ℝ) : WithBot ℝ) = V 𝒯 X A := by
-  sorry
+  induction hn : #A using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+  by_cases h1 : #A = 1
+  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, recValue_of_card_eq_one _ _ h1,
+      WithBot.coe_zero]
+  obtain ⟨R, hR⟩ := hA
+  have h0 : 0 ≤ V 𝒯 X A := al_recValue_nonneg (al_w_nonneg 𝒯) hR
+  have hfold := al_foldl_max (fun A' => valpha (w 𝒯) X 1 ord A' + valpha (w 𝒯) X 1 ord (A \ A') +
+    w 𝒯 A' (A \ A') Aᶜ) (ord A) 0
+  have hfin : (ord A).toFinset = astralSplits X A := by
+    ext A'
+    simp [(hord A).2]
+  have hsup : ((astralSplits X A).sup fun A' => ((valpha (w 𝒯) X 1 ord A' +
+      valpha (w 𝒯) X 1 ord (A \ A') + w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)) = V 𝒯 X A := by
+    rw [V, recValue_of_card_ne_one _ _ h1]
+    refine Finset.sup_congr rfl fun A' hs => ?_
+    obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hs
+    have e1 := ih _ (hn ▸ card_lt_of_mem_astralSplits hs) (hX A' hAX) rfl
+    have e2 := ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits hs) (hX _ hcX) rfl
+    rw [Valpha, V] at e1 e2
+    rw [← e1, ← e2]
+    push_cast
+    rfl
+  rw [Valpha, al_valpha_of_card_ne_one _ _ _ _ h1, al_filter_ord hord, hfold, hfin, hsup,
+    WithBot.coe_zero]
+  exact sup_eq_right.2 h0
 
 /-- **`V_α ≤ V`** (`Valpha:bounds`, first part: "Observe that `V_α(A) ≤ V(A)`"), on a cluster with a
 tree when every cluster of `X` has one. -/
@@ -114,7 +232,32 @@ theorem valpha_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Fi
     {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) (hX : IsResolvable X)
     {A : Finset L} (hA : ∃ R, IsBinaryClusterTree X A R) :
     ((Valpha 𝒯 X α ord A : ℝ) : WithBot ℝ) ≤ V 𝒯 X A := by
-  sorry
+  induction hn : #A using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+  by_cases h1 : #A = 1
+  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, recValue_of_card_eq_one _ _ h1,
+      WithBot.coe_zero]
+  obtain ⟨R, hR⟩ := hA
+  have h0 : 0 ≤ V 𝒯 X A := al_recValue_nonneg (al_w_nonneg 𝒯) hR
+  rw [Valpha, al_valpha_of_card_ne_one _ _ _ _ h1, al_filter_ord hord]
+  rcases al_foldl_eq_or_exists (fun cur A' =>
+      if α * cur < valpha (w 𝒯) X α ord A' + valpha (w 𝒯) X α ord (A \ A') + w 𝒯 A' (A \ A') Aᶜ
+      then valpha (w 𝒯) X α ord A' + valpha (w 𝒯) X α ord (A \ A') + w 𝒯 A' (A \ A') Aᶜ
+      else cur) (fun A' => valpha (w 𝒯) X α ord A' + valpha (w 𝒯) X α ord (A \ A') +
+        w 𝒯 A' (A \ A') Aᶜ)
+      (fun c x => by split_ifs <;> simp) (ord A) 0 with h | ⟨A', hA', h⟩
+  · rw [h, WithBot.coe_zero]
+    exact h0
+  · rw [h]
+    have hs : A' ∈ astralSplits X A := ((hord A).2 A').1 hA'
+    obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hs
+    have e1 := ih _ (hn ▸ card_lt_of_mem_astralSplits hs) (hX A' hAX) rfl
+    have e2 := ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits hs) (hX _ hcX) rfl
+    rw [Valpha, V] at e1 e2
+    rw [V, recValue_of_card_ne_one _ _ h1]
+    refine le_trans ?_ (le_sup hs)
+    push_cast
+    exact add_le_add (add_le_add e1 e2) le_rfl
 
 /-- **The first-stage pruning** (`Valpha:prune`: "for any `i < j`, if `α V_α(A, Aᵢ) ≥ U(A, A_j)`, then it
 is guaranteed that `α V_α(A, Aᵢ) ≥ V_α(A, A_j)`"), when `A_j` is a resolution of `A` and every cluster of
@@ -125,7 +268,14 @@ theorem valpha_prune (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     {A Ai Aj : Finset L} (hj : Aj ∈ astralSplits X A)
     (h : Usplit 𝒯 A Aj ≤ α * ValphaSplit 𝒯 X α ord A Ai) :
     ValphaSplit 𝒯 X α ord A Aj ≤ α * ValphaSplit 𝒯 X α ord A Ai := by
-  sorry
+  refine le_trans ?_ h
+  obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hj
+  have h1 : Valpha 𝒯 X α ord Aj ≤ U 𝒯 Aj :=
+    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX Aj hAX)).trans (U_bound hW 𝒯 h𝒯 X Aj))
+  have h2 : Valpha 𝒯 X α ord (A \ Aj) ≤ U 𝒯 (A \ Aj) :=
+    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX _ hcX)).trans (U_bound hW 𝒯 h𝒯 X _))
+  unfold ValphaSplit Usplit
+  linarith
 
 /-- The gene trees of the counterexamples, on the species `0, …, 4`: `13|024` with `04|123`, and
 `14|023` with `23|014`. -/
