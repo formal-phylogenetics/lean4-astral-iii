@@ -106,6 +106,50 @@ theorem not_le_alpha_valpha :
   · rw [Valpha_eq, cexGenes_eq, cexX_eq]
     exact h6
 
+/-- **`U_α(A, A_j) ≥ V(A, A_j)` is false** (Zhang et al. 2018, "Two-staged α-trimming": "note that
+`U_α(A, A_j) ≥ V(A, A_j)`"): in the same instance, at the root, `U_α(L, {0,1,2,3}) = 2` and
+`V(L, {0,1,2,3}) = 3`. -/
+theorem not_ualpha_ge :
+    ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexX ord ∧
+      Ualpha cexGenes cexX 2 ord univ {0, 1, 2, 3} = 2 ∧
+      Vsplit cexGenes cexX univ {0, 1, 2, 3} = 3 := by
+  obtain ⟨ord, h1, h2, h3⟩ := AstralIII.not_ualpha_ge
+  refine ⟨ord, h1, ?_, ?_⟩
+  · rw [Ualpha_eq, cexGenes_eq, cexX_eq]
+    exact h2
+  · rw [Vsplit_eq, cexGenes_eq, cexX_eq]
+    exact h3
+
+/-- **The second stage of the α-trimming can skip the optimal resolution** (Zhang et al. 2018,
+"Two-staged α-trimming": "if `V(A, Aᵢ) > U_α(A, A_j)`, then it is guaranteed that
+`V(A, Aᵢ) ≥ V(A, A_j)`", and "any choice of `α ≥ 1` would guarantee the correct solution to the dynamic
+programming"): on six species, with `α = 3`, an ordering for the first stage and the resolutions in
+the decreasing order of `U(A, Aᵢ)`, the trimmed recursion returns `24` at `{0,1,2,3,5}`, where
+`V = 26`. -/
+theorem alpha_prune_wrong :
+    (∀ i, IsBinaryTree (cex6Genes i)) ∧ (∀ A ∈ cex6X, Aᶜ ∈ cex6X) ∧ IsResolvable cex6X ∧
+      ∃ ordα : Finset (Fin 6) → List (Finset (Fin 6)), IsOrdering cex6X ordα ∧
+        Vsplit cex6Genes cex6X {0, 1, 2, 3, 5} {5} = 24 ∧
+        Ualpha cex6Genes cex6X 3 ordα {0, 1, 2, 3, 5} {2} = 22 ∧
+        Vsplit cex6Genes cex6X {0, 1, 2, 3, 5} {2} = 26 ∧
+        V cex6Genes cex6X {0, 1, 2, 3, 5} = 26 ∧
+        ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cex6Genes cex6X ordV ∧
+          prunedValue cex6Genes cex6X 3 ordα ordV {0, 1, 2, 3, 5} = 24 := by
+  obtain ⟨h1, h2, h3, ordα, h4, h5, h6, h7, h8, ordV, h9, h10⟩ := AstralIII.alpha_prune_wrong
+  refine ⟨h1, h2, (isResolvable_iff cex6X).2 h3, ordα, h4, ?_, ?_, ?_, ?_, ordV, ?_, ?_⟩
+  · rw [Vsplit_eq, cex6Genes_eq, cex6X_eq]
+    exact h5
+  · rw [Ualpha_eq, cex6Genes_eq, cex6X_eq]
+    exact h6
+  · rw [Vsplit_eq, cex6Genes_eq, cex6X_eq]
+    exact h7
+  · rw [V_eq, cex6Genes_eq, cex6X_eq]
+    exact h8
+  · rw [isUOrdering_iff, cex6Genes_eq, cex6X_eq]
+    exact h9
+  · rw [prunedValue_eq, cex6Genes_eq, cex6X_eq]
+    exact h10
+
 /-- **`QI` on a quartet tree** (compared; Zhang et al. 2018, "ASTRAL-I and ASTRAL-II algorithms"): the
 tree `01|23` has the node `({0,1}|{2}|{3})`, is the only tree with it, displays one quartet tree, and
 `QI` of that node against itself is `1`. -/
