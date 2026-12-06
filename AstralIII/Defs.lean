@@ -1,12 +1,373 @@
 module
 
+public import Mathlib
+
 /-! # The definitions of the Challenge
 
 The definitions that the Challenge states its theorems with, between the markers of
 `scripts/sync_challenge_defs.py`, which copies them word for word into the Challenge,
 `palomar/AstralIII/Challenge.lean`
-(formalize-math-paper, `references/palomar.md`, Section 2).
+(formalize-math-paper, `references/palomar.md`, Section 2): unrooted trees, their nodes and quartet
+trees; the notation of ASTRAL-III (`Y`, `E`, `D`, Eqs. 3, 4 and 6, the recursion `V` and the bound
+`U`); ASTRAL-II's weight formula with polytomies, as a hypothesis; the counts of operations of
+Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; and `V_α`. They are in the
+namespace `AstralIIIChallenge`, with the Challenge's theorems.
 
 This module imports exactly what the Challenge imports: Lean, Mathlib, and nothing from this
-project, from `Phylogenetics` or from any other repository of the collection. The library proves
-that these definitions agree with those of `Phylogenetics` that it uses. -/
+project, from `Phylogenetics` or from any other repository of the collection. The library uses the
+definitions of `Phylogenetics`, of lean4-astral and of its own modules, which have the same text, and
+proves that the two agree (`AstralIII.Bridge`).
+
+## Conventions
+
+* The species form a finite type `L`. An unrooted tree is the set of the sides of its splits (pendant
+  edges included): `unroot H` of a hierarchy `H`, a rooted tree given by its clusters. Its nodes of
+  degree at least three are its *vertex partitions*, the partitions of the species into the
+  components of the tree without the node; `vertices T` is `N(T)`.
+* A quartet tree `ab|cd` is the pair `{{a, b}, {c, d}}` of its cherries; a tree displays it when one
+  of its sides meets `{a, b, c, d}` in a cherry.
+* The recursion `recValue` takes values in `WithBot ℝ`, `⊥` when a cluster has no binary tree with
+  clusters in `X`; it allows the root `A = L`.
+* The counts of operations follow the paper: no machine model, one operation per term of the sums
+  that the paper's steps enumerate.
+-/
+
+@[expose] public noncomputable section
+
+-- BEGIN SHARED DEFINITIONS
+namespace AstralIIIChallenge
+
+open Finset
+open scoped Classical
+
+section Trees
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- A hierarchy of clusters on `L`: a rooted tree given by its clusters. -/
+def IsHierarchy (H : Finset (Finset L)) : Prop :=
+  univ ∈ H ∧ (∀ x : L, {x} ∈ H) ∧ (∀ A ∈ H, A.Nonempty) ∧
+    ∀ A ∈ H, ∀ B ∈ H, A ⊆ B ∨ B ⊆ A ∨ Disjoint A B
+
+/-- The children of a cluster `A` in a family `H`: the maximal members of `H` strictly inside `A`. -/
+def childClusters (H : Finset (Finset L)) (A : Finset L) : Finset (Finset L) :=
+  H.filter fun B => B ⊂ A ∧ ∀ C ∈ H, B ⊂ C → ¬ C ⊂ A
+
+/-- The unrooted tree of a rooted tree `G`: the sides of the splits of its non-root clusters. -/
+def unroot (G : Finset (Finset L)) : Finset (Finset L) :=
+  G.erase univ ∪ (G.erase univ).image compl
+
+/-- An unrooted tree on `L`, given by the sides of its splits. -/
+def IsUnrootedTree (T : Finset (Finset L)) : Prop :=
+  ∃ H : Finset (Finset L), IsHierarchy H ∧ unroot H = T
+
+/-- A binary unrooted tree: it has a rooting in which every cluster with at least two species has
+exactly two children. -/
+def IsBinaryTree (T : Finset (Finset L)) : Prop :=
+  ∃ H : Finset (Finset L), IsHierarchy H ∧ unroot H = T ∧
+    ∀ A ∈ H, 2 ≤ A.card → (childClusters H A).card = 2
+
+/-- The rooting of an unrooted tree at the species `r`: its sides avoiding `r`, with the root and
+`{r}`. -/
+def rootedAt (T : Finset (Finset L)) (r : L) : Finset (Finset L) :=
+  insert univ (insert {r} (T.filter fun A => r ∉ A))
+
+/-- A node of degree at least three of the tree `T`: the partition of the species according to the
+components of the tree with the node deleted. -/
+structure IsVertexPartition (T P : Finset (Finset L)) : Prop where
+  mem : ∀ B ∈ P, B ∈ T
+  pairwiseDisjoint : ∀ B ∈ P, ∀ C ∈ P, B ≠ C → Disjoint B C
+  cover : P.sup id = univ
+  three_le : 3 ≤ P.card
+  edge_in_block : ∀ C ∈ T, (∃ B ∈ P, C ⊆ B) ∨ ∃ B ∈ P, Cᶜ ⊆ B
+
+/-- `N(T)`: the nodes of degree at least three of the tree `T`, as partitions of the species. -/
+def vertices (T : Finset (Finset L)) : Finset (Finset (Finset L)) :=
+  univ.filter fun P => IsVertexPartition T P
+
+/-- `R` is a binary rooted tree on the species `C`, given by its clusters, whose clusters other
+than `C` lie in `𝒞`. -/
+inductive IsBinaryClusterTree (𝒞 : Finset (Finset L)) : Finset L → Finset (Finset L) → Prop
+  | leaf (x : L) : IsBinaryClusterTree 𝒞 {x} {{x}}
+  | node {A B : Finset L} {RA RB : Finset (Finset L)} (hA : A ∈ 𝒞) (hB : B ∈ 𝒞) (hAB : Disjoint A B)
+      (hRA : IsBinaryClusterTree 𝒞 A RA) (hRB : IsBinaryClusterTree 𝒞 B RB) :
+      IsBinaryClusterTree 𝒞 (A ∪ B) (insert (A ∪ B) (RA ∪ RB))
+
+end Trees
+
+section Quartets
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- A resolved quartet tree `ab|cd`: the unordered pair of its cherries. -/
+def IsQuartetTree (s : Finset (Finset L)) : Prop :=
+  s.card = 2 ∧ (∀ B ∈ s, B.card = 2) ∧ ∀ B ∈ s, ∀ C ∈ s, B ≠ C → Disjoint B C
+
+/-- The resolved quartet trees on `L`. -/
+abbrev QuartetTree (L : Type*) [DecidableEq L] := {s : Finset (Finset L) // IsQuartetTree s}
+
+instance : Fintype (QuartetTree L) := Fintype.ofFinite _
+
+/-- The four species of a quartet tree. -/
+def QuartetTree.taxa (s : QuartetTree L) : Finset L := s.val.sup id
+
+/-- The tree `T` displays the quartet tree `s`: some side of `T` meets its species in a cherry. -/
+def Displays (T : Finset (Finset L)) (s : QuartetTree L) : Prop := ∃ A ∈ T, A ∩ s.taxa ∈ s.val
+
+/-- The number of gene trees that display the quartet tree `s`. -/
+def geneWeight {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (s : QuartetTree L) : ℝ :=
+  ((univ.filter fun i => Displays (𝒯 i) s).card : ℝ)
+
+/-- `s` is the quartet tree `ab|cd` with `a ∈ A`, `b ∈ B` and `c, d ∈ C`. -/
+def IsSplitBy (A B C : Finset L) (s : QuartetTree L) : Prop :=
+  ∃ a ∈ A, ∃ b ∈ B, ({a, b} : Finset L) ∈ s.val ∧ s.taxa \ {a, b} ⊆ C
+
+/-- `s` is associated with the tripartition `(A|B|C)`: one cherry has its species in two of the
+parts, and the other cherry lies in the third part. -/
+def IsAnchoredAt (A B C : Finset L) (s : QuartetTree L) : Prop :=
+  IsSplitBy A B C s ∨ IsSplitBy B C A s ∨ IsSplitBy C A B s
+
+/-- The total weight of the quartet trees associated with the tripartition `(A|B|C)`. -/
+def tripartitionWeight (wq : QuartetTree L → ℝ) (A B C : Finset L) : ℝ :=
+  ∑ s, if IsAnchoredAt A B C s then wq s else 0
+
+end Quartets
+
+section Notation
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- `Y = {(A', A - A', L - A) : A' ⊂ A, A ∈ X, A' ∈ X, A - A' ∈ X}`. -/
+def Y (X : Finset (Finset L)) : Finset (Finset L × Finset L × Finset L) :=
+  ((X ×ˢ X).filter fun p => p.2 ⊂ p.1 ∧ p.1 \ p.2 ∈ X).image fun p => (p.2, p.1 \ p.2, p.1ᶜ)
+
+/-- The frequency of the partition `M` among the nodes of the gene trees. -/
+def mult {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (M : Finset (Finset L)) : ℕ :=
+  #(univ.filter fun i => M ∈ vertices (𝒯 i))
+
+/-- `E` (Eq. 1): the unique partitions of the gene trees with their frequencies. -/
+def E {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) : Finset (Finset (Finset L) × ℕ) :=
+  (univ.biUnion fun i => vertices (𝒯 i)).image fun M => (M, mult 𝒯 M)
+
+/-- `D = ∑_{(M,c) ∈ E} |M|` (Eq. 2). -/
+def D {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) : ℕ := ∑ p ∈ E 𝒯, #p.1
+
+/-- `F(a, b, c) = C(a,2)bc + aC(b,2)c + abC(c,2)`. -/
+def F (a b c : ℕ) : ℕ := a.choose 2 * b * c + a * b.choose 2 * c + a * b * c.choose 2
+
+/-- The ordered triples of distinct parts of a node. -/
+def orderings (P : Finset (Finset L)) : Finset (Finset L × Finset L × Finset L) :=
+  (P ×ˢ P ×ˢ P).filter fun t => t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2
+
+/-- `QI(T, M)` (Eq. 4) for `T = (A|B|C)` and a node `M`: `F` summed over the ordered triples of
+distinct parts of `M`. -/
+def QI (A B C : Finset L) (M : Finset (Finset L)) : ℕ :=
+  ∑ t ∈ orderings M, F #(A ∩ t.1) #(B ∩ t.2.1) #(C ∩ t.2.2)
+
+/-- `w(T) = ∑_{g ∈ G} ∑_{M ∈ N(g)} QI(T, M)/2` (Eq. 3). -/
+def w {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) : ℝ :=
+  ∑ i, ∑ M ∈ vertices (𝒯 i), (1 / 2 : ℝ) * QI A B C M
+
+/-- The allowed splits of `C`: the nonempty `A' ⊂ C` with `A', C - A' ∈ X`. -/
+def astralSplits (X : Finset (Finset L)) (C : Finset L) : Finset (Finset L) :=
+  X.filter fun A => A.Nonempty ∧ A ⊂ C ∧ C \ A ∈ X
+
+/-- The recursion of ASTRAL for a weight `wt` of tripartitions. -/
+def recValue (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L)) (A : Finset L) :
+    WithBot ℝ :=
+  if #A = 1 then 0 else
+    (astralSplits X A).attach.sup fun A' =>
+      recValue wt X A'.1 + recValue wt X (A \ A'.1) + ((wt A'.1 (A \ A'.1) Aᶜ : ℝ) : WithBot ℝ)
+termination_by #A
+decreasing_by
+  · exact card_lt_card (mem_filter.1 A'.2).2.2.1
+  · obtain ⟨-, hne, hAC, -⟩ := mem_filter.1 A'.2
+    exact card_lt_card (sdiff_ssubset hAC.subset hne)
+
+/-- `V(A)`: the recursion with the weights of Eq. 3. -/
+def V {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A : Finset L) :
+    WithBot ℝ :=
+  recValue (w 𝒯) X A
+
+/-- `U(A) = w(A|A|L)/2 - w(A|A|A)/3`. -/
+def U {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A : Finset L) : ℝ :=
+  w 𝒯 A A univ / 2 - w 𝒯 A A A / 3
+
+/-- ASTRAL-II's weight formula for gene trees with polytomies (Mirarab, Warnow 2015, Section 3.3,
+Eq. (3)), a hypothesis of the theorems that use it. -/
+def WeightFormula (L : Type*) [Fintype L] [DecidableEq L] : Prop :=
+  ∀ (k : ℕ) (𝒯 : Fin k → Finset (Finset L)), (∀ i, IsUnrootedTree (𝒯 i)) →
+    ∀ A₁ A₂ A₃ : Finset L, Disjoint A₁ A₂ → Disjoint A₁ A₃ → Disjoint A₂ A₃ →
+      tripartitionWeight (geneWeight 𝒯) A₁ A₂ A₃ =
+        ∑ i, ∑ P ∈ vertices (𝒯 i), (QI A₁ A₂ A₃ P : ℝ)
+
+end Notation
+
+section Polytomies
+
+/-- Eq. 4 for numbered parts: `∑_{i} ∑_{j ≠ i} ∑_{k ∉ {i,j}} (aᵢ + bⱼ + cₖ - 3)/2 · aᵢ bⱼ cₖ`. -/
+def qiEq4 {d : ℕ} (a b c : Fin d → ℕ) : ℚ :=
+  ∑ i, ∑ j ∈ univ.erase i, ∑ l ∈ (univ.erase i).erase j,
+    ((a i + b j + c l : ℚ) - 3) / 2 * (a i * b j * c l)
+
+/-- `S_a = ∑ᵢ aᵢ` (Eq. 5). -/
+def S {d : ℕ} (a : Fin d → ℕ) : ℚ := ∑ i, (a i : ℚ)
+
+/-- `S_{a,b} = ∑ᵢ aᵢ bᵢ` (Eq. 5). -/
+def S2 {d : ℕ} (a b : Fin d → ℕ) : ℚ := ∑ i, (a i : ℚ) * b i
+
+/-- Eq. 6. -/
+def qiEq6 {d : ℕ} (a b c : Fin d → ℕ) : ℚ :=
+  ∑ i, ((a i).choose 2 : ℚ) * ((S b - b i) * (S c - c i) - S2 b c + b i * c i) +
+    ∑ i, ((b i).choose 2 : ℚ) * ((S a - a i) * (S c - c i) - S2 a c + a i * c i) +
+    ∑ i, ((c i).choose 2 : ℚ) * ((S a - a i) * (S b - b i) - S2 a b + a i * b i)
+
+/-- The operations of Eq. 4: one per term. -/
+def eq4Operations (d : ℕ) : ℕ := d * (d - 1) * (d - 2)
+
+/-- The operations of Eqs. 5-6: one per term of their nine sums. -/
+def eq6Operations (d : ℕ) : ℕ := 6 * d + 3 * d
+
+end Polytomies
+
+section RunningTime
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- The vertices of the polytree: the unique clusters of the gene trees rooted at `ρ i`, other than
+the roots. -/
+def polytreeClusters {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k → L) : Finset (Finset L) :=
+  (univ.biUnion fun i => rootedAt (𝒯 i) (ρ i)).erase univ
+
+/-- `pick` chooses, for each cluster of the polytree, a gene tree that contains it. -/
+def IsTreeChoice {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k → L)
+    (pick : Finset L → Fin k) : Prop :=
+  ∀ W ∈ polytreeClusters 𝒯 ρ, W ∈ rootedAt (𝒯 (pick W)) (ρ (pick W))
+
+/-- The children of a cluster in the polytree: its children in the chosen gene tree. -/
+def polytreeChildren {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k → L)
+    (pick : Finset L → Fin k) (W : Finset L) : Finset (Finset L) :=
+  childClusters (rootedAt (𝒯 (pick W)) (ρ (pick W))) W
+
+/-- The edges of the polytree. -/
+def polytreeEdges {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k → L)
+    (pick : Finset L → Fin k) : ℕ :=
+  ∑ W ∈ polytreeClusters 𝒯 ρ, #(polytreeChildren 𝒯 ρ pick W)
+
+/-- The operations of Lemma 2 for one tripartition: the traversal of the polytree, then Eq. 7 with
+Eqs. 5-6. -/
+def lemma2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k → L)
+    (pick : Finset L → Fin k) : ℕ :=
+  #(polytreeClusters 𝒯 ρ) + polytreeEdges 𝒯 ρ pick + ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1)
+
+/-- The tripartitions that the recursion scores, as pairs `(A, A')` with `A ∈ X` or `A = L`. -/
+def allowedTripartitions (𝒞 : Finset (Finset L)) : Finset (Finset L × Finset L) :=
+  ((insert univ 𝒞) ×ˢ 𝒞).filter fun p => p.2 ⊂ p.1 ∧ p.1 \ p.2 ∈ 𝒞
+
+/-- ASTRAL-II's operations: per allowed tripartition, per node of each gene tree, one for the
+intersections and one per term of Eq. 4; one for the step of the recursion. -/
+def astral2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) : ℕ :=
+  #(allowedTripartitions X) * (∑ i, ∑ M ∈ vertices (𝒯 i), (1 + eq4Operations #M) + 1)
+
+/-- ASTRAL-III's operations: per allowed tripartition, Lemma 2 and one step of the recursion. -/
+def astral3Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (r : L) (pick : Finset L → Fin k)
+    (X : Finset (Finset L)) : ℕ :=
+  #(allowedTripartitions X) * (lemma2Operations 𝒯 (fun _ => r) pick + 1)
+
+end RunningTime
+
+section SearchSpace
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- `T'` resolves the node `P` of `T`. -/
+structure IsResolutionAt (T P T' : Finset (Finset L)) : Prop where
+  isUnrootedTree : IsUnrootedTree T'
+  subset : T ⊆ T'
+  union_blocks : ∀ A ∈ T', A ∉ T → ∀ B ∈ P, B ⊆ A ∨ Disjoint B A
+
+/-- The outputs of ASTRAL-III's heuristics for building `X`. -/
+structure Additions {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) where
+  upgma : Finset (Finset L)
+  R : ℕ
+  consensus : Fin R → Finset (Finset L)
+  M : ℕ
+  res : Fin R → Finset (Finset L) → Fin M → Finset (Finset L)
+  quad : Fin R → Finset (Finset (Finset L))
+  Q : ℕ
+  quadRes : Fin R → Finset (Finset L) → Fin Q → Finset L → Finset (Finset L)
+  geneRes : Fin k → Finset (Finset L) → Fin 3 → Finset (Finset L)
+
+/-- What Algorithm S1 guarantees about the outputs. -/
+structure Additions.IsValid {k : ℕ} {𝒯 : Fin k → Finset (Finset L)} (a : Additions 𝒯) (c : ℕ) :
+    Prop where
+  upgma : IsUnrootedTree a.upgma
+  consensus : ∀ r, IsUnrootedTree (a.consensus r)
+  res : ∀ r, ∀ P ∈ vertices (a.consensus r), ∀ j, IsResolutionAt (a.consensus r) P (a.res r P j)
+  quad_subset : ∀ r, a.quad r ⊆ vertices (a.consensus r)
+  quad_card : ∀ r, ∑ P ∈ a.quad r, #P ^ 2 ≤ c * Fintype.card L
+  quadRes : ∀ r, ∀ P ∈ a.quad r, ∀ j, ∀ B ∈ P,
+    IsResolutionAt (a.consensus r) P (a.quadRes r P j B)
+  geneRes : ∀ i, ∀ P ∈ vertices (𝒯 i), ∀ j, IsResolutionAt (𝒯 i) P (a.geneRes i P j)
+
+/-- The constraint set that ASTRAL-III builds. -/
+def Additions.X {k : ℕ} {𝒯 : Fin k → Finset (Finset L)} (a : Additions 𝒯) : Finset (Finset L) :=
+  univ.biUnion 𝒯 ∪ a.upgma ∪ univ.biUnion a.consensus ∪
+    univ.biUnion (fun r => (vertices (a.consensus r)).biUnion fun P => univ.biUnion fun j => a.res r P j) ∪
+    univ.biUnion (fun r => (a.quad r).biUnion fun P => univ.biUnion fun j =>
+      P.biUnion fun B => a.quadRes r P j B) ∪
+    univ.biUnion (fun i => (vertices (𝒯 i)).biUnion fun P => univ.biUnion fun j => a.geneRes i P j)
+
+end SearchSpace
+
+section AlphaTrimming
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- `ord A` lists the resolutions of `A`, each once. -/
+def IsOrdering (X : Finset (Finset L)) (ord : Finset L → List (Finset L)) : Prop :=
+  ∀ A, (ord A).Nodup ∧ ∀ A', A' ∈ ord A ↔ A' ∈ astralSplits X A
+
+/-- Every cluster of `X` has a rooted binary tree with clusters in `X`. -/
+def IsResolvable (X : Finset (Finset L)) : Prop := ∀ B ∈ X, ∃ R, IsBinaryClusterTree X B R
+
+/-- `V_α` for a weight `wt` of tripartitions and an ordering `ord`. -/
+def valpha (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L)) (α : ℝ)
+    (ord : Finset L → List (Finset L)) (A : Finset L) : ℝ :=
+  if #A = 1 then 0 else
+    ((ord A).filter (· ∈ astralSplits X A)).attach.foldl (fun cur A' =>
+      if α * cur < valpha wt X α ord A'.1 + valpha wt X α ord (A \ A'.1) + wt A'.1 (A \ A'.1) Aᶜ
+      then valpha wt X α ord A'.1 + valpha wt X α ord (A \ A'.1) + wt A'.1 (A \ A'.1) Aᶜ
+      else cur) 0
+termination_by #A
+decreasing_by
+  all_goals
+    have h := (List.mem_filter.1 A'.2).2
+    simp only [decide_eq_true_eq] at h
+    first
+      | exact card_lt_card (mem_filter.1 h).2.2.1
+      | obtain ⟨-, hne, hAC, -⟩ := mem_filter.1 h
+        exact card_lt_card (sdiff_ssubset hAC.subset hne)
+
+/-- `V_α(A)` with the weights of Eq. 3. -/
+def Valpha {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ord : Finset L → List (Finset L)) (A : Finset L) : ℝ :=
+  valpha (w 𝒯) X α ord A
+
+end AlphaTrimming
+
+/-- The gene trees of the counterexample, on the species `0, …, 4`. -/
+def cexGenes : Fin 2 → Finset (Finset (Fin 5)) :=
+  ![{{1, 3}, {0, 2, 4}, {0, 4}, {1, 2, 3}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+      {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}},
+    {{1, 4}, {0, 2, 3}, {2, 3}, {0, 1, 4}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+      {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}}]
+
+/-- The constraint set of the counterexample. -/
+def cexX : Finset (Finset (Fin 5)) :=
+  {{0}, {0, 1}, {0, 1, 2}, {0, 1, 2, 3}, {0, 1, 2, 4}, {0, 1, 3}, {0, 1, 3, 4}, {0, 2, 3, 4},
+    {0, 2, 4}, {1}, {1, 2, 3, 4}, {1, 3}, {2}, {2, 3, 4}, {2, 4}, {3}, {3, 4}, {4}}
+
+end AstralIIIChallenge
+-- END SHARED DEFINITIONS

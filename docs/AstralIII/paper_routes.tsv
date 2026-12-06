@@ -1,0 +1,95 @@
+# The routes of the proofs of ASTRAL-III (Zhang, Rabiee, Sayyari, Mirarab, BMC Bioinformatics 19(Suppl 6) 2018, 153,
+# with its Additional file 1), and of the results of other works that they cite: which results each proof uses.
+# Columns: label, environment, the paper proves it (1/0), results used.
+# The paper has no TeX source: the rows are written by hand, from the published text and the supplement. Every label is
+# assigned here and appears in the docstrings of the Lean results. Claims in running text have labels named after their
+# place; `appB:` marks the supplement's Appendix B; the counterexamples are rows of their own. Cited results carry the
+# label of their source, prefixed with its repository or short name.
+def:X	definition	0
+def:Y	definition	0
+def:N	definition	0
+eq1	definition	0
+eq2	definition	0
+eq3	definition	0
+eq4	definition	0
+recursion	claim	0	astral2:polytomies,astral:thm1
+nphard	claim	0	astral:np-hard
+powerset	claim	0	astral:exact-version
+four-taxon	claim	0	allman2011:four
+consistency	claim	0	astral:thm2
+astral1:X	claim	0	astral:thm2
+eq3:contribution	claim	0	astral2:polytomies,astral:final-score
+eq4:twice	claim	0
+eq4:twice:counterexample	claim	0
+astral2:time	claim	0	eq4
+Y:trivial	claim	0
+astral2:previous	claim	0	astral2:time,Y:trivial
+kane-tao	claim	0	kanetao:thm1
+cor1	corollary	1	kane-tao,astral2:time
+astral2:exponential	claim	0
+feature1	claim	0	cor1,X:linear
+feature3	claim	0	lemma1,cor2,cor1,X:linear
+X:resolution	claim	0
+X:upgma	claim	0	X:resolution
+X:greedy	claim	0	X:resolution
+X:threshold	claim	0
+X:linear	claim	1	X:upgma,X:greedy,X:threshold,degree-sum
+X:polytomies	claim	1	X:resolution,degree-sum
+eq5	definition	0
+appB:1	claim	1
+appB:2	claim	1
+eq6	claim	1	appB:1,appB:2
+lemma1	lemma	1	eq6,astral2:polytomies
+lemma1:speedup	claim	1	eq6
+degree-sum	claim	1
+degree-sum:counterexample	claim	0
+cor2	corollary	1	lemma1,degree-sum
+D:linear	claim	0	degree-sum
+eq7	claim	0	eq3
+eq7:misprint	claim	0	eq3
+eq8	claim	0
+polytree:edges	claim	0
+polytree:edges:counterexample	claim	0
+lemma2	lemma	1	eq7,eq8,polytree:edges,lemma1,eq2
+thm1	theorem	1	kane-tao,lemma2,X:linear
+thm1:enumeration	claim	0	thm1
+feature5	claim	0	thm1,lemma2
+feature6	claim	0	thm1,lemma2
+U:def	definition	0
+appB:Q	claim	0
+appB:U	definition	0
+appB:4	claim	1
+appB:5	claim	1	appB:4
+appB:6	claim	1	appB:5
+appB:clearly	claim	0	astral2:polytomies,astral:C-meaning
+U:bound	claim	1	appB:clearly,appB:6
+appB:equality	claim	0	appB:clearly
+U:pruning	claim	1	U:bound
+Valpha:def	definition	0
+Valpha:one	claim	0
+Valpha:bounds	claim	0
+Valpha:bounds:counterexample	claim	0
+Valpha:prune	claim	1	Valpha:bounds,U:bound
+Ualpha:def	definition	0
+alpha:stage2	definition	0
+fn-rf	claim	0
+fn-rf:counterexample	claim	0
+qscore-monotone	claim	0
+kanetao:abc	claim	1
+kanetao:n1	claim	1	kanetao:abc
+kanetao:prop	claim	1
+kanetao:thm2	theorem	1	kanetao:prop,kanetao:n1
+kanetao:trivial	claim	1
+kanetao:thm1	theorem	1	kanetao:thm2
+kanetao:exponent	claim	0
+kanetao:sharp	claim	1
+astral2:polytomies	claim	0
+astral:thm1	theorem	0
+astral:exact-version	claim	0
+astral:thm2	theorem	0
+astral:np-hard	claim	0
+astral:C-meaning	claim	0
+astral:final-score	claim	0
+astral:supp:QI	claim	0
+astral:supp:QI:counterexample	claim	0
+allman2011:four	claim	0
