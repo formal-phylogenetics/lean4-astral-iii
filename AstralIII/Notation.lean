@@ -3,6 +3,7 @@ module
 public import Astral.Approach.Weights
 public import Astral.Approach.Recursion
 public import Astral.Approach.MQSST
+public import Mathlib.Data.Nat.Choose.Cast
 
 /-!
 # Notation and the recursion of ASTRAL
@@ -123,13 +124,64 @@ theorem recValue_of_card_ne_one (wt : Finset L → Finset L → Finset L → ℝ
 quartet trees. -/
 theorem astralValue_eq_recValue (wq : QuartetTree L → ℝ) (X : Finset (Finset L)) (A : Finset L) :
     astralValue wq X A = recValue (tripartitionWeight wq) X A := by
-  sorry
+  induction h : #A using Nat.strong_induction_on generalizing A with
+  | _ m ih =>
+    subst h
+    by_cases h1 : #A = 1
+    · rw [astralValue_of_card_eq_one wq X h1, recValue_of_card_eq_one _ X h1]
+    · rw [astralValue_of_card_ne_one wq X h1, recValue_of_card_ne_one _ X h1]
+      refine sup_congr rfl fun A' hA' => ?_
+      rw [ih _ (card_lt_of_mem_astralSplits hA') _ rfl,
+        ih _ (card_sdiff_lt_of_mem_astralSplits hA') _ rfl]
+
+/-- A sum over the ordered triples of distinct indices, as nested sums or over the triples. -/
+theorem tr_sum_distinct {d : ℕ} {M : Type*} [AddCommMonoid M] (g : Fin d → Fin d → Fin d → M) :
+    ∑ i, ∑ j ∈ univ.erase i, ∑ l ∈ (univ.erase i).erase j, g i j l =
+      ∑ t ∈ univ.filter (fun t : Fin d × Fin d × Fin d => t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧
+        t.2.1 ≠ t.2.2), g t.1 t.2.1 t.2.2 := by
+  rw [Finset.sum_filter, Fintype.sum_prod_type]
+  refine sum_congr rfl fun i _ => ?_
+  rw [Fintype.sum_prod_type]
+  simp only [← filter_ne', filter_filter, sum_filter]
+  refine sum_congr rfl fun j _ => ?_
+  split_ifs with h
+  · refine sum_congr rfl fun l _ => ?_
+    split_ifs <;> first | rfl | (exfalso; tauto)
+  · refine (sum_eq_zero fun l _ => ?_).symm
+    simp only [ite_eq_right_iff]
+    tauto
+
+/-- `F(a, b, c) = (a + b + c - 3)/2 · abc` over `ℚ`. -/
+theorem tr_cast_F (a b c : ℕ) :
+    (Astral.F a b c : ℚ) = ((a + b + c : ℚ) - 3) / 2 * (a * b * c) := by
+  simp only [Astral.F, Nat.cast_add, Nat.cast_mul, Nat.cast_choose_two]
+  ring
 
 /-- **Eq. 4 and `QI`.** For any numbering `e` of the parts of a node, `QI(T, M)` is Eq. 4 on the
 sizes of the intersections. -/
 theorem QI_eq_qiEq4 (A B C : Finset L) (M : Finset (Finset L)) {d : ℕ} (e : Fin d ≃ M) :
     (QI A B C M : ℚ) =
       qiEq4 (fun i => #(A ∩ (e i).1)) (fun i => #(B ∩ (e i).1)) (fun i => #(C ∩ (e i).1)) := by
-  sorry
+  have hv : ∀ {i j : Fin d}, i ≠ j → (e i).1 ≠ (e j).1 := fun h h' =>
+    h (e.injective (Subtype.ext h'))
+  rw [qiEq4, tr_sum_distinct, QI, Astral.qiNode, Nat.cast_sum]
+  symm
+  refine sum_bij (fun t _ => ((e t.1).1, (e t.2.1).1, (e t.2.2).1)) ?_ ?_ ?_ ?_
+  · intro t ht
+    obtain ⟨h1, h2, h3⟩ := (mem_filter.1 ht).2
+    exact mem_filter.2 ⟨mem_product.2 ⟨(e _).2, mem_product.2 ⟨(e _).2, (e _).2⟩⟩,
+      hv h1, hv h2, hv h3⟩
+  · rintro ⟨i, j, l⟩ - ⟨i', j', l'⟩ - h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨h1, h2, h3⟩ := h
+    rw [e.injective (Subtype.ext h1), e.injective (Subtype.ext h2), e.injective (Subtype.ext h3)]
+  · rintro ⟨u₁, u₂, u₃⟩ hu
+    simp only [Astral.orderings, mem_filter, mem_product] at hu
+    obtain ⟨⟨h1, h2, h3⟩, n12, n13, n23⟩ := hu
+    refine ⟨(e.symm ⟨u₁, h1⟩, e.symm ⟨u₂, h2⟩, e.symm ⟨u₃, h3⟩), ?_, ?_⟩
+    · refine mem_filter.2 ⟨mem_univ _, ?_, ?_, ?_⟩ <;> simp [n12, n13, n23]
+    · simp
+  · intro t _
+    rw [tr_cast_F]
 
 end AstralIII
