@@ -42,3 +42,9 @@ into the triples of the theorem ([`AstralIII.card_Y_le`](../../RunningTime.lean#
   arithmetic-geometric mean inequality in place of Cauchy-Schwarz.
 - Sharpness: the source's family (the sets of size `n/3` and `2n/3`), with elementary bounds on
   binomial coefficients in place of Stirling's formula.
+
+## In the collection
+
+Kane and Tao's paper is an entry of the catalog of lean4-phylo-species-tree (`kane2017`). These modules
+cover Theorems 1 and 2, the one-dimensional inequality (by another argument) and the sharpness of the
+exponent; not the bound on the additive energy of a subset of `{0,1}ⁿ`.

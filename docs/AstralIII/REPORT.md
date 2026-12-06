@@ -613,9 +613,12 @@ formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii fo
 - General facts proved here belong higher in the collection: the nodes of a tree through its sides and
   the degree sum ([`Trees.lean`](../../AstralIII/Trees.lean), [`degree_sum_le`](../../AstralIII/Polytomies.lean)),
   the bound `#T ≤ 4n`, and the sides that a resolution adds
-  ([`card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean)), in lean4-phylogenetics; Kane and
-  Tao's bound, in the hub of combinatorics or in Mathlib, which has additive energy but no bound on the
-  cube.
+  ([`card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean)), in lean4-phylogenetics.
+- Kane and Tao's paper is an entry of the catalog of lean4-phylo-species-tree (`kane2017`), which
+  [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017) covers in part. Its repository can start from these
+  modules, with Kane and Tao's own argument for their one-dimensional inequality (the entropy argument
+  here being a simpler proof) and their bound on additive energy; this repository then requires it and
+  proves its statements of Kane and Tao's results from it.
 - The heuristics of Appendix A (UPGMA, greedy consensus, the sampling) are recorded by their outputs;
   formalizing them as algorithms would give the bound on `|X|` for ASTRAL-III's actual `X`.
 - The eight-species instances where the paper's ordering in both stages gives wrong values at inner
