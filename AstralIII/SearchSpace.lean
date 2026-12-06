@@ -213,7 +213,9 @@ theorem card_caterpillars_le {T P : Finset (Finset L)} (hT : IsUnrootedTree T)
     (hP : IsVertexPartition T P) (cat : Finset L → Finset (Finset L))
     (hcat : ∀ B ∈ P, IsResolutionAt T P (cat B)) :
     #(P.biUnion fun B => cat B \ T) ≤ 4 * #P ^ 2 := by
-  sorry
+  calc #(P.biUnion fun B => cat B \ T) ≤ ∑ B ∈ P, #(cat B \ T) := card_biUnion_le
+    _ ≤ ∑ _B ∈ P, 4 * #P := sum_le_sum fun B hB => card_sdiff_le_of_isResolutionAt hT hP (hcat B hB)
+    _ = 4 * #P ^ 2 := by rw [sum_const, smul_eq_mul]; ring
 
 /-- The outputs of ASTRAL-III's heuristics for building `X`, on the gene trees `𝒯`. -/
 structure Additions {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) where
