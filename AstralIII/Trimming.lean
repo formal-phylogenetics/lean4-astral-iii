@@ -354,10 +354,10 @@ private theorem tm_qiNode_ZZZ (Z : Finset L) (M : Finset (Finset L)) :
   rw [e1, e2]
   ring
 
-/-- **Appendix B.2, (4)-(5)** (`appB:4`, `appB:5`). For a partition `M` of the species into pairwise
-disjoint parts, `∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`. -/
+/-- **Appendix B.2, (4)-(5)** (`appB:4`, `appB:5`). For a node `M` with pairwise disjoint parts,
+`∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`. -/
 theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
-    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) (hcover : M.sup id = univ) :
+    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) :
     ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M = (QI Z Z univ M : ℝ) / 2 - (QI Z Z Z M : ℝ) / 3 := by
   -- (4), with `zᵢ = |Z ∩ Mᵢ|`, `lᵢ = |Mᵢ|` over the ordered triples of distinct blocks: the sum
   -- over `Q₁(Z)` is `∑ C(lᵢ, 2) zⱼ zₖ / 2` and the sum over `Q₂(Z)` is `∑ C(zᵢ, 2) zⱼ (lₖ - zₖ)`
@@ -382,13 +382,13 @@ theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
 
 /-- **Appendix B.2, (6)** (`appB:6`): `U(Z) = ∑_g ∑_M (QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3)`, which is
 `2 (w(Z|Z|L)/2 - w(Z|Z|Z)/3)` with the weights of Eq. 3. -/
-theorem appB_scale {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (Z : Finset L) : Uapp 𝒯 Z = 2 * U 𝒯 Z := by
+theorem appB_scale {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (Z : Finset L) :
+    Uapp 𝒯 Z = 2 * U 𝒯 Z := by
   have h : ∀ i, ∀ M ∈ N (𝒯 i), ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M =
       (QI Z Z univ M : ℝ) / 2 - (QI Z Z Z M : ℝ) / 3 := by
     intro i M hM
     have hV : IsVertexPartition (𝒯 i) M := (mem_filter.1 hM).2
-    exact appB_identity Z hV.pairwiseDisjoint hV.cover
+    exact appB_identity Z hV.pairwiseDisjoint
   rw [Uapp, U, w, w, sum_congr rfl fun i _ => sum_congr rfl (h i)]
   simp only [sum_sub_distrib, ← mul_sum, ← sum_div]
   ring
@@ -579,7 +579,7 @@ theorem U_bound (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) : V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ) := by
   have h := appB_clearly hW 𝒯 h𝒯 X A
-  rw [appB_scale 𝒯 h𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2)] at h
+  rw [appB_scale 𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2)] at h
   unfold V
   generalize recValue (w 𝒯) X A = v at h ⊢
   induction v using WithBot.recBotCoe with
@@ -589,17 +589,17 @@ theorem U_bound (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     exact WithBot.coe_le_coe.2 (by linarith)
 
 /-- **When the bound is attained** (`appB:equality`, Appendix B.2: "equality can be achieved only if
-all gene trees are compatible with some resolution of `Z`"). If `V(Z) = U(Z)` for a cluster `Z` with
-at least two species, some rooted binary tree on `Z` with clusters in `X` conflicts with no quartet
+all gene trees are compatible with some resolution of `Z`"). If `V(Z) = U(Z)`, some rooted binary tree
+on `Z` with clusters in `X` conflicts with no quartet
 tree of a gene tree that has at least three species in `Z`. Under ASTRAL-II's weight formula. -/
 theorem appB_equality (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
-    {Z : Finset L} (hZ : 2 ≤ #Z) (h : V 𝒯 X Z = ((U 𝒯 Z : ℝ) : WithBot ℝ)) :
+    {Z : Finset L} (h : V 𝒯 X Z = ((U 𝒯 Z : ℝ) : WithBot ℝ)) :
     ∃ R, IsBinaryClusterTree X Z R ∧ ∀ s : QuartetTree L, 0 < Astral.geneWeight 𝒯 s →
       3 ≤ #(s.taxa ∩ Z) → ¬ Astral.ConflictsWith R s := by
   have h2 : astralValue (Astral.geneWeight 𝒯) X Z = ((Uapp 𝒯 Z : ℝ) : WithBot ℝ) := by
     rw [← tm_recValue_two_mul_w hW 𝒯 h𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2), ← V, h,
-      WithBot.map_coe, appB_scale 𝒯 h𝒯]
+      WithBot.map_coe, appB_scale 𝒯]
   obtain ⟨R₀, hR₀⟩ := astralValue_ne_bot_iff.1 (h2 ▸ WithBot.coe_ne_bot)
   obtain ⟨⟨R, hR, hval⟩, -⟩ :=
     External.Mirarab2014.astralValue_eq_sup_nodeCount (Astral.geneWeight 𝒯) X ⟨R₀, hR₀⟩

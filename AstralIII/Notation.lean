@@ -157,6 +157,7 @@ theorem tr_cast_F (a b c : ℕ) :
   simp only [Astral.F, Nat.cast_add, Nat.cast_mul, Nat.cast_choose_two]
   ring
 
+omit [Fintype L] in
 /-- **Eq. 4 and `QI`.** For any numbering `e` of the parts of a node, `QI(T, M)` is Eq. 4 on the
 sizes of the intersections. -/
 theorem QI_eq_qiEq4 (A B C : Finset L) (M : Finset (Finset L)) {d : ℕ} (e : Fin d ≃ M) :

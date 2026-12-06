@@ -114,10 +114,9 @@ theorem eq7_as_printed {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : F
   rw [eq7]
   ring
 
-/-- **Eq. 8** (`eq8`): for a cluster `W` of a rooted tree with at least two species,
+/-- **Eq. 8** (`eq8`): for a set `W` of at least two species and a rooted tree,
 `|W ∩ A| = ∑_{Z ∈ children(W)} |Z ∩ A|`. -/
-theorem eq8 {H : Finset (Finset L)} (hH : IsHierarchy H) {W : Finset L} (hW : W ∈ H)
-    (h2 : 2 ≤ #W) (A : Finset L) : #(W ∩ A) = ∑ Z ∈ childClusters H W, #(Z ∩ A) := by
+theorem eq8 {H : Finset (Finset L)} (hH : IsHierarchy H) {W : Finset L} (h2 : 2 ≤ #W) (A : Finset L) : #(W ∩ A) = ∑ Z ∈ childClusters H W, #(Z ∩ A) := by
   conv_lhs => rw [← hH.sup_childClusters h2, sup_eq_biUnion, biUnion_inter]
   refine card_biUnion fun Z hZ Z' hZ' hne => ?_
   exact (hH.disjoint_of_mem_childClusters hZ hZ' hne).mono inter_subset_left inter_subset_left
@@ -199,7 +198,7 @@ theorem polytree_edges_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 
       have hin := tr_mem_innerSides hpick (mem_filter.1 hW).1 (mem_filter.1 hW).2
       have hL := (h𝒯 _).two_le_card_of_mem (mem_filter.1 hin).1
       change _ ≤ #(TreeMetric.nodeOfSide (𝒯 (pick W)) r W)
-      rw [polytreeChildren, card_nodeOfSide (h𝒯 _) hL hin]
+      rw [polytreeChildren, card_nodeOfSide hin]
       exact Nat.le_succ _
   calc polytreeEdges 𝒯 (fun _ => r) pick
       = ∑ W ∈ PC.filter (2 ≤ #·), #(polytreeChildren 𝒯 (fun _ => r) pick W) := by
@@ -390,7 +389,7 @@ theorem polytree_edges_star (hn : 3 ≤ Fintype.card L) :
           · rw [h, card_singleton] at h2
             omega
           · exact mem_filter.2 ⟨h, hr, h2⟩
-        have hc := card_nodeOfSide hT (by omega) hin
+        have hc := card_nodeOfSide hin
         have hmem : TreeMetric.nodeOfSide (starTree L) (ρ (pick W)) W ∈ N (starTree L) := by
           rw [N_eq_image hT (by omega) (ρ (pick W))]
           exact mem_image_of_mem _ hin

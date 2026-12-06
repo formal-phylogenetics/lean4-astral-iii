@@ -88,8 +88,7 @@ theorem nodeOfSide_injOn {T : Finset (Finset L)} (hT : IsUnrootedTree T) (hL : 2
 
 /-- The node at a side `A` away from `r` consists of `Aᶜ` and the children of `A` in the rooting at
 `r`. -/
-theorem card_nodeOfSide {T : Finset (Finset L)} (hT : IsUnrootedTree T) (hL : 2 ≤ Fintype.card L)
-    {r : L} {A : Finset L} (hA : A ∈ innerSides T r) :
+theorem card_nodeOfSide {T : Finset (Finset L)} {r : L} {A : Finset L} (hA : A ∈ innerSides T r) :
     #(nodeOfSide T r A) = #(childClusters (rootedAt T r) A) + 1 := by
   obtain ⟨-, hrA, -⟩ := mem_filter.1 hA
   refine card_insert_of_notMem fun h => hrA ?_
