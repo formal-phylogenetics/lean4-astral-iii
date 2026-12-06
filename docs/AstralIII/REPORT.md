@@ -17,34 +17,38 @@ Status of the formalization:
   the heuristics of Appendix A; the trimming bound `U` with the derivation of Appendix B.2; and the
   claims of the α-trimming, three of which are false.
 - The results that the proofs take from other works are proved (Section 2): Kane and Tao's bound on
-  partitioning clusters in `AstralIII/External/KaneTao2017/`, by their reduction and induction and an
-  entropy argument of our own for their one-dimensional inequality; ASTRAL's results, from
+  partitioning clusters in [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017), by their reduction and induction and an
+  entropy argument of the formalization's own for their one-dimensional inequality; ASTRAL's results, from
   lean4-astral; the four-taxon fact, from lean4-astral and lean4-allman2011.
 - One cited result is assumed, which makes some results conditional: ASTRAL-II's weight formula for
   gene trees with polytomies (Mirarab, Warnow 2015, Section 3.3), the hypothesis
-  `External.MirarabWarnow2015.WeightFormula`. The repository of ASTRAL-II in the collection,
+  [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36). The repository of ASTRAL-II in the collection,
   lean4-astral-ii, formalizes it; this repository will require it once it is published. The results
   that use it are the meaning of the weights of Eq. 3, the recursion solving the constrained problem,
   the trimming bound `V ≤ U` and what depends on it (Section 2).
-- `lake build` succeeds with `sorry` only in the Challenge; `scripts/Audit.lean` checks that every
-  declaration of the library depends only on `propext`, `Classical.choice` and `Quot.sound`.
-- The Challenge, `palomar/AstralIII/Challenge.lean`, restates the main results; Comparator accepts the
+- `lake build` succeeds with `sorry` only in the Challenge; [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every
+  declaration of the library, and of the libraries it requires, depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
+  [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound).
+- The Challenge, [`palomar/AstralIII/Challenge.lean`](../../palomar/AstralIII/Challenge.lean), restates the main results; Comparator accepts the
   Solution.
-- No statement of the paper had to change but the obvious misprints of E4, E6 and E8, formalized in
-  their intended reading, and the claims shown false (E2, E12-E14, E15), which are formalized as
-  counterexamples, with their correct versions.
-- Every proof follows the paper's argument (Section 7).
+- No statement of the paper had to change but the misprints of E4, E6 and E8, formalized in their
+  intended reading; the claims shown false (E2, E12-E14), formalized as counterexamples with their
+  correct versions; and the statements that need a hypothesis the paper does not state (E9, the rooting
+  of the gene trees; E12, every cluster of `X` having a tree; the degenerate cases of Section 4).
+- Every proof follows the paper's argument, except at the steps listed in Section 7, where the paper's
+  step is false or incomplete, or is a statement about ASTRAL's software that the count of operations
+  replaces.
 
 ## 1. Summary
 
 | Kind | Findings |
 | --- | --- |
-| Errors | E2: `QI(T, M)` is not twice the number of quartet trees shared by trees that include only `T` and only `M`. E8: Eq. 7 lacks the factor `1/2` of Eq. 3. E12: `V(A) ≤ α V_α(A)` is false. E13: `U_α(A, A_j) ≥ V(A, A_j)` is false. E14: the second stage of the α-trimming can skip the optimal resolution, so "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. |
-| Gaps | E9: the polytree has at most `D` edges only when the gene trees are rooted at one species. E10: Theorem 1's proof does not count the search for the tripartitions of `Y`. E11: Appendix B.2's "Clearly, `V(Z) ≤ U(Z)`", and its last equation, which uses another scale for `w`. E15: the reason given for the FN rate equalling the normalized RF distance. |
+| Errors | E2: `QI(T, M)` is not twice the number of quartet trees shared by trees that include only `T` and only `M`. E12: `V(A) ≤ α V_α(A)` is false. E13: `U_α(A, A_j) ≥ V(A, A_j)` is false. E14: the second stage of the α-trimming, as the paper describes it, can skip the optimal resolution, and with the root taken as ASTRAL's code takes it, return a suboptimal tree: "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. |
+| Gaps | E7: the reason given for the sum of the degrees being `O(nk)` is false. E9: the polytree has at most `D` edges only when the gene trees are rooted at one species. E10: Theorem 1's proof does not count the search for the tripartitions of `Y`. E11: Appendix B.2's "Clearly, `V(Z) ≤ U(Z)`", and its last equation, which uses another scale for `w`. E15: the reason given for the FN rate equalling the normalized RF distance. |
 | Missing hypotheses | E12: `V_α(A) ≤ V(A)`, and "`α = 1` reproduces the recursion", need every cluster of `X` to have a tree in `X` (Section 4). |
 | Redundant hypotheses | None found among the paper's statements. |
-| Use of cited results | E3: reference [27] does not state the four-taxon fact it is cited for. Kane and Tao [28], ASTRAL [21], ASTRAL-II [22] and Lafond and Scornavacca [26] are applied correctly. |
-| Misprints and typos | E1: the root tripartitions are not in `Y` as defined. E4: Corollary 1's two cases are swapped. E6: "smallest threshold" for "largest". E5, E7, E16: other slips. |
+| Use of cited results | E3: reference [27] does not state the four-taxon fact it is cited for. E2: the description of `QI` is attributed to ASTRAL [21] and ASTRAL-II [22], which do not give it. Kane and Tao [28], ASTRAL, ASTRAL-II and Lafond and Scornavacca [26] are otherwise applied correctly. |
+| Misprints and typos | E1: the root tripartitions are not in `Y` as defined. E4: Corollary 1's two cases are swapped. E6: "smallest threshold" for "largest". E8: Eq. 7 lacks the factor `1/2` of Eq. 3. E5, E16: other slips. |
 
 ## 2. Results from prior work and how the paper uses them
 
@@ -52,10 +56,10 @@ Status of the formalization:
 
 | Result | Where the paper uses it | Source | Theorem in `External/` | Argument |
 | --- | --- | --- | --- | --- |
-| `|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}| ≤ |X|^{3/log₃(27/4)}` | Corollary 1, Theorem 1 | D. Kane, T. Tao, Electron. J. Combin. 24 (2017), P2.31, Theorem 1 | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean) | The source's reduction to its convolution estimate (Theorem 2) and its induction on the dimension (Proposition); the one-dimensional inequality (their (4)) by our own argument, Gibbs' inequality and a separable entropy inequality, in place of their critical-point analysis with a numerical evaluation |
-| The exponent cannot be improved | Discussion: "The `|Y| ≤ |X|^{1.726}` upper-bound is for specialized formations of the set `X`" | Kane, Tao 2017, Theorem 1 | [`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean) | The source's family (sets of size `n/3` and `2n/3`), with elementary binomial bounds in place of Stirling's formula |
+| `\|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}\| ≤ \|X\|^{3/log₃(27/4)}` | Corollary 1, Theorem 1 | D. Kane, T. Tao, Electron. J. Combin. 24 (2017), P2.31, Theorem 1 | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean) | The source's reduction to its convolution estimate (Theorem 2) and its induction on the dimension (Proposition); the one-dimensional inequality (their (4)) by an argument of the formalization's own, Gibbs' inequality and a separable entropy inequality, in place of their critical-point analysis with a numerical evaluation |
+| The exponent cannot be improved | Discussion: "The `\|Y\| ≤ \|X\|^{1.726}` upper-bound is for specialized formations of the set `X`" | Kane, Tao 2017, Theorem 1 | [`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean) | The source's family (sets of size `n/3` and `2n/3`), with elementary binomial bounds in place of Stirling's formula |
 | ASTRAL's Theorems 1 and 2, the exact version, the recursion, `QI` | "ASTRAL (old versions)", "ASTRAL-I and ASTRAL-II algorithms" | Mirarab et al. 2014 | [`External/Mirarab2014/Results.lean`](../../AstralIII/External/Mirarab2014/Results.lean) | lean4-astral's theorems, required at `c111153` |
-| MQSST is NP-hard | "Lafond and Scornavacca recently proved this problem is NP-hard [26]" | Lafond, Scornavacca 2019, Theorem 1 | `External.Mirarab2014.mqsst_npHard` | lean4-astral: the decision version with all bipartitions, by their reduction from Cyclic Ordering |
+| MQSST is NP-hard | "Lafond and Scornavacca recently proved this problem is NP-hard [26]" | Lafond, Scornavacca 2019, Theorem 1 | [`External.Mirarab2014.mqsst_npHard`](../../AstralIII/External/Mirarab2014/Results.lean#L60) | lean4-astral: the decision version with all bipartitions, by their reduction from Cyclic Ordering |
 | The matching unrooted quartet gene tree is the most probable | "an unrooted quartet species tree always matches the most likely unrooted quartet gene tree [27]" | Allman, Degnan, Rhodes, J. Math. Biol. 62 (2011), Section 4.1 (see E3) | [`External.Allman2011.unrootedDist_lt_matching`](../../AstralIII/External/Allman2011/FourTaxa.lean) | lean4-astral, from the four-taxon probabilities of lean4-allman2011 |
 
 ### Assumed
@@ -64,33 +68,38 @@ Status of the formalization:
 | --- | --- | --- | --- | --- |
 | With gene trees that have polytomies, `∑_g ∑_{M ∈ N(g)} QI(T, M)` is the number of quartet trees of the gene trees associated with `T` | Eqs. 3-4, the recursion, the trimming bound `U` | Mirarab, Warnow 2015 (ASTRAL-II), Section 3.3, Eq. (3) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean) | A layer not yet done: the repository of ASTRAL-II, lean4-astral-ii, formalizes it. For binary gene trees it is lean4-astral's `supp_W` (`weightFormula_of_binary`), so the hypothesis extends a theorem. |
 
-The results that use it: `recursion_solves`, `eq3_contribution`, `appB_clearly`, `U_bound`,
-`appB_equality`, `U_pruning`, `valpha_prune`, `ualphaPow_ge`, and the Challenge's `U_bound`. Every
-other result, the running times and the counterexamples included, holds without it.
+The results that use it: [`recursion_solves`](../../AstralIII/Background.lean#L268), [`eq3_contribution`](../../AstralIII/Background.lean#L170), [`appB_clearly`](../../AstralIII/Trimming.lean#L950), `U_bound`,
+[`appB_equality`](../../AstralIII/Trimming.lean#L990), [`U_pruning`](../../AstralIII/Trimming.lean#L1019), [`valpha_prune`](../../AstralIII/AlphaTrimming.lean#L266), [`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean#L2639), [`alpha_heuristic`](../../AstralIII/AlphaPruning.lean#L2867), and the Challenge's
+`U_bound`. Every other result, the running times and the counterexamples included, holds without it.
+lean4-astral-ii proves the formula for unrooted gene trees of any degree; once it is published, this
+repository requires it and the hypothesis goes (Section 11).
 
 ### Standard facts used without citation
 
 | Fact | Where | In the formalization |
 | --- | --- | --- |
-| A tree on `n` species has at most `4n` sides | Corollary 2, `|X| = O(nk)` | [`card_le_of_isUnrootedTree`](../../AstralIII/Polytomies.lean) |
+| A tree on `n` species has at most `4n` sides | Corollary 2, `\|X\| = O(nk)` | [`card_le_of_isUnrootedTree`](../../AstralIII/Polytomies.lean) |
 | The nodes of a tree are those at its sides away from a species, each once | Lemma 2, the degree sum | [`N_eq_image`](../../AstralIII/Trees.lean), [`nodeOfSide_injOn`](../../AstralIII/Trees.lean) |
-| Resolving a node of degree `d` adds `O(d)` splits | Appendix A ("This can only add `O(d)`") | [`card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean) |
 
 ### Does the paper use each cited result correctly?
 
 | Cited result | Where | Verdict |
 | --- | --- | --- |
 | Kane, Tao 2017 [28] | Corollary 1, Theorem 1 | Correct: `Y` injects into the triples of their theorem. |
-| ASTRAL [21] | the recursion, `QI`, consistency, the exact mode | Correct, but for the description of `QI` that ASTRAL-III repeats (E2). |
-| ASTRAL-II [22] | Eqs. 3-4 with polytomies, the running time of ASTRAL-II, Lemma 1 | Correct for the formula; the description of `QI` is not (E2). |
+| ASTRAL [21] | the recursion, `QI`, consistency, the exact mode | Correct; the description of `QI` that ASTRAL-III attributes to it is not in it (E2). |
+| ASTRAL-II [22] | Eqs. 3-4 with polytomies, the running time of ASTRAL-II, Lemma 1 | Correct for the formula; the description of `QI` that ASTRAL-III attributes to it is not in it (E2). |
 | Lafond, Scornavacca [26] | NP-hardness | Correct (the arXiv preprint cited; published in Theoret. Comput. Sci. 2019). |
 | Allman, Degnan, Rhodes [27] | the four-taxon fact | Cited for a fact that the cited paper does not state (E3). |
 
 The other citations (the empirical literature, simulation and inference software, data) give context
 and are not used in proofs.
 
-Kane and Tao's paper has slips that do not affect its theorem or the formalization, which proves its
-one-dimensional inequality by another argument: the equality cases of (4) list `(0,1,1)` twice for
+The formal Theorem 1 of Kane and Tao is stated for a finite collection of finite sets, as the paper
+uses it; the source states it for a finite collection of sets, which its reduction to the cells of the
+collection brings to that case. Their convolution estimate is proved by induction from `n = 1`, and the
+formal one from `n = 0`. On the faces where `a`, `b` or `c` is `1`, an AM-GM step replaces their
+Cauchy-Schwarz step. Their paper has slips that do not affect its theorem or
+the formalization, which proves its one-dimensional inequality by another argument: the equality cases of (4) list `(0,1,1)` twice for
 `(1,1,0)`; "`|S|`" stands for `|X|` in the sharpness computation; `x ↦ x + x^{1-p}` decreases then
 increases, the reverse of what is said, with the same conclusion; the bounds of the region of
 `(x, y, z)` should have the exponent `1/p`; `u ↦ 1 + (u/2)^{1/(p-1)}` is `1` at `u = 0`, not `0`.
@@ -117,8 +126,11 @@ and `M` with the same cherry inside a part of each (lean4-astral, `qi_eq_card`, 
 `T = M = ({0,1}|{2}|{3})` is a node of the tree `01|23` and of no other tree; the trees share one
 quartet tree, and `QI(T, M) = 1`, not `2` ([`eq4_not_twice`](../../AstralIII/Background.lean)). The
 weight formula, and Lemma 1's statement about the cost of Eq. 4, are unaffected: Lemma 1 is formalized
-for Eq. 4 ([`lemma1`](../../AstralIII/Polytomies.lean)). ASTRAL's supplement has the same description
-(lean4-astral, E4).
+for Eq. 4 ([`lemma1`](../../AstralIII/Polytomies.lean)). ASTRAL-III attributes the description to
+ASTRAL [21] ("As previously proved [21]") and ASTRAL-II [22] (the proof of Lemma 1), which do not give
+it: ASTRAL's supplement calls `QI(M, M')` "the number of quartet trees that map to both tripartitions",
+and ASTRAL-II "the number of quartets shared by `T` and `T'`", both without the factor two, and each
+inexact in its own way (lean4-astral, E4).
 
 ### E3. Reference [27]
 
@@ -149,7 +161,7 @@ as a parameter, and the defaults of Algorithm S1 in [`card_X_le_default`](../../
 "We find the smallest threshold `q` such that `∑_{i=1}^q dᵢ² ≤ cn`" (also in Appendix A.3): the
 partial sums increase with `q`, so the smallest such `q` is `0`
 ([`smallest_threshold`](../../AstralIII/SearchSpace.lean)), for which no polytomy is resolved by
-caterpillars. The largest is meant; the bound [`card_X_le`](../../AstralIII/SearchSpace.lean) holds for
+caterpillars (with `q ≥ 1` required, it is `1` whenever `d₁² ≤ cn`). The largest is meant; the bound [`card_X_le`](../../AstralIII/SearchSpace.lean) holds for
 every set of polytomies whose squared degrees add up to at most `cn`. In the same paragraph, "To have
 `|X| = O(n)`" means `O(n)` per consensus tree and round, and "no more than `O(d) = O(n)` bipartitions"
 comes from `∑ dᵢ² ≤ cn`, not from one polytomy's degree. Algorithm S1 selects the polytomies by
@@ -183,16 +195,18 @@ one species `r`, a cluster with children determines the node of its gene tree wh
 its children, and the bound holds ([`polytree_edges_le`](../../AstralIII/Polytree.lean)); so does
 Lemma 2 ([`lemma2`](../../AstralIII/Polytree.lean), between `D` and `13D` operations), which the
 formalization states for that rooting. With arbitrary rootings the polytree still has at most
-`∑_g ∑_{M ∈ N(g)} |M| = O(nk)` edges, which gives Corollary 2's bound but not `Θ(D)`.
+`∑_g ∑_{M ∈ N(g)} |M| = O(nk)` edges ([`polytree_edges_le_sum`](../../AstralIII/Polytree.lean)), which
+gives Corollary 2's bound but not `Θ(D)`.
 
 ### E10. Theorem 1: the search for the tripartitions
 
 Theorem 1's proof counts the weights of the tripartitions of `Y`, `O(D)` each, and adds that "The
 running time of ASTRAL is dominated by computing the weights [22]". The recursion must also find, for
 each cluster `A`, the `A' ⊂ A` with `A', A - A' ∈ X`. ASTRAL-II's analysis, `O(nk|X|²)`, absorbed a search
-of `O(|X|²)` pairs; with weights of cost `O(D)` and `|Y| = O(|X|^{1.726})` it is no longer absorbed: with
-`D = O(n)` (many identical gene trees) and `|X|` of order `nk`, `|X|²` exceeds `D (nk)^{1.726}` for large
-`k`. The paper does not say how `Y` is found in `O(D|Y|)`. The formalization proves Theorem 1 with the
+of `O(|X|²)` pairs; with weights of cost `O(D)` and `|Y| = O(|X|^{1.726})` it is no longer absorbed:
+`|X|²` exceeds `D|X|^{1.726}` as soon as `|X|^{0.274} > D`. Theorem 1 is stated for any `X`, and whether
+ASTRAL-III's construction of `X` can produce such an `X` is not shown either way. The paper does not say
+how `Y` is found in `O(D|Y|)`. The formalization proves Theorem 1 with the
 paper's accounting, one weight and one step of the recursion per allowed tripartition
 ([`theorem1`](../../AstralIII/RunningTime.lean)), and with the search counted as lean4-astral counts it,
 which adds at most `2|X|²` ([`theorem1_with_enumeration`](../../AstralIII/RunningTime.lean)).
@@ -212,14 +226,16 @@ holds in its own scale ([`appB_scale`](../../AstralIII/Trimming.lean), [`U_bound
 "Observe that `V_α(A) ≤ V(A) ≤ α V_α(A)`." The first inequality holds when every cluster of `X` has a
 tree in `X` ([`valpha_le`](../../AstralIII/AlphaTrimming.lean)), and so does "`α = 1` simply reproduces
 our existing dynamic programming" ([`valpha_one`](../../AstralIII/AlphaTrimming.lean)); without it both
-fail (Section 4). The second is false: a
-resolution rejected at one level can lose its factor `α` again where its parent's resolution is
-rejected. With two binary gene trees on five species, eighteen clusters in `X`, `α = 2` and an
-ordering, `V({0,1,2,3}) = 3` and `V_α({0,1,2,3}) = 1`
-([`not_le_alpha_valpha`](../../AstralIII/AlphaTrimming.lean)). It fails with the paper's ordering by
-decreasing `U(A, Aᵢ)` too: on seven species with fifteen gene trees and `α = 11/10`, `V = 143` and
-`V_α = 129` at a cluster of six species (found numerically, not formalized). The correct bound is
-`V(A) ≤ α^{|A|-1} V_α(A)` ([`v_le_pow_valpha`](../../AstralIII/AlphaPruning.lean)).
+fail (Section 4), with `V = -∞` at a cluster with no tree. The second is false: a resolution rejected
+at one level can lose its factor `α` again where its parent's resolution is rejected. With two binary
+gene trees on five species, eighteen clusters in `X`, `α = 2` and an ordering, `V({0,1,2,3}) = 3` and
+`V_α({0,1,2,3}) = 1` ([`not_le_alpha_valpha`](../../AstralIII/AlphaTrimming.lean)). That `X` lacks some
+sides of the gene trees, which ASTRAL's `X` always contains; with every side of two other gene trees
+and four more clusters (twenty-two in all), `α = 2` and an ordering, `V({0,1,2,4}) = 5` and
+`V_α({0,1,2,4}) = 2` ([`not_le_alpha_valpha_of_sides`](../../AstralIII/AlphaTrimming.lean)). The bound
+fails with the paper's ordering by decreasing `U(A, Aᵢ)` too, at clusters of six species on seven
+species with `α` near `1` (found numerically by two independent searches, not formalized). The correct
+bound is `V(A) ≤ α^{|A|-1} V_α(A)` ([`v_le_pow_valpha`](../../AstralIII/AlphaPruning.lean)).
 
 The first stage has a gap of its own: "When computing `V_α(A)`, for any `i < j`, if `α V_α(A, Aᵢ) ≥
 U(A, A_j)`, then it is guaranteed that `α V_α(A, Aᵢ) ≥ V_α(A, A_j)`, and thus we no longer need to
@@ -243,18 +259,27 @@ the bound holds ([`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean)).
 any choice of `α ≥ 1` would guarantee the correct solution to the dynamic programming". Both rest on
 E13. On six species, with two binary gene trees each given twice, `α = 3`, an ordering of the first
 stage (the definition of `V_α` allows any) and the paper's ordering by decreasing `U(A, Aᵢ)` in the
-second: at the cluster `{0,1,2,3,5}`, `V(A, {5}) = 24 > U_α(A, {2}) = 22` and `V(A, {2}) = 26`; the trimmed
-recursion skips `{2}` and returns `24` where `V = 26`
-([`alpha_prune_wrong`](../../AstralIII/AlphaPruning.lean)). In searches over random instances the value
-at the root, and so the returned tree, was always right: a root split of an optimal tree is rarely
-skipped, since every split of that tree reaches the optimum. With the paper's ordering in both stages,
-wrong values at clusters of seven species appeared with eight species and thirty gene trees with
-polytomies (`α = 11/10`: `585` for `588`; and with sixty gene trees and `α = 21/20`: `1017` for `1019`),
-never at the root, and none on five or six species. So the claims fail for an ordering of the first
-stage that the definition allows (formalized), and with the paper's ordering in both stages too
-(numerically, not formalized). Whether the trimmed recursion can return a suboptimal tree is not
-settled here. With the factor `α^{|A_j| - 1}` in place of `α` in `U_α`, the second stage is safe
-([`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean)).
+second: at the cluster `A = {0,1,2,3,5}`, `V(A, {5}) = 24 > U_α(A, {2}) = 22` and `V(A, {2}) = 26`; the
+trimmed recursion skips `{2}` and returns `24` where `V = 26`
+([`alpha_prune_wrong`](../../AstralIII/AlphaPruning.lean)). The cluster is `L - {4}`. The paper does not
+say how the root is handled (its `Y` excludes it, E1); ASTRAL's code roots the species tree at one
+species `x`, with the single root split `{x} | L - {x}`. With `x = 4`, the trimmed recursion returns a tree
+of score `24`, and the optimum, `V(L)`, is `26` ([`alpha_prune_wrong_root`](../../AstralIII/AlphaPruning.lean)).
+That `X` lacks some sides of the gene trees; with every side of the gene trees in `X`, as in the `X` that
+ASTRAL builds, the same happens on six species: two binary gene trees, the first given three times and
+the second twice, twenty-six clusters, `α = 2`, and the root split `{0} | L - {0}`: the trimmed recursion
+returns `58`, and the optimum is `61`
+([`alpha_prune_wrong_root_of_sides`](../../AstralIII/AlphaPruning.lean), in the Challenge). There, at
+`{1,2,3,4,5}`, the optimal resolutions have `U_α = 46 < 58` because `V_α({1,2,4,5}) = 18` while
+`V({1,2,4,5}) = 51`. With every root split tried, as ASTRAL's `C(S)` does, the value at the root is right in this instance,
+and was right in all the searches made here, while values at inner clusters were wrong also with the
+paper's ordering in both stages (eight species, thirty gene trees with polytomies, `α = 11/10`: `585` for
+`588`; sixty gene trees and `α = 21/20`: `1017` for `1019`; found numerically, not formalized). So the
+claims fail, at an inner cluster and at the root with the code's root, for an ordering of the first stage
+that the definition allows (formalized), and at inner clusters with the paper's ordering in both stages
+(numerically). With the factor `α^{|A_j| - 1}` in place of `α` in `U_α`, the second stage is safe
+([`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean)). ASTRAL's released code implements another first
+stage, for which a single factor `α` is safe (Section 10).
 
 The heuristic `α = U(L)/g(L)` is at least `1` because `g(L) ≤ V(L) ≤ U(L)`, which the paper does not say
 ([`alpha_heuristic`](../../AstralIII/AlphaPruning.lean)); it is undefined when `g(L) = 0`.
@@ -264,22 +289,39 @@ The heuristic `α = U(L)/g(L)` is at least `1` because `g(L) ≤ V(L) ≤ U(L)`,
 "FN rate is equivalent to normalized Robinson–Foulds (RF) metric because the ASTRAL species trees are
 fully resolved." The equality holds when both trees are binary ([`fn_eq_nrf`](../../AstralIII/Evaluation.lean));
 against a reference tree with a polytomy the two can differ (on five species, against the tree with the
-one split `01|234`, the binary tree with the splits `01|234` and `34|012` has FN rate `0` and normalized
-RF distance `1/3`, [`fn_ne_nrf`](../../AstralIII/Evaluation.lean)). The simulated species trees are binary, so the claim
+one split `01|234`, the binary tree with the splits `01|234` and `34|012` has FN rate `0` and RF distance
+`1/3` normalized by the number of internal edges of both trees, `1/4` normalized by `2(n - 3)`;
+[`fn_ne_nrf`](../../AstralIII/Evaluation.lean)). The simulated species trees are binary, so the claim
 holds for the paper's simulations.
 
 ### E16. Typos
 
 "for any `(A′|A−A′|L−A′) ∈ Y` and `(A″|A−A″|L−A″) ∈ Y`" (trimming): the third parts are `L − A`;
-"ATRAL-II" (four times) and "ATRAL-III" for ASTRAL; "two or leaves in `Z`" for "two or more leaves"
-(Appendix B.2); "simulateds" (Fig. 7) and "gens" (Fig. 5).
+"ATRAL-II" and "ATRAL-III" for ASTRAL; "two or leaves in `Z`" for "two or more leaves" (Appendix B.2);
+"simulateds" (Fig. 7) and "gens" (Fig. 5); "can be build" and "we arbitrary choose"; reference [26]
+reads "arXiv 610.00505" for 1610.00505; "Larege-n" (Appendix C.1.2) and "Extinsion rate" (Tables S2
+and S4); ASTRAL-II is "version 4.11.1" in the main text and 4.11.2 in Appendix C.2.4.
 
 ## 4. Missing hypotheses
 
 | Where | Missing hypothesis | Counterexample without it | In the formalization |
 | --- | --- | --- | --- |
-| `V_α(A) ≤ V(A)`, and `α = 1` reproduces the recursion (E12) | Every cluster of `X` has a binary tree with clusters in `X` | One binary gene tree on five species, sixteen clusters, in which `{0,2,4}` has no tree: `V({0,2,3,4}) = 1` and `V_α({0,2,3,4}) = 3/2` for `α = 1`, since `V_α` counts `{0,2,4}` as `0` ([`valpha_gt_of_not_resolvable`](../../AstralIII/AlphaPruning.lean)) | [`IsResolvable`](../../AstralIII/AlphaTrimming.lean), a hypothesis of `valpha_le`, `valpha_one`, `valpha_prune`, `v_le_pow_valpha` |
+| `V_α(A) ≤ V(A)`, and `α = 1` reproduces the recursion (E12) | Every cluster of `X` has a binary tree with clusters in `X` | One binary gene tree on five species, sixteen clusters, in which `{0,2,4}` has no tree: `V({0,2,3,4}) = 1` and `V_α({0,2,3,4}) = 3/2` for `α = 1`, since `V_α` counts `{0,2,4}` as `0` and `V` as `-∞` ([`valpha_gt_of_not_resolvable`](../../AstralIII/AlphaPruning.lean)). With `V = 0` at a cluster with no tree, both claims hold without the hypothesis; the paper leaves `V` undefined there. | [`IsResolvable`](../../AstralIII/AlphaTrimming.lean), a hypothesis of [`valpha_le`](../../AstralIII/AlphaTrimming.lean#L232), [`valpha_one`](../../AstralIII/AlphaTrimming.lean#L199), [`valpha_prune`](../../AstralIII/AlphaTrimming.lean#L266), [`v_le_pow_valpha`](../../AstralIII/AlphaPruning.lean#L2575), [`alpha_heuristic`](../../AstralIII/AlphaPruning.lean#L2867) (which also needs a tree on `L`) |
 | Lemma 2 (E9) | The gene trees are rooted at one species | `polytree_edges_gt` | Lemma 2 is stated for that rooting |
+
+The bounds with explicit constants also exclude degenerate cases that the paper's `O(·)` leaves
+aside, each because the bound would fail there:
+
+- Lemma 2, Theorem 1 and its form for ASTRAL-III's `X` need `n ≥ 3`: on two species `D = 0`, while the
+  polytree has two vertices and the root's splits still cost operations. Features 5 and 6 need `n ≥ 3`
+  and `X` nonempty, since computing `U(L)` costs Lemma 2's operations even when `X` is empty.
+- Corollary 1 and ASTRAL-II's running times need `k ≥ 1`: their bounds are multiples of `k`, while each
+  step of the recursion costs at least one operation.
+- `|Y| < |X|²` needs `X` nonempty (for `X = ∅` both sides are `0`).
+- `|X| = O(nk)` needs `k ≥ 1`: the UPGMA tree's sides are charged to `nk`.
+- "Computing each `w(T)` requires `Θ(nk)`" in ASTRAL-II is read for binary gene trees and `n ≥ 3`
+  ([`astral2_weight`](../../AstralIII/RunningTime.lean#L220)): on two species a binary tree has no node, and with polytomies Eq. 4 is cubic in the
+  degrees.
 
 ## 5. Redundant hypotheses
 
@@ -288,8 +330,8 @@ None among the paper's statements.
 ## 6. How the formalization reads the paper
 
 - The species are a finite type `L`. A tree is the set of the sides of its splits
-  (`Phylogenetics.IsUnrootedTree`); its internal nodes, `N(g)`, are its nodes of degree at least three,
-  as partitions of the species (`Phylogenetics.IsVertexPartition`, `Astral.vertices`).
+  ([`Phylogenetics.IsUnrootedTree`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/3fcabfd7d191990dda268b0b3968d945b65eb59a/Phylogenetics/Tree/Defs.lean#L49)); its internal nodes, `N(g)`, are its nodes of degree at least three,
+  as partitions of the species ([`Phylogenetics.IsVertexPartition`](https://github.com/formal-phylogenetics/lean4-phylogenetics/blob/3fcabfd7d191990dda268b0b3968d945b65eb59a/Phylogenetics/Tree/Splits.lean#L784), `Astral.vertices`).
 - `QI(T, M)` (Eq. 4) for a node `M` with `d` parts is the sum over the ordered triples of distinct parts,
   lean4-astral's `qiNode`; [`QI_eq_qiEq4`](../../AstralIII/Notation.lean) proves it is Eq. 4 for any
   numbering of the parts.
@@ -303,9 +345,16 @@ None among the paper's statements.
 - The heuristics that build `X` are recorded by their outputs (`Additions`): the bound `|X| = O(nk)`
   holds for whatever trees UPGMA, the greedy consensus and the sampling return, given what Algorithm S1
   guarantees about them (`Additions.IsValid`).
-- `V_α` takes an ordering of the resolutions of each cluster as a list; the second stage of the
-  α-trimming is the recursion that skips a resolution as the paper says (`prunedValue`), with the
-  resolutions in the decreasing order of `U(A, Aᵢ)` (`IsUOrdering`).
+- `V_α` takes an ordering of the resolutions of each cluster as a list. The second stage of the
+  α-trimming (`prunedValue`) tries the resolutions in the decreasing order of `U(A, Aᵢ)` (`IsUOrdering`)
+  and skips a resolution when the best value so far is above its `U_α`, or at least its `U`: the paper
+  introduces the α-trimming "to further trim the search space", in addition to the trimming by `U`. The
+  six-species counterexample (E14) does not use the second rule.
+- The polytree of Lemma 2 has the clusters of the gene trees other than `L` as vertices (with `L`, two
+  more edges). The cost of scoring ([`scoreOperations`](../../AstralIII/Polytomies.lean#L274), Corollary 2) charges `|M|` operations at a node
+  `M` for the intersections, which the paper does not count; the bound is unaffected.
+- ASTRAL-II's search space "can grow to become the power set": the formalization shows the cost with
+  `X` the power set ([`astral2_exponential`](../../AstralIII/RunningTime.lean#L1030)), not that ASTRAL-II's heuristics produce it.
 - The FN rate and the normalized RF distance are computed on the internal sides of the trees.
 
 Corrections of the paper's statements: Corollary 1 with its cases in order (E4); the largest threshold
@@ -314,12 +363,105 @@ Corrections of the paper's statements: Corollary 1 with its cases in order (E4);
 
 ## 7. Departures from the paper's proofs
 
-Every proof follows the paper's argument where the paper gives one. The proof of the one-dimensional
-inequality of Kane and Tao, a cited result, is not theirs (Section 2).
+Every proof follows the paper's argument where the paper gives one, except at the steps below. Each is
+also stated in the declaration's docstring ("Departure from the paper"), and those that change the
+results that a proof uses are recorded in [`route_differences.tsv`](route_differences.tsv).
+
+| Result | The paper | The formalization | Why |
+| --- | --- | --- | --- |
+| The sum of the degrees, `D = O(nk)` ([`degree_sum_le`](../../AstralIII/Polytomies.lean)), used by Corollary 2 | The sum of the degrees "can never exceed the number of bipartitions" | The sum is at most the number of sides of the tree, by the injection (node, part) ↦ part, and the sides are at most `4n` | The paper's reason is false (E7) |
+| Lemma 2 ([`lemma2`](../../AstralIII/Polytree.lean)) | The traversal of the polytree costs its edges, at most `D` | Also counts the vertices that the traversal visits, at most `2D` | The paper does not count the vertices; with `n = 2` they are the whole cost (Section 4) |
+| `\|X\| = O(nk)` ([`card_X_le`](../../AstralIII/SearchSpace.lean)) | Each polytomy adds `O(d) = O(n)` bipartitions, "no more than `O(d) = O(n)` … in each round"; the gene-tree polytomies enlarge `X` "at most by a constant factor" relative to ASTRAL-II | Sums the additions over the polytomies of each tree with the bound on the sum of the degrees; bounds the gene-tree additions directly, `4\|P\|` per polytomy | Summing over a tree's polytomies needs the sum of the degrees, which the paragraph does not use; the paper does not bound ASTRAL-II's additions, so a factor relative to them gives no bound |
+| Theorem 1, Corollary 1, ASTRAL-II's running time ([`theorem1`](../../AstralIII/RunningTime.lean), [`corollary1`](../../AstralIII/RunningTime.lean), [`astral2_time`](../../AstralIII/RunningTime.lean)) | "The running time of ASTRAL is dominated by computing the weights [22]"; `\|Y\|` tripartitions | The count of operations includes the steps of the recursion, one per tripartition, and shows they cost at most the weights; the recursion tries `\|Y\| + \|X\|` tripartitions, those of the root included | In the count of operations, the citation of ASTRAL-II's software is replaced by the count itself; the root's splits are not in `Y` (E1) |
+| The bound `U` ([`appB_scale`](../../AstralIII/Trimming.lean), [`U_bound`](../../AstralIII/Trimming.lean)) | The last equation of Appendix B.2, with `w = ∑_g ∑_M QI` | `V(A) ≤ U(A)` in the scale of the main text | The appendix's equation uses twice the weight of Eq. 3 (E11) |
+| Lemma 1 ([`lemma1`](../../AstralIII/Polytomies.lean)) | Cites ASTRAL-II for "Equation 4 computes twice the number of quartet tree topologies shared" | Proves the rewriting of Eq. 4 as Eq. 6 without it | The cited description is false (E2), and the rewriting does not use it |
+| `\|X\| = O(nk)` | The threshold of the caterpillar resolutions, "the smallest `q`" | Enters as its guarantee, `∑ dᵢ² ≤ cn` for the polytomies resolved (`Additions.IsValid`) | The smallest threshold is `0` (E6); the guarantee is what the bound uses |
+
+Kane and Tao's one-dimensional inequality, a cited result, is proved by another argument than theirs
+(Section 2), and so is the sharpness of their exponent (binomial bounds in place of Stirling's formula).
+Corollary 1 and Theorem 1 also prove that `3/log₃(27/4) < 1.726`, which the paper uses without saying.
 
 ## 8. What each result depends on
 
-<Generated from `scripts/Audit.lean` at the end of the round.>
+Generated from [`scripts/Audit.lean`](../../scripts/Audit.lean). Every result depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
+[`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound).
+
+| Result | Lean | Results from prior work used |
+| --- | --- | --- |
+| Recursion | [`AstralIII.recursion_solves`](../../AstralIII/Background.lean#L268) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36) |
+| NP-hard | [`AstralIII.nphard`](../../AstralIII/Background.lean#L40) | [`External.Mirarab2014.mqsst_npHard`](../../AstralIII/External/Mirarab2014/Results.lean#L60) |
+| Powerset | [`AstralIII.powerset`](../../AstralIII/Background.lean#L46) | [`External.Mirarab2014.exact_version`](../../AstralIII/External/Mirarab2014/Results.lean#L36) |
+| Four taxa | [`AstralIII.four_taxon`](../../AstralIII/Background.lean#L54) | [`External.Allman2011.unrootedDist_lt_matching`](../../AstralIII/External/Allman2011/FourTaxa.lean#L30) |
+| Consistency | [`AstralIII.consistency`](../../AstralIII/Background.lean#L61) | [`External.Mirarab2014.theorem2_exact`](../../AstralIII/External/Mirarab2014/Results.lean#L43) |
+| ASTRAL-I X | [`AstralIII.astral1_consistency`](../../AstralIII/Background.lean#L70) | [`External.Mirarab2014.theorem2_default`](../../AstralIII/External/Mirarab2014/Results.lean#L51) |
+| Eq. 3 contribution | [`AstralIII.eq3_contribution`](../../AstralIII/Background.lean#L170) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36) |
+| Eq. 4 not twice | [`AstralIII.eq4_not_twice`](../../AstralIII/Background.lean#L204) | – |
+| \|Y\|<\|X\|^2 | [`AstralIII.card_Y_lt`](../../AstralIII/Background.lean#L289) | – |
+| Kane-Tao for Y | [`AstralIII.card_Y_le`](../../AstralIII/RunningTime.lean#L91) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176) |
+| ASTRAL-II time | [`AstralIII.astral2_time`](../../AstralIII/RunningTime.lean#L180) | – |
+| ASTRAL-II weight | [`AstralIII.astral2_weight`](../../AstralIII/RunningTime.lean#L220) | – |
+| ASTRAL-II, previous | [`AstralIII.astral2_time_sq`](../../AstralIII/RunningTime.lean#L244) | – |
+| Cor 1 | [`AstralIII.corollary1`](../../AstralIII/RunningTime.lean#L337) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| ASTRAL-II exponential | [`AstralIII.astral2_exponential`](../../AstralIII/RunningTime.lean#L1030) | – |
+| Feature 1 | [`AstralIII.feature1`](../../AstralIII/RunningTime.lean#L368) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Feature 3 | [`AstralIII.feature3`](../../AstralIII/RunningTime.lean#L518) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Resolution O(d) | [`AstralIII.card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean#L127) | – |
+| X closed | [`AstralIII.Additions.isConstraintSet`](../../AstralIII/SearchSpace.lean#L267) | – |
+| Caterpillars O(d^2) | [`AstralIII.card_caterpillars_le`](../../AstralIII/SearchSpace.lean#L212) | – |
+| \|X\|= O(nk) | [`AstralIII.card_X_le`](../../AstralIII/SearchSpace.lean#L303) | – |
+| \|X\|= O(nk), defaults | [`AstralIII.card_X_le_default`](../../AstralIII/SearchSpace.lean#L420) | – |
+| Threshold | [`AstralIII.smallest_threshold`](../../AstralIII/SearchSpace.lean#L436) | – |
+| App. B.1 (1) | [`AstralIII.appB1_split`](../../AstralIII/Polytomies.lean#L87) | – |
+| App. B.1 (2) | [`AstralIII.appB1_inner`](../../AstralIII/Polytomies.lean#L115) | – |
+| Eq. 6 | [`AstralIII.eq6`](../../AstralIII/Polytomies.lean#L129) | – |
+| Lemma 1 | [`AstralIII.lemma1`](../../AstralIII/Polytomies.lean#L146) | – |
+| Lemma 1, Eq. 4 cubic | [`AstralIII.eq4_cubic`](../../AstralIII/Polytomies.lean#L152) | – |
+| Lemma 1, Eq. 6 for Eq. 4 | [`AstralIII.lemma1_speedup`](../../AstralIII/Polytomies.lean#L165) | – |
+| Degree sum | [`AstralIII.degree_sum_le`](../../AstralIII/Polytomies.lean#L230) | – |
+| Degree sum, counterex. | [`AstralIII.degree_sum_gt_bipartitions`](../../AstralIII/Polytomies.lean#L259) | – |
+| Cor 2 | [`AstralIII.corollary2`](../../AstralIII/Polytomies.lean#L280) | – |
+| D = O(nk) | [`AstralIII.D_le`](../../AstralIII/Polytree.lean#L574) | – |
+| Eq. 7 | [`AstralIII.eq7`](../../AstralIII/Polytree.lean#L105) | – |
+| Eq. 7 as printed | [`AstralIII.eq7_as_printed`](../../AstralIII/Polytree.lean#L113) | – |
+| Eq. 8 | [`AstralIII.eq8`](../../AstralIII/Polytree.lean#L120) | – |
+| Polytree edges | [`AstralIII.polytree_edges_le`](../../AstralIII/Polytree.lean#L189) | – |
+| Polytree edges, any rooting | [`AstralIII.polytree_edges_le_sum`](../../AstralIII/Polytree.lean#L224) | – |
+| Polytree edges, counterex. | [`AstralIII.polytree_edges_gt`](../../AstralIII/Polytree.lean#L272) | – |
+| Polytree edges, stars | [`AstralIII.polytree_edges_star`](../../AstralIII/Polytree.lean#L416) | – |
+| Lemma 2 | [`AstralIII.lemma2`](../../AstralIII/Polytree.lean#L506) | – |
+| Thm 1 | [`AstralIII.theorem1`](../../AstralIII/RunningTime.lean#L794) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Thm 1, ASTRAL-III X | [`AstralIII.theorem1_astral3`](../../AstralIII/RunningTime.lean#L842) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Thm 1 in n, k | [`AstralIII.theorem1_nk`](../../AstralIII/RunningTime.lean#L858) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Thm 1, with search | [`AstralIII.theorem1_with_enumeration`](../../AstralIII/RunningTime.lean#L929) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Features 5, 6 | [`AstralIII.features56`](../../AstralIII/RunningTime.lean#L977) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| App. B.2, Q disjoint | [`AstralIII.appB_disjoint`](../../AstralIII/Trimming.lean#L95) | – |
+| App. B.2 (4) | [`AstralIII.appB_four`](../../AstralIII/Trimming.lean#L605) | – |
+| App. B.2 (5) | [`AstralIII.appB_five`](../../AstralIII/Trimming.lean#L622) | – |
+| App. B.2 (6) | [`AstralIII.appB_scale`](../../AstralIII/Trimming.lean#L787) | – |
+| App. B.2, clearly | [`AstralIII.appB_clearly`](../../AstralIII/Trimming.lean#L950) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| U bound | [`AstralIII.U_bound`](../../AstralIII/Trimming.lean#L973) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| App. B.2, equality | [`AstralIII.appB_equality`](../../AstralIII/Trimming.lean#L990) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64), [`External.Mirarab2014.nodeCount_spec`](../../AstralIII/External/Mirarab2014/Results.lean#L81) |
+| U pruning | [`AstralIII.U_pruning`](../../AstralIII/Trimming.lean#L1019) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| V_alpha, alpha = 1 | [`AstralIII.valpha_one`](../../AstralIII/AlphaTrimming.lean#L199) | – |
+| V_alpha <= V | [`AstralIII.valpha_le`](../../AstralIII/AlphaTrimming.lean#L232) | – |
+| V_alpha pruning | [`AstralIII.valpha_prune`](../../AstralIII/AlphaTrimming.lean#L266) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| V <= alpha V_alpha, counterex. | [`AstralIII.not_le_alpha_valpha`](../../AstralIII/AlphaTrimming.lean#L599) | – |
+| V <= alpha V_alpha, counterex. with sides | [`AstralIII.not_le_alpha_valpha_of_sides`](../../AstralIII/AlphaTrimming.lean#L1025) | – |
+| U_alpha >= V, counterex. | [`AstralIII.not_ualpha_ge`](../../AstralIII/AlphaTrimming.lean#L613) | – |
+| Stage 2 pruning, counterex. | [`AstralIII.alpha_prune_wrong`](../../AstralIII/AlphaPruning.lean#L949) | – |
+| Stage 2, counterex. at the root | [`AstralIII.alpha_prune_wrong_root`](../../AstralIII/AlphaPruning.lean#L1311) | – |
+| Stage 2, counterex. at the root with sides | [`AstralIII.alpha_prune_wrong_root_of_sides`](../../AstralIII/AlphaPruning.lean#L2473) | – |
+| V_alpha <= V, counterex. | [`AstralIII.valpha_gt_of_not_resolvable`](../../AstralIII/AlphaPruning.lean#L2812) | – |
+| V <= alpha^(\|A\|-1) V_alpha | [`AstralIII.v_le_pow_valpha`](../../AstralIII/AlphaPruning.lean#L2575) | – |
+| U_alpha corrected | [`AstralIII.ualphaPow_ge`](../../AstralIII/AlphaPruning.lean#L2639) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| Heuristic alpha >= 1 | [`AstralIII.alpha_heuristic`](../../AstralIII/AlphaPruning.lean#L2867) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36), [`External.Mirarab2014.astralValue_eq_sup_nodeCount`](../../AstralIII/External/Mirarab2014/Results.lean#L64) |
+| FN = nRF | [`AstralIII.fn_eq_nrf`](../../AstralIII/Evaluation.lean#L95) | – |
+| FN = nRF, counterex. | [`AstralIII.fn_ne_nrf`](../../AstralIII/Evaluation.lean#L105) | – |
+| Monotone in X | [`AstralIII.recValue_mono`](../../AstralIII/Evaluation.lean#L139) | – |
+
+Every proof uses the results that the paper's proof cites ([`docs/AstralIII/paper_routes.tsv`](paper_routes.tsv),
+written from the text, since the paper has no TeX source), except the differences recorded in
+[`docs/AstralIII/route_differences.tsv`](route_differences.tsv), each with its reason (Section 7).
 
 ## 9. Not formalized
 
@@ -364,59 +506,68 @@ and arXiv; the GitHub repositories of ASTRAL and ASTER; the papers' texts).
 
 ### Concurrent work
 
-Independent work of 2017-2018 on the same problem used the trivial pair bound: SIESTA (Vachaspati,
-Warnow, BMC Genomics 19 (2018) 252, [doi](https://doi.org/10.1186/s12864-018-4621-1)), which represents
-all optimal trees of these constrained dynamic programs, and SVDquest (Mol. Phylogenet. Evol. 124
-(2018) 122, [doi](https://doi.org/10.1016/j.ympev.2018.03.006)), which runs Bryant and Steel's program
-with other quartet weights. Ivanisvili (Electron. J. Combin. 24 (2017) P2.43,
+SIESTA (Vachaspati, Warnow, BMC Genomics 19 (2018) 252,
+[doi](https://doi.org/10.1186/s12864-018-4621-1)), which represents all optimal trees of these
+constrained dynamic programs, analyzes its program with the trivial bound `O(|X|²)`, without Kane and Tao;
+SVDquest (Mol. Phylogenet. Evol. 124 (2018) 122, [doi](https://doi.org/10.1016/j.ympev.2018.03.006)),
+which runs Bryant and Steel's program on SVDquartets' quartet trees within ASTRAL-II's constraint set,
+states no bound on its running time. Ivanisvili (Electron. J. Combin. 24 (2017) P2.43,
 [doi](https://doi.org/10.37236/7042)) extended Kane and Tao's bound to partitions into more parts.
 
 ### Since the paper
 
 - **The running time.** No later work improves the exponent `1.726`, which is sharp for arbitrary `X`
-  (`External.KaneTao2017.sharp`). ASTRAL-MP (Yin, Zhang, Mirarab, Bioinformatics 35 (2019) 3961,
+  ([`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean#L95)). ASTRAL-MP (Yin, Zhang, Mirarab, Bioinformatics 35 (2019) 3961,
   [doi](https://doi.org/10.1093/bioinformatics/btz211)) restates `O((nk)^{1.73} D)` and replaces the
   construction of `Y` by a randomized test over the `O(|X|²)` pairs, which bears on E10. ASTRAL-Pro
-  (Mol. Biol. Evol. 37 (2020) 3292, [doi](https://doi.org/10.1093/molbev/msaa139)) proves `O(D|X|^{1.73})`
-  by the same argument and calls it "not tight"; FASTRAL (Bioinformatics 37 (2021) 2317,
+  (Mol. Biol. Evol. 37 (2020) 3292, [doi](https://doi.org/10.1093/molbev/msaa139)) states `O(D|X|^{1.73})`
+  (its Claim 3), by "the argument identical to that provided for ASTRAL-III", and calls the analysis
+  "not tight"; FASTRAL (Bioinformatics 37 (2021) 2317,
   [doi](https://doi.org/10.1093/bioinformatics/btab093)) applies it to its own `X`; Mirarab's chapter
   ([arXiv:1904.03826](https://arxiv.org/abs/1904.03826); Princeton University Press 2023) states that the
   program solves the constrained problem optimally in `O(D|X|^{1.726})`. Other clade-constrained programs
   use the bound (Dollo-CDP, Algorithms Mol. Biol. 19 (2024) 2, [doi](https://doi.org/10.1186/s13015-023-00249-9)).
 - **The trimming.** No work found says that the α-trimming's bounds fail (E12-E14), and none restates
-  them. The trimming is in ASTRAL's code (repository `smirarab/ASTRAL`, `AbstractComputeMinCostTask.java`,
-  version 5.7.8): a greedy descent gives `g(L)`, a first stage computes `V_α` with `α = U(L)/g(L)`, and
-  the exact stage prunes with `min(U, α V_α)`, the paper's `U_α`; the exact mode (`-x`) and ASTRAL-multi
-  run through it. The later implementations do not trim: ASTRAL-MP and ASTRAL-Pro maximize over all
-  resolutions, and ASTER (Zhang, Nielsen, Mirarab, Mol. Biol. Evol. 42 (2025) msaf172,
-  [doi](https://doi.org/10.1093/molbev/msaf172)), ASTRAL-IV and wASTRAL use other algorithms. The authors'
+  them. ASTRAL's code (repository `smirarab/ASTRAL`, `AbstractComputeMinCostTask.java`, unchanged since
+  version 5.5.3 of 2017 through 5.7.8) does not compute the paper's `V_α`: a greedy descent gives `g(L)`
+  and `α = U(L)/g(L)`; the first stage computes an estimate `E` that accepts every improving resolution
+  and leaves a child unexpanded, scored `U/α`, when its `U` is at most `α` times its target; the exact
+  stage prunes with `min(U, α E)`; the root is split once, as one species against the rest. For this
+  estimate a single factor is safe: every value the first stage returns for `A` is at least `V(A)/α`
+  (a pruned child returns `U/α ≥ V/α`, and `E(A)` maximizes over all resolutions, with `w ≥ 0` and
+  `α ≥ 1`), so `min(U, α E) ≥ V` and the exact stage returns `V(L)` (an argument from the code, checked on
+  simulated instances, not formalized). The exact mode (`-x`) and ASTRAL-multi run through it. The later
+  implementations do not trim: ASTRAL-MP and ASTRAL-Pro maximize over all resolutions, and ASTER's
+  programs (Zhang, Nielsen, Mirarab, Mol. Biol. Evol. 42 (2025) msaf172,
+  [doi](https://doi.org/10.1093/molbev/msaf172)), ASTRAL-IV and wASTRAL included, build candidate trees by
+  placement and run an untrimmed dynamic program akin to ASTRAL's over their tripartitions. The authors'
   conference slides of 2017 say that the refined trimming "improves speed only empirically and slightly".
 - **Contracting low-support branches.** The paper's open question, whether ASTRAL stays consistent
   with contracted gene trees, has no published answer found; weighted ASTRAL (Zhang, Mirarab, Mol. Biol.
-  Evol. 39 (2022) msac215, [doi](https://doi.org/10.1093/molbev/msac215)) proves consistency for support
-  weighting, as a replacement for contraction.
+  Evol. 39 (2022) msac215, [doi](https://doi.org/10.1093/molbev/msac215)), proposed as a replacement for
+  contraction, proves that there are conditions under which weighting by support gives a consistent
+  estimator and unweighted ASTRAL does not, and not the reverse.
 - **Corrections.** None of ASTRAL-III or its beta version (Crossref; the corresponding author's page of
   corrigenda).
 
 ### Formalizations
 
-None of ASTRAL-III, of quartet-based species tree programs or of Kane and Tao's bound outside this
-collection (searches of GitHub, the Lean Zulip archive and the Archive of Formal Proofs). In the
-collection, lean4-astral formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii is
-formalizing ASTRAL-II.
+Outside the collection, atlas-lean (facebookresearch, Lean 4, `QuartetSupport.lean`) defines the total
+quartet support of a species tree and proves that a tree which is the strict plurality on every quartet
+is its unique maximizer; nothing formalizes ASTRAL-III's program or Kane and Tao's bound (searches of
+GitHub, the Lean Zulip archive and the Archive of Formal Proofs). In the collection, lean4-astral
+formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii formalizes ASTRAL-II.
 
 ## 11. What's next
 
 ### Open directions
 
-- **Is the trimmed recursion exact?** The guarantees that the paper gives for the α-trimming are false
-  (E12-E14), and the trimming is in ASTRAL's code, in its exact mode too (Section 10). In all the
-  searches made here the value at the root, and so the returned tree, was optimal, while values at
-  inner clusters were wrong, with the paper's ordering in both stages and fixed `α`. Two questions follow:
-  whether some instance makes the implemented algorithm, with `α = U(L)/g(L)`, return a suboptimal tree;
-  and which trimming is both safe and effective. The factor `α^{|A|-1}` makes the second stage safe
-  (`ualphaPow_ge`) but prunes little on large clusters; a bound that tracks the losses of the first stage
-  cluster by cluster would keep more of the pruning.
+- **The trimming as implemented.** The guarantees that the paper gives for the α-trimming are false
+  (E12-E14), while ASTRAL's code implements another first stage, for which one factor `α` is safe
+  (Section 10). A formal proof of the code's rule, as an abstract branch and bound with the invariant
+  `E ≥ V/α`, would settle the exactness of the released program; how much it prunes compared with the
+  factor `α^{|A|-1}` ([`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean#L2639)), which makes the paper's second stage safe but prunes little on
+  large clusters, is an empirical question.
 - **`|Y|` for the constraint sets that ASTRAL builds.** Kane and Tao's exponent is sharp for arbitrary
   families, through all the sets of size `n/3` and `2n/3`; the sets that ASTRAL builds are the clusters of
   `O(1)` trees per gene tree, and the paper observes `|Y|` near `|X|^{1.11}`. A bound on `|Y|` in terms of
@@ -445,10 +596,8 @@ formalizing ASTRAL-II.
 
 ### The formalization
 
-- The hypothesis `WeightFormula` (Section 2) goes once lean4-astral-ii is published: this repository will
-  require it and prove `WeightFormula` from its theorem. lean4-astral's proof of `supp_W` uses the
-  binarity of the gene trees only through `IsUnrootedTree`, so the formula for unrooted gene trees follows
-  by its argument.
+- The hypothesis [`WeightFormula`](../../palomar/AstralIII/Challenge.lean#L192) (Section 2) goes once lean4-astral-ii is published: this repository will
+  require it and prove [`WeightFormula`](../../palomar/AstralIII/Challenge.lean#L192) from its theorem for unrooted gene trees of any degree.
 - General facts proved here belong higher in the collection: the nodes of a tree through its sides and
   the degree sum ([`Trees.lean`](../../AstralIII/Trees.lean), [`degree_sum_le`](../../AstralIII/Polytomies.lean)),
   the bound `#T ≤ 4n`, and the sides that a resolution adds

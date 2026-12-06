@@ -23,8 +23,8 @@ collection rooted at [lean4-phylogenetics](https://github.com/formal-phylogeneti
 | Part of the paper | Status |
 | --- | --- |
 | Notation, the recursion and the weights (Eqs. 1-4) | Proved; the meaning of the weights and the recursion solving the constrained problem under ASTRAL-II's weight formula |
-| ASTRAL-II's running time, `|Y| < |X|²`, Kane and Tao's bound, Corollary 1 | Proved, the running times as counts of operations; Corollary 1 with its two cases in order (E4) |
-| `|X| = O(nk)` (Appendix A, Algorithm S1) | Proved for every output of the heuristics, with the largest threshold (E6) |
+| ASTRAL-II's running time, `\|Y\| < \|X\|²`, Kane and Tao's bound, Corollary 1 | Proved, the running times as counts of operations; Corollary 1 with its two cases in order (E4) |
+| `\|X\| = O(nk)` (Appendix A, Algorithm S1) | Proved for every output of the heuristics, with the largest threshold (E6) |
 | Lemma 1 and Eq. 6 (Appendix B.1), Corollary 2 | Proved; Lemma 1's description of `QI` refuted (E2) |
 | The polytree, Eqs. 7-8, Lemma 2, Theorem 1 | Proved, with the gene trees rooted at one species (E9) and Eq. 7 with its factor `1/2` (E8) |
 | The trimming bound `U` (Appendix B.2) | Proved, under ASTRAL-II's weight formula |
@@ -38,16 +38,16 @@ The theorems marked ✓ are compared with their statements in the Challenge
 
 | Paper | Lean | Statement |
 | --- | --- | --- |
-| Kane and Tao [28] for `Y` ✓ | [`AstralIII.card_Y_le`](AstralIII/RunningTime.lean) | `|Y| ≤ |X|^{3/log₃(27/4)}`. |
-| Corollary 1 ✓ | [`AstralIII.corollary1`](AstralIII/RunningTime.lean) | ASTRAL-II takes at most `140 n³ k |X|^{1.726}` operations, and `16 nk |X|^{1.726}` for binary gene trees. |
+| Kane and Tao [28] for `Y` ✓ | [`AstralIII.card_Y_le`](AstralIII/RunningTime.lean) | `\|Y\| ≤ \|X\|^{3/log₃(27/4)}`. |
+| Corollary 1 ✓ | [`AstralIII.corollary1`](AstralIII/RunningTime.lean) | ASTRAL-II takes at most `140 n³ k \|X\|^{1.726}` operations, and `16 nk \|X\|^{1.726}` for binary gene trees. |
 | Lemma 1 ✓ | [`AstralIII.lemma1`](AstralIII/Polytomies.lean) | Eq. 4 is Eq. 6, which takes `Θ(d)` operations. |
 | Corollary 2 | [`AstralIII.corollary2`](AstralIII/Polytomies.lean) | Scoring a tripartition takes at most `40 nk` operations. |
 | Lemma 2 ✓ | [`AstralIII.lemma2`](AstralIII/Polytree.lean) | With the gene trees rooted at one species, the weight of a tripartition takes between `D` and `13 D` operations. |
-| Theorem 1 ✓ | [`AstralIII.theorem1`](AstralIII/RunningTime.lean) | At most `28 D |X|^{1.726}` operations; `O(D (nk)^{1.726})` when `|X| = O(nk)`. |
-| `|X| = O(nk)` ✓ | [`AstralIII.card_X_le_default`](AstralIII/SearchSpace.lean) | Whatever the heuristics return, `|X| ≤ 29,344 nk` with the defaults of Algorithm S1. |
+| Theorem 1 ✓ | [`AstralIII.theorem1`](AstralIII/RunningTime.lean) | At most `28 D \|X\|^{1.726}` operations; `O(D (nk)^{1.726})` when `\|X\| = O(nk)`. |
+| `\|X\| = O(nk)` ✓ | [`AstralIII.card_X_le_default`](AstralIII/SearchSpace.lean) | Whatever the heuristics return, `\|X\| ≤ 29,344 nk` with the defaults of Algorithm S1. |
 | Theorem 1 for ASTRAL-III's `X` ✓ | [`AstralIII.theorem1_astral3`](AstralIII/RunningTime.lean) | `O(D (nk)^{1.726})`, with an explicit constant. |
-| The bound `U` ✓ | [`AstralIII.U_bound`](AstralIII/Trimming.lean) | `V(A) ≤ U(A) = w(A|A|L)/2 - w(A|A|A)/3`, under ASTRAL-II's weight formula. |
-| α-trimming ✓ | [`AstralIII.not_le_alpha_valpha`](AstralIII/AlphaTrimming.lean), [`not_ualpha_ge`](AstralIII/AlphaTrimming.lean), [`alpha_prune_wrong`](AstralIII/AlphaPruning.lean) | `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false; the second stage can skip the optimal resolution. |
+| The bound `U` ✓ | [`AstralIII.U_bound`](AstralIII/Trimming.lean) | `V(A) ≤ U(A) = w(A\|A\|L)/2 - w(A\|A\|A)/3`, under ASTRAL-II's weight formula. |
+| α-trimming ✓ | [`AstralIII.not_le_alpha_valpha`](AstralIII/AlphaTrimming.lean), [`not_ualpha_ge`](AstralIII/AlphaTrimming.lean), [`alpha_prune_wrong`](AstralIII/AlphaPruning.lean), [`alpha_prune_wrong_root_of_sides`](AstralIII/AlphaPruning.lean) | `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false; the second stage can skip the optimal resolution, and, with every side of the gene trees in `X` and the root split as ASTRAL's code splits it, return a tree of score `58` where the optimum is `61`. |
 
 ## The assumption
 
@@ -64,30 +64,33 @@ lean4-astral proves. The running times and the counterexamples do not use it.
 
 | | Finding |
 | --- | --- |
-| E12-E14 | In the α-trimming, `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false (five species, two gene trees), and the second stage can skip the optimal resolution (six species): "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. With `α^{|A|-1}` in place of `α` the bounds hold. |
-| E2 | `QI(T, M)` is not "twice the number of quartet trees shared" by trees that include only `T` and only `M`; Lemma 1 is about Eq. 4, which is right. |
+| E12-E14 | In the α-trimming as the paper describes it, `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false (five species, two gene trees), and the second stage can skip the optimal resolution (six species), and so return a suboptimal tree when the root is split as ASTRAL's code splits it: "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. With `α^{\|A\|-1}` in place of `α` the bounds hold. ASTRAL's released code computes another first stage, for which one factor `α` is safe (an argument from the code, not formalized). |
+| E2 | `QI(T, M)` is not "twice the number of quartet trees shared" by trees that include only `T` and only `M`, and ASTRAL and ASTRAL-II, to which the paper attributes the description, do not give it; Lemma 1 is about Eq. 4, which is right. |
 | E9 | The polytree has at most `D` edges only when the gene trees are rooted at one species. |
-| E10 | Theorem 1's proof does not count the search for the tripartitions of `Y`, which takes `O(|X|²)` as ASTRAL does it. |
+| E10 | Theorem 1's proof does not count the search for the tripartitions of `Y`, which takes `O(\|X\|²)` as ASTRAL does it. |
 | E4, E6, E8 | Corollary 1's cases are swapped; "smallest threshold" should be the largest; Eq. 7 lacks the factor `1/2` of Eq. 3. |
 | E3 | Reference [27] does not state the four-taxon fact it is cited for. |
 
 The full list is in [REPORT.md](docs/AstralIII/REPORT.md). Every formal proof follows the paper's
-argument where the paper gives one; Kane and Tao's one-dimensional inequality, a cited result, is
-proved by another argument ([REPORT.md](docs/AstralIII/REPORT.md), Sections 2 and 7).
+argument where the paper gives one, except at steps where the paper's step is false or incomplete, or
+cites ASTRAL-II's software for what the count of operations computes; each is listed in the report
+(Section 7) and in the docstring. Kane and Tao's one-dimensional inequality, a cited result, is proved
+by another argument ([REPORT.md](docs/AstralIII/REPORT.md), Sections 2 and 7).
 
 ## Trust
 
 - `lake build` succeeds with no `sorry` outside the Challenge's statements, no `axiom` and no
   `native_decide`.
 - [`scripts/Audit.lean`](scripts/Audit.lean) checks that every declaration of the library, and of the
-  libraries it requires, depends only on `propext`, `Classical.choice` and `Quot.sound`, and lists the
+  libraries it requires, depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext), [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound), and lists the
   results from prior work that each result uses.
 - [`scripts/route_check.py`](scripts/route_check.py) checks that each proof uses the results that the
   paper's proof cites ([`docs/AstralIII/paper_routes.tsv`](docs/AstralIII/paper_routes.tsv), written from
   the text, since the paper has no TeX source).
 - Comparator accepts the Solution.
-- AI agents reviewed the statements against the paper before the proofs, and the proofs against the
-  paper's arguments afterwards. No person has reviewed the formalization yet.
+- AI agents reviewed the statements against the paper before the proofs, the proofs against the
+  paper's arguments afterwards, and the report's findings against the paper's text. No person has
+  reviewed the formalization yet.
 
 ## Dependencies
 
