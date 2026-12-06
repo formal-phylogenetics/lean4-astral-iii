@@ -7,11 +7,12 @@ How this formalization was made, from the run log and the session transcripts.
 - Author and maintainer: The-Anh Vu-Le, who asked for the formalization, in the collection of
   lean4-phylogenetics, while ASTRAL and ASTRAL-II were being formalized in other sessions, and for the
   whole paper, with no questions put to the maintainer during the work; then for the α-trimming as
-  ASTRAL's code runs it.
+  ASTRAL's code runs it; then that the repository require lean4-kane2017 for Kane and Tao's results.
 - Formalization: Claude Opus 5.5 (`claude-opus-5-5`), in Claude Code 2.1.337 (VS Code extension), in
   one session, with sub-agents of the same model; one helper that read web pages ran on Claude Haiku
-  5.5 (`claude-haiku-5-5`). There was no draft: the formalization started from the scaffold of
-  lean4-phylogenetics' `scripts/new_paper.py`.
+  5.5 (`claude-haiku-5-5`). The third round was made by one sub-agent of Claude Opus 5.5, in Claude
+  Code 2.1.335 (Claude Agent SDK), launched by another session. There was no draft: the formalization
+  started from the scaffold of lean4-phylogenetics' `scripts/new_paper.py`.
 - Procedure: the [formalize-math-paper](https://github.com/vltanh/formalize-math-paper) skill, at
   commit `768ec76`, with the conventions of the collection (lean4-phylogenetics, `docs/CONVENTIONS.md`).
 - Review: no person has reviewed the proofs. Sub-agents (Claude Opus 5.5), each other than the
@@ -97,3 +98,19 @@ Figures, from 2026-12-06 07:15 CST to the commit that completes [`REPORT.md`](RE
 
 The figures come from the session transcript (the skill's `scripts/session_stats.py`), and leave out
 the maintainer's time and the work after the commit that completes the report.
+
+## Third round (2026-12-06)
+
+The maintainer asked that the repository require lean4-kane2017, the collection's formalization of
+Kane and Tao's paper, for their results, instead of proving them itself.
+
+- One sub-agent (Claude Opus 5.5), launched by a session that coordinated the collection's
+  repositories: lean4-kane2017 required at `8f60e69`; in [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017), the
+  results that ASTRAL-III's proofs use ([`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), `three_div_p_bounds`,
+  `sharp`) and the definitions `p` and `partitionTriples` kept with their statements and bodies, and proved from
+  lean4-kane2017's [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Theorem1.lean#L177), [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Numerics.lean#L197) and
+  [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Sharpness.lean#L96); this repository's proofs of the convolution estimate, of
+  inequality (4) by an entropy argument and of the sharpness by binomial bounds removed, with the
+  results that nothing else used; the audit, the routes, the report and the metadata updated.
+
+Figures: not tracked separately.

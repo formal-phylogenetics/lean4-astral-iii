@@ -12,9 +12,10 @@ nodes, using Kane and Tao's bound on the tripartitions; it also trims the dynami
 bounds.
 
 Every mathematical claim of the paper's Methods and of its Appendices A and B is formalized, and
-proved or refuted with a counterexample. Kane and Tao's bound is proved, and so are the results the
-paper takes from ASTRAL and from ASTRAL-II, from the repositories of these papers in the collection. The
-paper belongs to the hub
+proved or refuted with a counterexample. The results the paper takes from other works are proved from
+the repositories of their papers in the collection: Kane and Tao's bound from lean4-kane2017, the
+results of ASTRAL and of ASTRAL-II from lean4-astral and lean4-astral-ii, and the four-taxon fact from
+lean4-astral and lean4-allman2011. The paper belongs to the hub
 [lean4-phylo-species-tree](https://github.com/formal-phylogenetics/lean4-phylo-species-tree), in the
 collection rooted at [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics).
 
@@ -64,8 +65,7 @@ The theorems marked ✓ are compared with their statements in the Challenge
 The full list is in [REPORT.md](docs/AstralIII/REPORT.md). Every formal proof follows the paper's
 argument where the paper gives one, except at steps where the paper's step is false or incomplete, or
 cites ASTRAL-II's software for what the count of operations computes; each is listed in the report
-(Section 7) and in the docstring. Kane and Tao's one-dimensional inequality, a cited result, is proved
-by another argument ([REPORT.md](docs/AstralIII/REPORT.md), Sections 2 and 7).
+(Section 7) and in the docstring.
 
 ## Trust
 
@@ -92,6 +92,7 @@ by another argument ([REPORT.md](docs/AstralIII/REPORT.md), Sections 2 and 7).
 | [lean4-astral](https://github.com/formal-phylogenetics/lean4-astral) | ASTRAL (Mirarab et al. 2014): `QI`, the weights, the recursion, Theorems 1 and 2, the NP-hardness of MQSST |
 | [lean4-astral-ii](https://github.com/formal-phylogenetics/lean4-astral-ii) | ASTRAL-II (Mirarab, Warnow 2015): the weights with polytomies in the gene trees |
 | [lean4-allman2011](https://github.com/formal-phylogenetics/lean4-allman2011) | Allman, Degnan, Rhodes 2011: the four-taxon gene tree probabilities |
+| [lean4-kane2017](https://github.com/formal-phylogenetics/lean4-kane2017) | Kane, Tao 2017: the bound on partitioning clusters, the value of its exponent, its sharpness |
 
 ## Palomar
 
@@ -111,7 +112,7 @@ lake env lake comparator --config=palomar/AstralIII/comparator.json
 ```sh
 lake exe cache get
 lake build
-lake build Phylogenetics PhyloSpeciesTree Astral AstralII Allman2011 Complexity
+lake build Phylogenetics PhyloSpeciesTree Astral AstralII Allman2011 Kane2017 Complexity
 lake env lean scripts/Audit.lean
 python3 scripts/route_check.py check docs/AstralIII/paper_routes.tsv --accept docs/AstralIII/route_differences.tsv
 ```
@@ -133,7 +134,8 @@ Lean and Mathlib `v4.37.0-rc1` ([`lean-toolchain`](lean-toolchain),
 ## Related work and credits
 
 - ASTRAL-III builds on ASTRAL (Mirarab et al. 2014) and ASTRAL-II (Mirarab and Warnow 2015), and uses
-  Kane and Tao's bound on partitioning clusters (2017), which the analysis of ASTRAL motivated. The
+  Kane and Tao's bound on partitioning clusters (2017), which the analysis of ASTRAL motivated and
+  lean4-kane2017 formalizes. The
   paper's place in the literature, and what could come next: [REPORT.md](docs/AstralIII/REPORT.md),
   Sections 10 and 11.
 - The formalization was written by AI agents (Claude Opus 5.5, in Claude Code), at the request of

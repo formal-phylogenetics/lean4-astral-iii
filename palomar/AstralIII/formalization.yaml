@@ -23,10 +23,9 @@ project:
     the safety of its second stage, which, with every side of the gene trees in X and the root split
     as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. The alpha-trimming
     as ASTRAL's code runs it, modeled on the state of its vertices, is proved to return V(L), for every
-    alpha >= 1 and with the code's alpha = U(L)/g when g > 0. Kane and Tao's
-    bound is proved, with an entropy proof of their one-dimensional inequality; the results the paper
-    takes from ASTRAL and from ASTRAL-II (the weight formula for gene trees with polytomies) are proved
-    in the collection's formalizations of those papers, which this one requires.
+    alpha >= 1 and with the code's alpha = U(L)/g when g > 0. Kane and Tao's bound and the results the
+    paper takes from ASTRAL and from ASTRAL-II (the weight formula for gene trees with polytomies) are
+    proved in the collection's formalizations of those papers, which this one requires.
   authors:
     - "The-Anh Vu-Le"
   license: "Apache-2.0"
@@ -56,7 +55,7 @@ sources:
     type: "article"
     location: "Electronic Journal of Combinatorics 24 (2017) P2.31, https://doi.org/10.37236/6797"
     relationship: "background"
-    note: "Theorem 1, the bound on the triples A = A1 + A2 of a family of sets, which Corollary 1 and Theorem 1 use; proved in AstralIII/External/KaneTao2017 by the source's reduction and induction, with an entropy argument of the formalization's own for its one-dimensional inequality."
+    note: "Theorem 1, the bound on the triples A = A1 + A2 of a family of sets, which Corollary 1 and Theorem 1 use, with the value of its exponent, and its sharpness, which the Discussion cites: External.KaneTao2017, proved by the collection's formalization of Kane and Tao, lean4-kane2017 (Kane2017.theorem1_finset, Kane2017.p_value, Kane2017.theorem1_sharp_elementary)."
   - title: "ASTRAL-II: coalescent-based species tree estimation with many hundreds of taxa and thousands of genes"
     authors:
       - "Siavash Mirarab"
@@ -100,6 +99,9 @@ related_formalizations:
   - id: "https://github.com/formal-phylogenetics/lean4-allman2011"
     relationship: "dependency"
     note: "The four-taxon gene tree probabilities."
+  - id: "https://github.com/formal-phylogenetics/lean4-kane2017"
+    relationship: "dependency"
+    note: "The formalization of Kane and Tao (2017): the bound on partitioning clusters that Corollary 1 and Theorem 1 use, the value of its exponent, and its sharpness."
 
 status:
   scope: >-
@@ -130,6 +132,15 @@ automation:
         wall_time: "included in the figures of the first entry"
         spend_usd: "not tracked"
         hardware: "models via API"
+    - method: "agent"
+      models: ["claude-opus-5-5"]
+      framework: "Claude Code 2.1.335 (Claude Agent SDK)"
+      tool_setup: "A third round (2026-12-06): one sub-agent, launched by a session that coordinated the collection's repositories, with the conventions of lean4-phylogenetics; it made this repository require lean4-kane2017 and proved Kane and Tao's results from it."
+      cost:
+        wall_time: "not tracked separately"
+        spend_usd: "not tracked"
+        hardware: "local machine for Lean; models via API"
+      prompting_notes: "The maintainer asked that the repository require lean4-kane2017, the collection's formalization of Kane and Tao, for their results, instead of proving them itself."
   spend_usd: "not tracked"
   notes: "The formalization, the audit of the paper and the packaging were made by AI agents following the formalize-math-paper skill, at the request of The-Anh Vu-Le. Agents other than their writers reviewed the statements against the paper, the proofs against the paper's arguments, and the report against the paper and the sources. Details: docs/AstralIII/CREDITS.md."
 
@@ -149,17 +160,15 @@ fidelity:
     the polytomies with the degree sum and bounds the gene-tree additions directly; Theorem 1, Corollary
     1 and ASTRAL-II's running time count the steps of the recursion instead of citing ASTRAL-II, and the
     root's splits (E1); the bound U in the scale of the main text (E11); Lemma 1 without the false
-    description of QI (E2); the threshold through its guarantee (E6). Kane and Tao's one-dimensional
-    inequality, a cited result, is proved by an entropy argument, and the sharpness of their exponent by
-    binomial bounds. Readings (Section 6): trees are split families; nodes are vertex partitions; QI sums
-    over the ordered triples of distinct parts; the recursion takes values in WithBot R and allows the
-    root A = L (E1); running times are counts of operations; the heuristics that build X are recorded by
-    their outputs; the second stage applies the trimming by U and by U_alpha; Theorem 1 is proved with
-    the paper's accounting, and with the search for Y counted it adds 2|X|^2 (E10); the alpha-trimming
-    of ASTRAL's code is a model of the code, not of the paper's text: three recursions on the state of
-    the vertices, with _done 0 and 1 merged, the list of resolutions that the run uses and exact
-    arithmetic, and the theorem about the whole program assumes g > 0, since for g = 0 the code's alpha
-    is +infinity in floating point (E14).
+    description of QI (E2); the threshold through its guarantee (E6). Readings (Section 6): trees are
+    split families; nodes are vertex partitions; QI sums over the ordered triples of distinct parts; the
+    recursion takes values in WithBot R and allows the root A = L (E1); running times are counts of
+    operations; the heuristics that build X are recorded by their outputs; the second stage applies the
+    trimming by U and by U_alpha; Theorem 1 is proved with the paper's accounting, and with the search
+    for Y counted it adds 2|X|^2 (E10); the alpha-trimming of ASTRAL's code is a model of the code, not
+    of the paper's text: three recursions on the state of the vertices, with _done 0 and 1 merged, the
+    list of resolutions that the run uses and exact arithmetic, and the theorem about the whole program
+    assumes g > 0, since for g = 0 the code's alpha is +infinity in floating point (E14).
 
 review:
   status: "agent-reviewed"
