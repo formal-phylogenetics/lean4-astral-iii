@@ -21,7 +21,9 @@ project:
     counterexamples, with their correct versions proved: the description of QI as twice the shared
     quartet trees; V(A) <= alpha V_alpha(A) and U_alpha(A, A_j) >= V(A, A_j) in the alpha-trimming, and
     the safety of its second stage, which, with every side of the gene trees in X and the root split
-    as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. Kane and Tao's
+    as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. The alpha-trimming
+    as ASTRAL's code runs it, modeled on the state of its vertices, is proved to return V(L), for every
+    alpha >= 1 and with the code's alpha = U(L)/g when g > 0. Kane and Tao's
     bound is proved, with an entropy proof of their one-dimensional inequality; the results the paper
     takes from ASTRAL and from ASTRAL-II (the weight formula for gene trees with polytomies) are proved
     in the collection's formalizations of those papers, which this one requires.
@@ -114,12 +116,12 @@ automation:
     - method: "agent"
       models: ["claude-opus-5-5"]
       framework: "Claude Code 2.1.337 (VS Code extension, Claude Agent SDK)"
-      tool_setup: "The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper, commit 768ec76) with the conventions of lean4-phylogenetics; one main session and 14 sub-agents of the same model (proofs in separate git worktrees; reviews of the statements, of the proofs and of the report; a literature search, with one helper of its own)."
+      tool_setup: "The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper, commit 768ec76) with the conventions of lean4-phylogenetics; one main session and 14 sub-agents of the same model (proofs in separate git worktrees; reviews of the statements, of the proofs and of the report; a literature search, with one helper of its own); in a second round, the same session with 3 sub-agents (the proofs about the model of ASTRAL's code, and its independent check against the Java source)."
       cost:
-        wall_time: "3.3 hours elapsed (2026-12-05 22:44 to 2026-12-06 02:04 CST) to the commit that completes the report; 5.8 hours of sub-agent working time"
+        wall_time: "3.3 hours elapsed (2026-12-05 22:44 to 2026-12-06 02:04 CST) to the commit that completes the report, with 5.8 hours of sub-agent working time; a second round of 0.8 hours (2026-12-06 07:15 to 08:03 CST), with 0.7 hours of sub-agent working time"
         spend_usd: "not tracked"
         hardware: "local machine for Lean; models via API"
-      prompting_notes: "One prompt invoking the skill to formalize the paper while ASTRAL and ASTRAL-II were being formalized in other sessions; the maintainer then asked for no questions and the whole paper. The coordination of the ASTRAL family deferred ASTRAL-II's results to its own repository."
+      prompting_notes: "One prompt invoking the skill to formalize the paper while ASTRAL and ASTRAL-II were being formalized in other sessions; the maintainer then asked for no questions and the whole paper. The coordination of the ASTRAL family deferred ASTRAL-II's results to its own repository. In a second round the maintainer asked for the alpha-trimming as ASTRAL's code runs it, and said that the formalization of ASTRAL-II was published, which this one then required."
     - method: "agent"
       models: ["claude-haiku-5-5"]
       framework: "Claude Code 2.1.337 (web-fetch helper)"
@@ -153,7 +155,11 @@ fidelity:
     over the ordered triples of distinct parts; the recursion takes values in WithBot R and allows the
     root A = L (E1); running times are counts of operations; the heuristics that build X are recorded by
     their outputs; the second stage applies the trimming by U and by U_alpha; Theorem 1 is proved with
-    the paper's accounting, and with the search for Y counted it adds 2|X|^2 (E10).
+    the paper's accounting, and with the search for Y counted it adds 2|X|^2 (E10); the alpha-trimming
+    of ASTRAL's code is a model of the code, not of the paper's text: three recursions on the state of
+    the vertices, with _done 0 and 1 merged, the list of resolutions that the run uses and exact
+    arithmetic, and the theorem about the whole program assumes g > 0, since for g = 0 the code's alpha
+    is +infinity in floating point (E14).
 
 review:
   status: "agent-reviewed"
@@ -162,6 +168,7 @@ review:
     - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: the paper's place in the literature and the software"
     - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: every formal proof against the paper's argument (routes, departures, hypotheses that the paper does not state)"
     - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: every finding of the report against the paper's text, recomputing each counterexample, and the report's account of the literature against the sources"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: the model of ASTRAL's alpha-trimming against its Java source, line by line and by a port of the Java code run against the model, and the statements about it on random and adversarial instances"
   notes: "No human has reviewed the formalization. The Challenge is compared to the Solution by Comparator."
 
 alignment:
@@ -227,6 +234,11 @@ alignment:
       module: "AstralIII.Challenge"
       status: "proved"
       note: "Counterexample on six species with every side of the gene trees in X: with the root split as ASTRAL's code splits it, the trimmed recursion returns 58 where the optimum V(L) is 61."
+    - source: "alpha-trimming, \"any choice of alpha >= 1 would guarantee the correct solution\", for the algorithm of ASTRAL's code"
+      lean: "AstralIIIChallenge.astral_code_exact"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "The three passes of ASTRAL's dynamic program (greedy, estimateMinCost, computeMinCost), modeled on the state of its vertices, leave V(L) in the root's _max_score: for every alpha >= 1 when V(L) > 0, and with the code's alpha = U(L)/g when g > 0; for unrooted gene trees and a constraint set closed under complements in which every cluster has a tree."
     - source: "QI on a quartet tree (compared)"
       lean: "AstralIIIChallenge.eq4_not_twice"
       module: "AstralIII.Challenge"

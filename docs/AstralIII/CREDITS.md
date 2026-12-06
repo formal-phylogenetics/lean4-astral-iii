@@ -6,7 +6,8 @@ How this formalization was made, from the run log and the session transcripts.
 
 - Author and maintainer: The-Anh Vu-Le, who asked for the formalization, in the collection of
   lean4-phylogenetics, while ASTRAL and ASTRAL-II were being formalized in other sessions, and for the
-  whole paper, with no questions put to the maintainer during the work.
+  whole paper, with no questions put to the maintainer during the work; then for the α-trimming as
+  ASTRAL's code runs it.
 - Formalization: Claude Opus 5.5 (`claude-opus-5-5`), in Claude Code 2.1.337 (VS Code extension), in
   one session, with sub-agents of the same model; one helper that read web pages ran on Claude Haiku
   5.5 (`claude-haiku-5-5`). There was no draft: the formalization started from the scaffold of
@@ -15,8 +16,9 @@ How this formalization was made, from the run log and the session transcripts.
   commit `768ec76`, with the conventions of the collection (lean4-phylogenetics, `docs/CONVENTIONS.md`).
 - Review: no person has reviewed the proofs. Sub-agents (Claude Opus 5.5), each other than the
   writer, reviewed the statements against the paper before the proofs, compared the formal proofs
-  with the paper's arguments, checked the report's findings and its account of the literature, and
-  searched the literature for the report.
+  with the paper's arguments, checked the report's findings and its account of the literature,
+  searched the literature for the report, and checked the model of ASTRAL's code against its Java
+  source.
 
 ## First formalization (2026-12-05 to 2026-12-06)
 
@@ -66,3 +68,32 @@ the exploration of follow-up work, done in the same session, and leave out the m
 the work after the commit that completes the report (these credits, the packaging checks). One
 sub-agent that would have explored the follow-up work by running ASTRAL's released program was not
 started: the session's permission check refused it.
+
+## Second round (2026-12-06)
+
+The maintainer asked for the α-trimming as ASTRAL's code runs it, and said that lean4-astral-ii was
+published.
+
+- The model and its statements (main session): ASTRAL's dynamic program read from its source
+  (`AbstractComputeMinCostTask.java`, the fields of `STITreeCluster.Vertex`, the root task), modeled as
+  three recursions on the state of the vertices. An independent check of the model against the Java
+  code (one sub-agent), line by line and by a port of the Java code, in doubles, run against the model
+  on random and adversarial instances; its findings (the case `g = 0`, a hypothesis too weak at the
+  root, the docstrings) were applied by the main session.
+- Proofs (one sub-agent, in its own git worktree, merged by the main session); the Challenge's
+  statement, its bridge and the documents (main session).
+- lean4-astral-ii required at `10eca46` (main session): ASTRAL-II's weight formula proved from it, and
+  its hypothesis removed; lean4-astral-ii's restatements of ASTRAL's results used in place of this
+  repository's copies, which have the same names.
+
+Figures, from 2026-12-06 07:15 CST to the commit that completes [`REPORT.md`](REPORT.md):
+
+- elapsed time: 0.8 hours (07:15 to 08:03 CST), in the same session;
+- sub-agents: 3 (2 launched by the main session, 1 by a sub-agent), at most 3 running at once, 0.7
+  hours of working time in total; no resumptions;
+- sub-agents: 102 tool calls; tokens: 0.29 M output, 0.73 M input, 16 M cache reads;
+- main session: 179 tool calls; tokens: 0.22 M output, 0.48 M input, 58 M cache reads;
+- model calls: Claude Opus 5.5, 177 by the main session and 101 by the sub-agents.
+
+The figures come from the session transcript (the skill's `scripts/session_stats.py`), and leave out
+the maintainer's time and the work after the commit that completes the report.
