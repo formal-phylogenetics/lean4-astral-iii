@@ -286,7 +286,20 @@ theorem Additions.isConstraintSet {k : ℕ} {𝒯 : Fin k → Finset (Finset L)}
 /-- **`|X| = O(nk)`** (`X:linear`, Zhang et al. 2018, "New search space": "Heuristics for building
 the set `X` are modified to ensure `|X| = O(nk)`"; `X:polytomies`: "we retain `|X| = O(nk)`"). For
 `k ≥ 1` unrooted gene trees on `n` species, whatever trees the heuristics return,
-`|X| ≤ (56 + 4R + 16RM + 4RQc) nk`. -/
+`|X| ≤ (56 + 4R + 16RM + 4RQc) nk`. A resolution of a polytomy `P` adds at most `4|P|` sides
+(`card_sdiff_le_of_isResolutionAt`), and the caterpillar resolutions of `P` at most `4|P|²`
+(`card_caterpillars_le`). `k ≥ 1` is needed: the UPGMA tree, the consensus trees and their
+resolutions have sides whatever `k` is, and the bound charges them to `nk`.
+
+Departure from the paper: the paper says that the resolution of each polytomy of a consensus tree
+adds `O(d) = O(n)` bipartitions, and concludes `O(n)` per round; summing over the polytomies of one
+consensus tree needs the sum of their degrees, which the proof bounds by the number of sides of the
+tree, at most `4n` (`degree_sum_le`), a gap in the paper's count.
+
+Departure from the paper: for the polytomies of the gene trees, the paper argues relative to
+ASTRAL-II ("`|X|` is enlarged at most by a constant factor"), whose additions it does not bound; the
+proof bounds them directly, `4|P|` sides for each of the three resolutions of each polytomy, summed
+over the nodes of each gene tree with `degree_sum_le`. -/
 theorem card_X_le {k : ℕ} {𝒯 : Fin k → Finset (Finset L)} (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
     (hk : 1 ≤ k) {a : Additions 𝒯} {c : ℕ} (ha : a.IsValid c) :
     #a.X ≤ (56 + 4 * a.R + 16 * a.R * a.M + 4 * a.R * a.Q * c) * Fintype.card L * k := by
@@ -349,19 +362,21 @@ theorem card_X_le {k : ℕ} {𝒯 : Fin k → Finset (Finset L)} (h𝒯 : ∀ i,
       _ ≤ ∑ _r : Fin a.R, 4 * a.M * (4 * n) :=
           sum_le_sum fun r _ => Nat.mul_le_mul_left _ (hdeg (ha.consensus r))
       _ = 16 * a.R * a.M * n := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
-  -- the caterpillars: `4|P|` new sides for each side of `P`, and `∑ |P|² ≤ cn`
+  -- the caterpillars: `4|P|²` new sides for each polytomy and round (`card_caterpillars_le`), and
+  -- `∑ |P|² ≤ cn`
   have hQuad : #Quad ≤ 4 * a.R * a.Q * c * n := by
-    calc #Quad ≤ ∑ r, ∑ P ∈ a.quad r, ∑ j, ∑ B ∈ P, #(a.quadRes r P j B \ a.consensus r) :=
+    calc #Quad ≤ ∑ r, ∑ P ∈ a.quad r, ∑ j, #(P.biUnion fun B => a.quadRes r P j B \ a.consensus r) :=
           card_biUnion_le.trans (sum_le_sum fun r _ => card_biUnion_le.trans
-            (sum_le_sum fun P _ => card_biUnion_le.trans (sum_le_sum fun j _ => card_biUnion_le)))
-      _ ≤ ∑ r, ∑ P ∈ a.quad r, ∑ _j : Fin a.Q, ∑ _B ∈ P, 4 * #P :=
-          sum_le_sum fun r _ => sum_le_sum fun P hP => sum_le_sum fun j _ => sum_le_sum fun B hB =>
-            hres (ha.consensus r) (ha.quad_subset r hP) (ha.quadRes r P hP j B hB)
+            (sum_le_sum fun P _ => card_biUnion_le))
+      _ ≤ ∑ r, ∑ P ∈ a.quad r, ∑ _j : Fin a.Q, 4 * #P ^ 2 :=
+          sum_le_sum fun r _ => sum_le_sum fun P hP => sum_le_sum fun j _ =>
+            card_caterpillars_le (ha.consensus r) (mem_filter.1 (ha.quad_subset r hP)).2
+              (a.quadRes r P j) fun B hB => ha.quadRes r P hP j B hB
       _ = ∑ r, 4 * a.Q * ∑ P ∈ a.quad r, #P ^ 2 := by
           refine sum_congr rfl fun r _ => ?_
           rw [mul_sum]
           refine sum_congr rfl fun P _ => ?_
-          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, sum_const, smul_eq_mul]
+          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
           ring
       _ ≤ ∑ _r : Fin a.R, 4 * a.Q * (c * n) :=
           sum_le_sum fun r _ => Nat.mul_le_mul_left _ (ha.quad_card r)
