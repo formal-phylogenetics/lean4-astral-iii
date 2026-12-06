@@ -186,8 +186,8 @@ def trimmedScore (U : Finset L → ℝ) (res : Finset L → List (Finset L))
 
 /-! ### The loops of the three recursions -/
 
-/-- A property of the processed elements and of the accumulator of a left fold passes from the start to
-the result when each step on an element of the list carries it. -/
+/-- A property of the processed elements and of the accumulator of a left fold passes from the start
+to the result when each step on an element of the list carries it. -/
 private theorem ac_foldl_induction {α β : Type*} (f : β → α → β) (P : List α → β → Prop)
     (l : List α) (hstep : ∀ pre a acc, a ∈ l → P pre acc → P (pre ++ [a]) (f acc a))
     (pre : List α) (acc : β) (h : P pre acc) : P (pre ++ l) (l.foldl f acc) := by
@@ -737,6 +737,199 @@ def IsCodeOrdering (X : Finset (Finset L)) (ord : Finset L → List (Finset L)) 
   ∀ A, (∀ A' ∈ ord A, A' ∈ astralSplits X A) ∧
     ∀ A' ∈ astralSplits X A, A' ∈ ord A ∨ A \ A' ∈ ord A
 
+omit [Fintype L] in
+/-- A sum over the ordered triples of distinct blocks of `P` does not change when the first two
+places are exchanged. -/
+private theorem ac_sum_orderings_swap {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
+    (f : Finset L → Finset L → Finset L → β) :
+    ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.1 t.2.2 := by
+  refine sum_nbij' (fun t => (t.2.1, t.1, t.2.2)) (fun t => (t.2.1, t.1, t.2.2)) ?_ ?_
+    (fun t _ => rfl) (fun t _ => rfl) (fun t _ => rfl)
+  all_goals
+    intro t ht
+    simp only [Astral.orderings, mem_filter, mem_product] at ht ⊢
+    tauto
+
+omit [Fintype L] in
+/-- A sum over the ordered triples of distinct blocks of `P` does not change when the places are
+rotated. -/
+private theorem ac_sum_orderings_rotate {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
+    (f : Finset L → Finset L → Finset L → β) :
+    ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.2.2 t.1 := by
+  refine sum_nbij' (fun t => (t.2.2, t.1, t.2.1)) (fun t => (t.2.1, t.2.2, t.1)) ?_ ?_
+    (fun t _ => rfl) (fun t _ => rfl) (fun t _ => rfl)
+  all_goals
+    intro t ht
+    simp only [Astral.orderings, mem_filter, mem_product] at ht ⊢
+    refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;> tauto
+
+omit [Fintype L] in
+/-- `QI(T, M)` does not change when the first two parts of `T` are exchanged. -/
+private theorem ac_qiNode_swap (A B C : Finset L) (P : Finset (Finset L)) :
+    Astral.qiNode A B C P = Astral.qiNode B A C P := by
+  unfold Astral.qiNode
+  rw [ac_sum_orderings_swap P fun t₁ t₂ t₃ => Astral.F #(A ∩ t₁) #(B ∩ t₂) #(C ∩ t₃)]
+  refine sum_congr rfl fun t _ => ?_
+  unfold Astral.F
+  ring
+
+omit [Fintype L] in
+/-- `QI(T, M)` does not change when the parts of `T` are rotated. -/
+private theorem ac_qiNode_rotate (A B C : Finset L) (P : Finset (Finset L)) :
+    Astral.qiNode A B C P = Astral.qiNode B C A P := by
+  unfold Astral.qiNode
+  rw [ac_sum_orderings_rotate P fun t₁ t₂ t₃ => Astral.F #(B ∩ t₁) #(C ∩ t₂) #(A ∩ t₃)]
+  refine sum_congr rfl fun t _ => ?_
+  unfold Astral.F
+  ring
+
+/-- The weight of Eq. 3 does not depend on the order of the first two parts of the tripartition. -/
+theorem ac_w_swap {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
+    w 𝒯 A B C = w 𝒯 B A C := by
+  simp only [w, QI, ac_qiNode_swap A B C]
+
+/-- The weight of Eq. 3 does not change when the parts of the tripartition are rotated. -/
+theorem ac_w_rotate {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
+    w 𝒯 A B C = w 𝒯 B C A := by
+  simp only [w, QI, ac_qiNode_rotate A B C]
+
+/-- The weight of Eq. 3 is `0` when the third part is empty. -/
+theorem ac_w_empty {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B : Finset L) :
+    w 𝒯 A B ∅ = 0 := by
+  simp [w, QI, Astral.qiNode, Astral.F]
+
+/-- `Q(Z) = Q₁(Z) ∪ Q₂(Z)` grows with `Z`. -/
+private theorem ac_Q_mono {Z Z' : Finset L} (h : Z ⊆ Z') : Q1 Z ∪ Q2 Z ⊆ Q1 Z' ∪ Q2 Z' := by
+  intro T hT
+  rcases mem_union.1 hT with hT | hT
+  · unfold Q1 at hT
+    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ht
+    refine mem_union_left _ ?_
+    unfold Q1
+    refine mem_image.2 ⟨t, ?_, rfl⟩
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨h1, h2, h h3, h h4, h5, h6⟩
+  · unfold Q2 at hT
+    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨h1, h2, h3, h4, h5⟩ := ht
+    by_cases hy : t.2.2 ∈ Z'
+    · refine mem_union_left _ ?_
+      unfold Q1
+      refine mem_image.2 ⟨t, ?_, rfl⟩
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨h1, fun e => h5 (e ▸ h3), h h3, hy, h4, fun e => h5 (h2 e)⟩
+    · refine mem_union_right _ ?_
+      unfold Q2
+      refine mem_image.2 ⟨t, ?_, rfl⟩
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨h1, h2.trans h, h h3, h4, hy⟩
+
+/-- The bound `U` grows with the cluster. -/
+theorem ac_U_mono {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {Z Z' : Finset L} (h : Z ⊆ Z') :
+    U 𝒯 Z ≤ U 𝒯 Z' := by
+  have h1 := appB_scale 𝒯 Z
+  have h2 := appB_scale 𝒯 Z'
+  have : Uapp 𝒯 Z ≤ Uapp 𝒯 Z' := by
+    unfold Uapp
+    refine sum_le_sum fun i _ => sum_le_sum fun M _ =>
+      sum_le_sum_of_subset_of_nonneg (ac_Q_mono h) fun T _ _ => ?_
+    unfold QIset
+    positivity
+  linarith
+
+/-- **Rerooting towards `x`.** With `X` closed under complements, a nonempty cluster `A ∈ X` without
+`x` has `V(A) + V(L - A) ≤ V(L - {x})`: a best split `C | D` of `L - A`, with `x ∈ D`, gives the
+cluster `A ∪ C = L - D` of `X`, and `w(C|D|A) = w(A|C|D)`. -/
+private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    {X : Finset (Finset L)} (hXc : ∀ A ∈ X, Aᶜ ∈ X) (x : L) (n : ℕ) :
+    ∀ A : Finset L, #Aᶜ = n → A ∈ X → A.Nonempty → x ∉ A →
+      recValue (w 𝒯) X A + recValue (w 𝒯) X Aᶜ ≤ recValue (w 𝒯) X {x}ᶜ := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro A hn hAX hAne hxA
+  have hxAc : x ∈ Aᶜ := mem_compl.2 hxA
+  by_cases hAc : Aᶜ = {x}
+  · have hA : A = {x}ᶜ := by rw [← hAc, compl_compl]
+    rw [hAc, recValue_of_card_eq_one _ _ (card_singleton x), add_zero, hA]
+  have h2 : #Aᶜ ≠ 1 := by
+    intro h
+    obtain ⟨y, hy⟩ := card_eq_one.1 h
+    rw [hy, mem_singleton] at hxAc
+    exact hAc (by rw [hy, hxAc])
+  have step : ∀ C D : Finset L, C ∈ X → D ∈ X → C.Nonempty → Disjoint C D → C ∪ D = Aᶜ →
+      x ∈ D → recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X D +
+        ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ)) ≤ recValue (w 𝒯) X {x}ᶜ := by
+    intro C D hCX hDX hCne hCD hCDA hxD
+    have hm : ∀ y, y ∈ C ∨ y ∈ D ↔ y ∉ A := fun y => by rw [← mem_union, hCDA, mem_compl]
+    have hAC : Disjoint A C := disjoint_left.2 fun y hyA hyC => (hm y).1 (Or.inl hyC) hyA
+    have hDc : Dᶜ = A ∪ C := by
+      ext y
+      rw [mem_compl, mem_union]
+      constructor
+      · intro hyD
+        by_cases hyA : y ∈ A
+        · exact Or.inl hyA
+        · exact Or.inr (((hm y).2 hyA).resolve_right hyD)
+      · rintro (hyA | hyC) hyD
+        · exact (hm y).1 (Or.inr hyD) hyA
+        · exact disjoint_left.1 hCD hyC hyD
+    obtain ⟨c, hc⟩ := hCne
+    have hcA : c ∉ A := fun h => disjoint_left.1 hAC h hc
+    have hsd : Dᶜ \ A = C := by rw [hDc, union_sdiff_cancel_left hAC]
+    have hsplit : A ∈ astralSplits X Dᶜ := by
+      refine mem_filter.2 ⟨hAX, hAne, ?_, by rw [hsd]; exact hCX⟩
+      rw [hDc]
+      exact (ssubset_iff_of_subset subset_union_left).2 ⟨c, mem_union_right _ hc, hcA⟩
+    have hcard : #Dᶜ ≠ 1 := by
+      rw [hDc, card_union_of_disjoint hAC]
+      have := card_pos.2 hAne
+      have := card_pos.2 ⟨c, hc⟩
+      omega
+    have hle : recValue (w 𝒯) X A + recValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ) ≤
+        recValue (w 𝒯) X Dᶜ := by
+      rw [recValue_of_card_ne_one _ _ hcard]
+      refine le_trans (le_of_eq ?_) (le_sup hsplit)
+      rw [hsd, compl_compl]
+    have hDss : D ⊂ Aᶜ := by
+      rw [← hCDA]
+      exact (ssubset_iff_of_subset subset_union_right).2
+        ⟨c, mem_union_left _ hc, disjoint_left.1 hCD hc⟩
+    have ih' := ih #D (hn ▸ card_lt_card hDss) Dᶜ (by rw [compl_compl]) (hXc D hDX)
+      (by rw [hDc]; exact hAne.mono subset_union_left) (by rw [mem_compl, not_not]; exact hxD)
+    rw [compl_compl] at ih'
+    calc recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X D +
+          ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ))
+        = (recValue (w 𝒯) X A + recValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ)) +
+            recValue (w 𝒯) X D := by
+          rw [compl_compl, ac_w_rotate 𝒯 A C D]
+          abel
+      _ ≤ recValue (w 𝒯) X Dᶜ + recValue (w 𝒯) X D := add_le_add hle le_rfl
+      _ ≤ recValue (w 𝒯) X {x}ᶜ := ih'
+  rw [recValue_of_card_ne_one _ _ h2]
+  rcases (astralSplits X Aᶜ).eq_empty_or_nonempty with hE | hE
+  · rw [hE, sup_empty, WithBot.add_bot]
+    exact bot_le
+  obtain ⟨C, hC, hCeq⟩ := exists_mem_eq_sup _ hE fun C =>
+    recValue (w 𝒯) X C + recValue (w 𝒯) X (Aᶜ \ C) + ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ)
+  rw [hCeq]
+  obtain ⟨hCX, hCne, hCss, hDX⟩ := mem_filter.1 hC
+  have hDne : (Aᶜ \ C).Nonempty := sdiff_nonempty.2 (not_subset_of_ssubset hCss)
+  have hxCD : x ∈ C ∪ (Aᶜ \ C) := by
+    rw [union_sdiff_of_subset hCss.subset]
+    exact hxAc
+  rcases mem_union.1 hxCD with hxC | hxD
+  · calc recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X (Aᶜ \ C) +
+          ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ))
+        = recValue (w 𝒯) X A + (recValue (w 𝒯) X (Aᶜ \ C) + recValue (w 𝒯) X C +
+          ((w 𝒯 (Aᶜ \ C) C Aᶜᶜ : ℝ) : WithBot ℝ)) := by
+          rw [ac_w_swap 𝒯 C, add_comm (recValue (w 𝒯) X C)]
+      _ ≤ recValue (w 𝒯) X {x}ᶜ := step (Aᶜ \ C) C hDX hCX hDne sdiff_disjoint
+          (by rw [union_comm, union_sdiff_of_subset hCss.subset]) hxC
+  · exact step C (Aᶜ \ C) hCX hDX hCne disjoint_sdiff (union_sdiff_of_subset hCss.subset) hxD
+
 /-- **Rooting at a species.** When `X` is closed under complements and has `{x}`, the recursion has the
 same value at `L` and at `L - {x}`: a rooted tree with clusters in `X` and its rooting at `x` have the
 same unrooted tree, and `V(L)` and `V(L - {x})` are both twice the best score of an unrooted tree. -/
@@ -744,7 +937,54 @@ theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     {X : Finset (Finset L)} (hXc : ∀ A ∈ X, Aᶜ ∈ X) {x : L} (hx : {x} ∈ X)
     (hL : 2 ≤ Fintype.card L) :
     V 𝒯 X univ = V 𝒯 X {x}ᶜ := by
-  sorry
+  have hxu : ({x} : Finset L) ≠ univ := fun h => by
+    have := congrArg card h
+    rw [card_singleton, card_univ] at this
+    omega
+  have huniv : #(univ : Finset L) ≠ 1 := by
+    rw [card_univ]
+    omega
+  have hxs : {x} ∈ astralSplits X univ :=
+    mem_filter.2 ⟨hx, singleton_nonempty x, ssubset_univ_iff.2 hxu,
+      by rw [← compl_eq_univ_sdiff]; exact hXc _ hx⟩
+  unfold V
+  rw [recValue_of_card_ne_one _ _ huniv]
+  refine le_antisymm (Finset.sup_le fun A' hA' => ?_) ?_
+  · obtain ⟨hAX, hAne, hAss, -⟩ := mem_filter.1 hA'
+    rw [compl_univ, ac_w_empty, WithBot.coe_zero, add_zero, ← compl_eq_univ_sdiff]
+    by_cases hxA : x ∈ A'
+    · have hcne : A'ᶜ.Nonempty := by
+        rw [compl_eq_univ_sdiff]
+        exact sdiff_nonempty.2 (not_subset_of_ssubset hAss)
+      have h := ac_recValue_add_compl_le 𝒯 hXc x _ A'ᶜ rfl (hXc _ hAX) hcne
+        (by rw [mem_compl, not_not]; exact hxA)
+      rwa [compl_compl, add_comm] at h
+    · exact ac_recValue_add_compl_le 𝒯 hXc x _ A' rfl hAX hAne hxA
+  · refine le_trans (le_of_eq ?_) (le_sup hxs)
+    rw [recValue_of_card_eq_one _ _ (card_singleton x), compl_univ, ac_w_empty, WithBot.coe_zero,
+      zero_add, add_zero, compl_eq_univ_sdiff]
+
+/-- A value at least `0` in `WithBot ℝ` is the coercion of its `unbotD 0`. -/
+private theorem ac_coe_unbotD {v : WithBot ℝ} (h : (0 : WithBot ℝ) ≤ v) :
+    ((v.unbotD 0 : ℝ) : WithBot ℝ) = v := by
+  induction v using WithBot.recBotCoe with
+  | bot => exact absurd h (by simp)
+  | coe a => rw [WithBot.unbotD_coe]
+
+omit [Fintype L] in
+/-- A cluster with a binary tree in `X` and more than one species has a resolution in `X`. -/
+private theorem ac_astralSplits_nonempty {X : Finset (Finset L)} {A : Finset L}
+    {R : Finset (Finset L)} (hR : IsBinaryClusterTree X A R) (h1 : #A ≠ 1) :
+    (astralSplits X A).Nonempty := by
+  cases hR with
+  | leaf y => exact absurd (card_singleton y) h1
+  | @node A₁ B₁ RA RB hA hB hAB hRA hRB =>
+    obtain ⟨y, hy⟩ := hRB.nonempty _ hRB.self_mem
+    refine ⟨A₁, mem_filter.2 ⟨hA, hRA.nonempty _ hRA.self_mem, ?_, ?_⟩⟩
+    · exact (ssubset_iff_of_subset subset_union_left).2
+        ⟨y, mem_union_right _ hy, fun hyA => disjoint_left.1 hAB hyA hy⟩
+    · rw [union_sdiff_cancel_left hAB]
+      exact hB
 
 /-- ASTRAL's program satisfies `DPSolves`, with the value `V(L - {x})` at the root and `V(A)` elsewhere,
 given the bound `V ≤ U` on `X`. -/
@@ -754,7 +994,166 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (hL : 2 ≤ Fintype.card L) (hU : ∀ A ∈ X, V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ)) :
     DPSolves (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) (fun A => A = univ ∨ A ∈ X)
       (fun A => (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0) := by
-  sorry
+  have hxu : ({x} : Finset L) ≠ univ := fun h => by
+    have := congrArg card h
+    rw [card_singleton, card_univ] at this
+    omega
+  have hxcu : ({x}ᶜ : Finset L) ≠ univ := fun h => by
+    have : x ∈ ({x}ᶜ : Finset L) := h ▸ mem_univ x
+    simp at this
+  have hxcX : {x}ᶜ ∈ X := hXc _ hx
+  have hV1 : V 𝒯 X {x} = 0 := recValue_of_card_eq_one _ _ (card_singleton x)
+  have h00 : WithBot.unbotD (0 : ℝ) (0 : WithBot ℝ) = 0 := rfl
+  have hcoe : ∀ A ∈ X, (((V 𝒯 X A).unbotD 0 : ℝ) : WithBot ℝ) = V 𝒯 X A := fun A hA => by
+    obtain ⟨R, hR⟩ := hX A hA
+    exact ac_coe_unbotD (al_recValue_nonneg (al_w_nonneg 𝒯) hR)
+  have hXne : ∀ A ∈ X, A.Nonempty := fun A hA => by
+    obtain ⟨R, hR⟩ := hX A hA
+    exact hR.nonempty A hR.self_mem
+  have hsub_ne : ∀ {A B : Finset L}, A ≠ univ → B ⊆ A → B ≠ univ := fun hA hB h =>
+    hA (univ_subset_iff.1 (h ▸ hB))
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro A _ A' hA'
+    by_cases hAu : A = univ
+    · rw [astralRes, ite_eq_left hAu, List.mem_singleton] at hA'
+      subst hA' hAu
+      refine ⟨singleton_nonempty x, ssubset_univ_iff.2 hxu, Or.inr hx, Or.inr ?_⟩
+      rw [← compl_eq_univ_sdiff]
+      exact hxcX
+    · rw [astralRes, ite_eq_right hAu] at hA'
+      obtain ⟨hA'X, hne, hss, hcX⟩ := mem_filter.1 ((hord A).1 A' hA')
+      exact ⟨hne, hss, Or.inr hA'X, Or.inr hcX⟩
+  · intro A _ A' _
+    unfold astralWt
+    split_ifs
+    · exact le_rfl
+    · exact al_w_nonneg 𝒯 _ _ _
+  · intro A hA h1
+    have hAu : A ≠ univ := fun h => by
+      rw [h, card_univ] at h1
+      omega
+    have hAX : A ∈ X := hA.resolve_left hAu
+    have hc1 : #A = 1 := by
+      have := card_pos.2 (hXne A hAX)
+      omega
+    show (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0 = 0
+    rw [ite_eq_right hAu, V, recValue_of_card_eq_one _ _ hc1, h00]
+  · intro A hA hA1 A' hA'
+    by_cases hAu : A = univ
+    · rw [astralRes, ite_eq_left hAu, List.mem_singleton] at hA'
+      subst hA' hAu
+      show (V 𝒯 X (if ({x} : Finset L) = univ then {x}ᶜ else {x})).unbotD 0 +
+          (V 𝒯 X (if univ \ {x} = univ then {x}ᶜ else univ \ {x})).unbotD 0 +
+          astralWt 𝒯 univ {x} ≤ (V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0
+      rw [ite_eq_right hxu, ← compl_eq_univ_sdiff, ite_eq_right hxcu, ite_eq_left rfl, astralWt,
+        ite_eq_left rfl, hV1, h00]
+      linarith
+    · rw [astralRes, ite_eq_right hAu] at hA'
+      have hAX : A ∈ X := hA.resolve_left hAu
+      have hs := (hord A).1 A' hA'
+      obtain ⟨hA'X, -, hss, hcX⟩ := mem_filter.1 hs
+      have h1 : A' ≠ univ := hsub_ne hAu hss.subset
+      have h2 : A \ A' ≠ univ := hsub_ne hAu sdiff_subset
+      show (V 𝒯 X (if A' = univ then {x}ᶜ else A')).unbotD 0 +
+          (V 𝒯 X (if A \ A' = univ then {x}ᶜ else A \ A')).unbotD 0 + astralWt 𝒯 A A' ≤
+          (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0
+      rw [ite_eq_right h1, ite_eq_right h2, ite_eq_right hAu, astralWt, ite_eq_right hAu,
+        ← WithBot.coe_le_coe]
+      push_cast
+      rw [hcoe A' hA'X, hcoe _ hcX, hcoe A hAX,
+        show V 𝒯 X A = _ from recValue_of_card_ne_one (w 𝒯) X (A := A) (by omega)]
+      exact Finset.le_sup (f := fun A' => recValue (w 𝒯) X A' + recValue (w 𝒯) X (A \ A') +
+        ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)) hs
+  · intro A hA hA1
+    by_cases hAu : A = univ
+    · subst hAu
+      refine ⟨{x}, by rw [astralRes, ite_eq_left rfl]; exact List.mem_singleton_self _, ?_⟩
+      show (V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0 =
+        (V 𝒯 X (if ({x} : Finset L) = univ then {x}ᶜ else {x})).unbotD 0 +
+          (V 𝒯 X (if univ \ {x} = univ then {x}ᶜ else univ \ {x})).unbotD 0 +
+          astralWt 𝒯 univ {x}
+      rw [ite_eq_right hxu, ← compl_eq_univ_sdiff, ite_eq_right hxcu, ite_eq_left rfl, astralWt,
+        ite_eq_left rfl, hV1, h00]
+      ring
+    · have hAX : A ∈ X := hA.resolve_left hAu
+      obtain ⟨R, hR⟩ := hX A hAX
+      have hne := ac_astralSplits_nonempty hR (by omega)
+      have hVA : V 𝒯 X A = (astralSplits X A).sup fun A' =>
+          V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ) :=
+        recValue_of_card_ne_one _ _ (by omega)
+      obtain ⟨B, hB, hBeq⟩ := exists_mem_eq_sup _ hne fun A' =>
+        V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)
+      have hVB : V 𝒯 X A = V 𝒯 X B + V 𝒯 X (A \ B) + ((w 𝒯 B (A \ B) Aᶜ : ℝ) : WithBot ℝ) :=
+        hVA.trans hBeq
+      obtain ⟨hBX, -, hBss, hcX⟩ := mem_filter.1 hB
+      have h1 : B ≠ univ := hsub_ne hAu hBss.subset
+      have h2 : A \ B ≠ univ := hsub_ne hAu sdiff_subset
+      rcases (hord A).2 B hB with hBo | hBo
+      · refine ⟨B, by rw [astralRes, ite_eq_right hAu]; exact hBo, ?_⟩
+        show (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0 =
+          (V 𝒯 X (if B = univ then {x}ᶜ else B)).unbotD 0 +
+            (V 𝒯 X (if A \ B = univ then {x}ᶜ else A \ B)).unbotD 0 + astralWt 𝒯 A B
+        rw [ite_eq_right hAu, ite_eq_right h1, ite_eq_right h2, astralWt, ite_eq_right hAu,
+          ← WithBot.coe_inj]
+        push_cast
+        rw [hcoe A hAX, hcoe B hBX, hcoe _ hcX]
+        exact hVB
+      · refine ⟨A \ B, by rw [astralRes, ite_eq_right hAu]; exact hBo, ?_⟩
+        have hsd : A \ (A \ B) = B := Finset.sdiff_sdiff_eq_self hBss.subset
+        show (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0 =
+          (V 𝒯 X (if A \ B = univ then {x}ᶜ else A \ B)).unbotD 0 +
+            (V 𝒯 X (if A \ (A \ B) = univ then {x}ᶜ else A \ (A \ B))).unbotD 0 +
+            astralWt 𝒯 A (A \ B)
+        rw [ite_eq_right hAu, astralWt, ite_eq_right hAu, hsd, ite_eq_right h1, ite_eq_right h2,
+          ← WithBot.coe_inj]
+        push_cast
+        rw [hcoe A hAX, hcoe B hBX, hcoe _ hcX, hVB, ac_w_swap 𝒯 B, add_comm (V 𝒯 X B)]
+  · intro A hA
+    by_cases hAu : A = univ
+    · subst hAu
+      show (V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0 ≤ U 𝒯 univ
+      rw [ite_eq_left rfl]
+      refine le_trans ?_ (ac_U_mono 𝒯 (subset_univ {x}ᶜ))
+      rw [← WithBot.coe_le_coe, hcoe _ hxcX]
+      exact hU _ hxcX
+    · have hAX : A ∈ X := hA.resolve_left hAu
+      show (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0 ≤ U 𝒯 A
+      rw [ite_eq_right hAu, ← WithBot.coe_le_coe, hcoe A hAX]
+      exact hU A hAX
+
+/-- **ASTRAL's program returns `V(L)`, under the bound `V ≤ U` on `X`.** For a constraint set `X`
+closed under complements in which every cluster has a binary tree, with the single species `{x}`
+that the program splits from the rest at the root, the resolutions in any order with one of each
+pair, and `V(A) ≤ U(A)` for every `A ∈ X`: for every `α ≥ 1`, the two trimmed passes leave `V(L)` in
+the root's `_max_score` when `V(L) > 0`; and when the greedy value `g` is positive, the whole
+program, with `α = U(L)/g ≥ 1`, returns `V(L)`. -/
+theorem astral_code_exact_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    {X : Finset (Finset L)} (hX : IsResolvable X)
+    (hXc : ∀ A ∈ X, Aᶜ ∈ X) {ord : Finset L → List (Finset L)} (hord : IsCodeOrdering X ord)
+    {x : L} (hx : {x} ∈ X) (hL : 2 ≤ Fintype.card L)
+    (hU : ∀ A ∈ X, V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ)) :
+    (∀ α : ℝ, 1 ≤ α → 0 < V 𝒯 X univ →
+      ((trimmedScore (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) α initState univ : ℝ) :
+        WithBot ℝ) = V 𝒯 X univ) ∧
+    (0 < (greedy (astralRes ord {x}) (astralWt 𝒯) initState univ).2 →
+      1 ≤ (runCode (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ).2 ∧
+        ((codeScore (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ : ℝ) : WithBot ℝ) =
+          V 𝒯 X univ) := by
+  have hP := astral_dpSolves_of_le_U 𝒯 hX hXc hord hx hL hU
+  have hR : (fun A : Finset L => A = univ ∨ A ∈ X) univ := Or.inl rfl
+  have hval : (((V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0 : ℝ) :
+      WithBot ℝ) = V 𝒯 X univ := by
+    rw [ite_eq_left rfl, V_univ_eq_compl_singleton 𝒯 hXc hx hL]
+    obtain ⟨R, hR⟩ := hX _ (hXc _ hx)
+    exact ac_coe_unbotD (al_recValue_nonneg (al_w_nonneg 𝒯) hR)
+  refine ⟨fun α hα hpos => ?_, fun hg => ?_⟩
+  · have hpos' : 0 < (V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0 := by
+      rw [← hval] at hpos
+      exact_mod_cast hpos
+    rw [trimmedScore_eq hP hα (goodState_initState hP α) hR hpos']
+    exact hval
+  · obtain ⟨h1, h2⟩ := codeScore_eq hP hR hg
+    exact ⟨h1, by rw [h2]; exact hval⟩
 
 /-- **ASTRAL's program returns `V(L)`** (`alpha:correct`, for the algorithm of ASTRAL's code). For
 unrooted gene trees, a constraint set `X` closed under complements in which every cluster has a binary
