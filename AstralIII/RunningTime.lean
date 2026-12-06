@@ -619,6 +619,78 @@ theorem astral2_exponential [Nonempty L] :
         2 ^ Fintype.card L - 2 ∧
       #(Y ((univ : Finset (Finset L)).filter fun A => A.Nonempty ∧ Aᶜ.Nonempty)) + 3 * 2 ^ Fintype.card L =
         3 ^ Fintype.card L + 3 := by
-  sorry
+  set n := Fintype.card L
+  set X : Finset (Finset L) :=
+    (univ : Finset (Finset L)).filter fun A => A.Nonempty ∧ Aᶜ.Nonempty with hX_def
+  have hmemX : ∀ {A : Finset L}, A ∈ X ↔ A ≠ ∅ ∧ A ≠ univ := by
+    intro A
+    simp only [X, mem_filter, mem_univ, true_and, ← ne_empty_iff_nonempty, ne_eq,
+      compl_eq_empty_iff]
+  have hne : (∅ : Finset L) ≠ univ := by
+    obtain ⟨x⟩ := ‹Nonempty L›
+    exact fun h => notMem_empty x (h ▸ mem_univ x)
+  -- `X` is every cluster but `∅` and `L`
+  have hXe : X = (univ.erase ∅).erase univ := by
+    ext A
+    rw [hmemX, mem_erase, mem_erase]
+    simp only [mem_univ, and_true]
+    exact and_comm
+  have hcardX : #X = 2 ^ n - 2 := by
+    rw [hXe, card_erase_of_mem (mem_erase.2 ⟨hne.symm, mem_univ _⟩), card_erase_of_mem (mem_univ _),
+      card_univ, Fintype.card_finset]
+    rfl
+  refine ⟨hcardX, ?_⟩
+  have h2n : 2 ≤ 2 ^ n := by
+    have : 1 ≤ n := Fintype.card_pos
+    calc 2 = 2 ^ 1 := rfl
+      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) this
+  -- for `A ∈ X`, the `A'` with `(A', A - A', L - A) ∈ Y` are the nonempty `A' ⊊ A`
+  have hfib : ∀ A ∈ X, X.filter (fun A' => A' ⊂ A ∧ A \ A' ∈ X) = (A.powerset.erase ∅).erase A := by
+    intro A hA
+    obtain ⟨hA0, hAu⟩ := hmemX.1 hA
+    ext A'
+    simp only [mem_filter, mem_erase, mem_powerset, hmemX]
+    constructor
+    · rintro ⟨⟨h0, -⟩, hss, -⟩
+      exact ⟨hss.ne, h0, hss.subset⟩
+    · rintro ⟨hA'A, h0, hsub⟩
+      have hss : A' ⊂ A := ssubset_of_subset_of_ne hsub hA'A
+      refine ⟨⟨h0, fun h => hAu (eq_univ_of_forall fun x => ?_)⟩, hss, ?_, fun h => ?_⟩
+      · exact hsub (h ▸ mem_univ x)
+      · rw [ne_empty_iff_nonempty]
+        exact sdiff_nonempty.2 (not_subset_of_ssubset hss)
+      · obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.1 h0
+        have : x ∈ A \ A' := h ▸ mem_univ x
+        exact (mem_sdiff.1 this).2 hx
+  have hY : #(Y X) = ∑ A ∈ X, (2 ^ #A - 2) := by
+    rw [Y, card_image_of_injOn, card_filter, sum_product]
+    · refine sum_congr rfl fun A hA => ?_
+      rw [← card_filter, hfib A hA]
+      obtain ⟨hA0, -⟩ := hmemX.1 hA
+      rw [card_erase_of_mem (mem_erase.2 ⟨hA0, mem_powerset_self A⟩),
+        card_erase_of_mem (empty_mem_powerset A), card_powerset]
+      omega
+    · intro p _ q _ h
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext (compl_injective h.2.2) h.1
+  have hsum : ∑ A ∈ X, (2 ^ #A - 2) + 2 * #X = ∑ A ∈ X, 2 ^ #A := by
+    rw [mul_comm, ← smul_eq_mul, ← sum_const, ← sum_add_distrib]
+    refine sum_congr rfl fun A hA => Nat.sub_add_cancel ?_
+    have : 1 ≤ #A := card_pos.2 (ne_empty_iff_nonempty.1 (hmemX.1 hA).1)
+    calc 2 = 2 ^ 1 := rfl
+      _ ≤ 2 ^ #A := Nat.pow_le_pow_right (by norm_num) this
+  -- `∑_A 2^{|A|} = 3ⁿ`: the pairs `A' ⊆ A`
+  have htot : 1 + (2 ^ n + ∑ A ∈ X, 2 ^ #A) = 3 ^ n := by
+    have h := Fintype.sum_pow_mul_eq_add_pow L (2 : ℕ) 1
+    simp only [one_pow, mul_one] at h
+    rw [← add_sum_erase _ _ (mem_univ ∅), ← add_sum_erase _ _ (mem_erase.2 ⟨hne.symm, mem_univ univ⟩),
+      ← hXe, card_empty, card_univ] at h
+    calc 1 + (2 ^ n + ∑ A ∈ X, 2 ^ #A) = 2 ^ 0 + (2 ^ n + ∑ A ∈ X, 2 ^ #A) := by rw [pow_zero]
+      _ = (2 + 1) ^ n := h
+      _ = 3 ^ n := by norm_num
+  rw [hY]
+  generalize 2 ^ n = a at *
+  generalize 3 ^ n = b at *
+  omega
 
 end AstralIII
