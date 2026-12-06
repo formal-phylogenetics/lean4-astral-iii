@@ -389,21 +389,27 @@ meta def solutionResults : List Name :=
 /-- Lean's standard axioms. -/
 meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
-/-- Whether `m` is a module of the libraries: under the root `PaperName` (`Basic/`, `External/`,
-the paper's library and the Solution), but not the Challenge. With several papers, under the root
-`ProjectName` or a paper's Solution:
-`` (`ProjectName).isPrefixOf m || [`PaperA.Solution, `PaperB.Solution].contains m ``. -/
+/-- Whether `m` is a module of the library: under the root `AstralIII` (`External/`, the paper's
+library and the Solution), but not the Challenge. -/
 meta def isLibraryModule (m : Name) : Bool :=
   (`AstralIII).isPrefixOf m && m != `AstralIII.Challenge
 
-/-- The constants declared in the library. -/
-meta def libraryConstants (env : Environment) : NameSet := Id.run do
+/-- Whether `m` is a module of a library of the collection that this repository requires (its
+Challenges, which hold copies of definitions, are not imported). -/
+meta def isRequiredModule (m : Name) : Bool :=
+  [`Phylogenetics, `PhyloSpeciesTree, `Astral, `Allman2011, `Complexity].any (·.isPrefixOf m)
+
+/-- The constants declared in the modules that `p` selects. -/
+meta def constantsOf (p : Name → Bool) (env : Environment) : NameSet := Id.run do
   let mut s : NameSet := {}
   for m in env.header.moduleNames, d in env.header.moduleData do
-    if isLibraryModule m then
+    if p m then
       for c in d.constNames do
         s := s.insert c
   return s
+
+/-- The constants declared in the library. -/
+meta def libraryConstants (env : Environment) : NameSet := constantsOf isLibraryModule env
 
 /-- The constants used by the type and the value of `c`. -/
 meta def usedConstants (env : Environment) (c : Name) : Array Name :=
@@ -499,8 +505,10 @@ elab "#audit" : command => do
   for n in solutionResults ++ externalResults.map (·.2) do
     let axs ← liftCoreM <| collectAxioms n
     if axs.any (!standardAxioms.contains ·) then bad := bad.push n
-  -- Every declaration of the library, including private and auxiliary ones.
-  for c in library do
+  -- Every declaration of the library and of the libraries it requires, including private and
+  -- auxiliary ones.
+  let required := constantsOf isRequiredModule env
+  for c in library.toList ++ required.toList do
     let axs ← liftCoreM <| collectAxioms c
     if axs.any (!standardAxioms.contains ·) then bad := bad.push c
   -- The routes: for each numbered result, its docstring's labels and the results it uses.
@@ -514,7 +522,7 @@ elab "#audit" : command => do
   IO.FS.createDirAll ".lake"
   IO.FS.writeFile routeFile ("\n".intercalate routes.toList ++ "\n")
   logInfo ("\n".intercalate rows.toList ++
-    s!"\n\nChecked {library.size} declarations of the library: " ++
+    s!"\n\nChecked {library.size} declarations of the library and {required.size} of the libraries it requires: " ++
     (if bad.isEmpty then "all use only the standard axioms." else "see the error."))
   unless bad.isEmpty do
     throwError m!"non-standard axioms used by: {bad}"
