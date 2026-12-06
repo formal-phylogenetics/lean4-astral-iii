@@ -234,6 +234,144 @@ def cexUX : Finset (Finset (Fin 5)) :=
   {{0}, {0, 1, 2, 3}, {0, 1, 2, 4}, {0, 1, 3, 4}, {0, 2, 3}, {0, 2, 3, 4}, {0, 2, 4}, {0, 3}, {1},
     {1, 2, 3, 4}, {1, 2, 4}, {1, 3}, {1, 4}, {2}, {3}, {4}}
 
+/-! ### The counterexample without resolvability
+
+With `α = 1`, `V_α(A)` is the largest of `0` and the values `V_α(A, A')` (`al_valpha_one_eq`), whatever
+the ordering. The nodes of `cexUGenes 0` are found through its sides away from `0`, and the weights
+of Eq. 3 by `decide` on twice their value. `V({0,3}) = 0`, `V({0,2,3}) = 1/2`, `V({0,2,4}) = ⊥` (no
+resolution), and `V({0,2,3,4}) = 1`; `V_α` agrees except at `{0,2,4}`, where it is `0`, and at
+`{0,2,3,4}`, where the resolution `{0,2,4} | {3}` gives `0 + 0 + 3/2`.
+-/
+
+/-- With `α = 1`, `V_α(A)` is the largest of `0` and the values `V_α(A, A')` over the resolutions. -/
+theorem al_valpha_one_eq (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
+    {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) {A : Finset L} (h : #A ≠ 1) :
+    ((valpha wt X 1 ord A : ℝ) : WithBot ℝ) = 0 ⊔ (astralSplits X A).sup fun A' =>
+      ((valpha wt X 1 ord A' + valpha wt X 1 ord (A \ A') + wt A' (A \ A') Aᶜ : ℝ) : WithBot ℝ) := by
+  have hfold := al_foldl_max (fun A' => valpha wt X 1 ord A' + valpha wt X 1 ord (A \ A') +
+    wt A' (A \ A') Aᶜ) (ord A) 0
+  have hfin : (ord A).toFinset = astralSplits X A := by
+    ext A'
+    simp [(hord A).2]
+  rw [al_valpha_of_card_ne_one _ _ _ _ h, al_filter_ord hord, hfold, hfin, WithBot.coe_zero]
+
+private theorem al_u_isBinaryTree : IsBinaryTree (cexUGenes 0) :=
+  ⟨{univ, {0}, {1, 2, 3, 4}, {1, 3, 4}, {2}, {1, 3}, {4}, {1}, {3}},
+    by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- The nodes of the gene tree `cexUGenes 0`. -/
+private def al_u_N : Finset (Finset (Finset (Fin 5))) :=
+  {{{0}, {1, 3, 4}, {2}}, {{0, 2, 4}, {1}, {3}}, {{0, 2}, {1, 3}, {4}}}
+
+private theorem al_u_N_eq : N (cexUGenes 0) = al_u_N := by
+  rw [N_eq_image al_u_isBinaryTree.isUnrootedTree (by simp) 0]
+  decide +kernel
+
+/-- `∑_{M ∈ N(g)} QI(T, M)` for the gene tree `cexUGenes 0`, twice the weight of Eq. 3. -/
+private def al_u_q (A B C : Finset (Fin 5)) : ℕ := ∑ M ∈ al_u_N, QI A B C M
+
+/-- The weight of Eq. 3 from the natural number `al_u_q`. -/
+private theorem al_u_w_of_q {A B C : Finset (Fin 5)} {x : ℝ} (n : ℕ) (h : al_u_q A B C = n)
+    (hx : (n : ℝ) / 2 = x := by norm_num) : w cexUGenes A B C = x := by
+  simp only [w, Fin.sum_univ_one, al_u_N_eq, ← hx, ← h, al_u_q, Nat.cast_sum, ← Finset.mul_sum]
+  ring
+
+private theorem al_u_recValue_singleton (x : Fin 5) :
+    recValue (w cexUGenes) cexUX {x} = ((0 : ℝ) : WithBot ℝ) :=
+  recValue_of_card_eq_one _ _ (card_singleton x)
+
+private theorem al_u_splits_03 : astralSplits cexUX {0, 3} = {{0}, {3}} := by decide +kernel
+
+private theorem al_u_splits_023 : astralSplits cexUX {0, 2, 3} = {{0, 3}, {2}} := by
+  decide +kernel
+
+private theorem al_u_splits_024 : astralSplits cexUX {0, 2, 4} = ∅ := by decide +kernel
+
+private theorem al_u_splits_0234 :
+    astralSplits cexUX {0, 2, 3, 4} = {{0, 2, 3}, {0, 2, 4}, {3}, {4}} := by
+  decide +kernel
+
+private theorem al_u_sdiff :
+    ({0, 3} : Finset (Fin 5)) \ {0} = {3} ∧ ({0, 3} : Finset (Fin 5)) \ {3} = {0} ∧
+    ({0, 2, 3} : Finset (Fin 5)) \ {0, 3} = {2} ∧ ({0, 2, 3} : Finset (Fin 5)) \ {2} = {0, 3} ∧
+    ({0, 2, 3, 4} : Finset (Fin 5)) \ {0, 2, 3} = {4} ∧
+    ({0, 2, 3, 4} : Finset (Fin 5)) \ {0, 2, 4} = {3} ∧
+    ({0, 2, 3, 4} : Finset (Fin 5)) \ {3} = {0, 2, 4} ∧
+    ({0, 2, 3, 4} : Finset (Fin 5)) \ {4} = {0, 2, 3} := by
+  decide +kernel
+
+private theorem al_u_w :
+    w cexUGenes {0} {3} {0, 3}ᶜ = 0 ∧ w cexUGenes {3} {0} {0, 3}ᶜ = 0 ∧
+    w cexUGenes {0, 3} {2} {0, 2, 3}ᶜ = 1 / 2 ∧ w cexUGenes {2} {0, 3} {0, 2, 3}ᶜ = 1 / 2 ∧
+    w cexUGenes {0, 2, 3} {4} {0, 2, 3, 4}ᶜ = 1 / 2 ∧
+    w cexUGenes {0, 2, 4} {3} {0, 2, 3, 4}ᶜ = 3 / 2 ∧
+    w cexUGenes {3} {0, 2, 4} {0, 2, 3, 4}ᶜ = 3 / 2 ∧
+    w cexUGenes {4} {0, 2, 3} {0, 2, 3, 4}ᶜ = 1 / 2 :=
+  ⟨al_u_w_of_q 0 (by decide +kernel), al_u_w_of_q 0 (by decide +kernel),
+    al_u_w_of_q 1 (by decide +kernel), al_u_w_of_q 1 (by decide +kernel),
+    al_u_w_of_q 1 (by decide +kernel), al_u_w_of_q 3 (by decide +kernel),
+    al_u_w_of_q 3 (by decide +kernel), al_u_w_of_q 1 (by decide +kernel)⟩
+
+private theorem al_u_V_03 : recValue (w cexUGenes) cexUX {0, 3} = ((0 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_u_splits_03]
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_u_recValue_singleton]
+  norm_cast
+
+private theorem al_u_V_023 :
+    recValue (w cexUGenes) cexUX {0, 2, 3} = ((1 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_u_splits_023]
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_u_recValue_singleton, al_u_V_03]
+  norm_cast
+  norm_num
+
+private theorem al_u_V_024 : recValue (w cexUGenes) cexUX {0, 2, 4} = ⊥ := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_u_splits_024, sup_empty]
+
+private theorem al_u_V_0234 :
+    recValue (w cexUGenes) cexUX {0, 2, 3, 4} = ((1 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_u_splits_0234]
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_u_recValue_singleton, al_u_V_023,
+    al_u_V_024, WithBot.bot_add, WithBot.add_bot, bot_sup_eq]
+  norm_cast
+  norm_num
+
+/-- Any ordering of the resolutions. -/
+private def al_u_ord (A : Finset (Fin 5)) : List (Finset (Fin 5)) := (astralSplits cexUX A).toList
+
+private theorem al_u_isOrdering : IsOrdering cexUX al_u_ord :=
+  fun _ => ⟨nodup_toList _, fun _ => mem_toList⟩
+
+private theorem al_u_Va_03 :
+    ((valpha (w cexUGenes) cexUX 1 al_u_ord {0, 3} : ℝ) : WithBot ℝ) = ((0 : ℝ) : WithBot ℝ) := by
+  rw [al_valpha_one_eq _ _ al_u_isOrdering (by decide), al_u_splits_03]
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_valpha_singleton]
+  norm_cast
+
+private theorem al_u_Va_023 : ((valpha (w cexUGenes) cexUX 1 al_u_ord {0, 2, 3} : ℝ) : WithBot ℝ) =
+    ((1 / 2 : ℝ) : WithBot ℝ) := by
+  rw [al_valpha_one_eq _ _ al_u_isOrdering (by decide), al_u_splits_023]
+  have h := al_u_Va_03
+  rw [WithBot.coe_inj] at h
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_valpha_singleton, h]
+  norm_cast
+  norm_num
+
+private theorem al_u_Va_024 :
+    ((valpha (w cexUGenes) cexUX 1 al_u_ord {0, 2, 4} : ℝ) : WithBot ℝ) = ((0 : ℝ) : WithBot ℝ) := by
+  rw [al_valpha_one_eq _ _ al_u_isOrdering (by decide), al_u_splits_024, sup_empty]
+  simp
+
+private theorem al_u_Va_0234 :
+    ((valpha (w cexUGenes) cexUX 1 al_u_ord {0, 2, 3, 4} : ℝ) : WithBot ℝ) =
+      ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [al_valpha_one_eq _ _ al_u_isOrdering (by decide), al_u_splits_0234]
+  have h₁ := al_u_Va_023
+  have h₂ := al_u_Va_024
+  rw [WithBot.coe_inj] at h₁ h₂
+  simp only [sup_insert, sup_singleton, al_u_sdiff, al_u_w, al_valpha_singleton, h₁, h₂]
+  norm_cast
+  norm_num
+
 /-- **`V_α ≤ V` needs every cluster of `X` to have a tree** (`Valpha:bounds:resolvable`). With the gene
 tree `cexUGenes` and the constraint set `cexUX`, in which `{0,2,4}` has no tree, `V({0,2,3,4}) = 1`, while
 `V_α({0,2,3,4}) = 3/2` for `α = 1` and any ordering: the resolution `{0,2,4} | {3}` has no tree, and
@@ -242,7 +380,15 @@ theorem valpha_gt_of_not_resolvable :
     IsBinaryTree (cexUGenes 0) ∧ IsConstraintSet cexUX ∧ ¬ IsResolvable cexUX ∧
       ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexUX ord ∧
         V cexUGenes cexUX {0, 2, 3, 4} = 1 ∧ Valpha cexUGenes cexUX 1 ord {0, 2, 3, 4} = 3 / 2 := by
-  sorry
+  refine ⟨al_u_isBinaryTree, by unfold IsConstraintSet; decide +kernel, fun h => ?_, al_u_ord,
+    al_u_isOrdering, ?_, ?_⟩
+  · obtain ⟨R, hR⟩ := h {0, 2, 4} (by decide +kernel)
+    have h0 := al_recValue_nonneg (al_w_nonneg cexUGenes) hR
+    rw [al_u_V_024] at h0
+    exact absurd h0 (not_le.2 (WithBot.bot_lt_coe 0))
+  · rw [V, al_u_V_0234]
+    rfl
+  · exact WithBot.coe_inj.1 al_u_Va_0234
 
 /-- `choose A` is a resolution of `A` with the largest `U(A, A') = U(A') + U(A - A') + w(A'|A - A'|L - A)`,
 whenever `A` has one. -/
