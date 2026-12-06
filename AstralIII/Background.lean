@@ -215,7 +215,7 @@ theorem eq4_not_twice :
     simp [N, Astral.vertices]
   refine ⟨⟨{univ, {0, 1}, {2, 3}, {0}, {1}, {2}, {3}}, by unfold IsHierarchy; decide, by decide⟩,
     hM.2 ⟨by decide, by decide, by decide, by decide, by decide⟩, ?_, ?_, ?_⟩
-  · -- a tree with the node `M` has the side `{0, 1}`, with which only the sides of `t` are compatible
+  · -- a tree with the node `M` has the side `{0, 1}`, compatible only with the sides of `t`
     intro t' ht' hMt'
     have hS := ht'.isSplitFamily (by simp)
     have h01 : ({0, 1} : Finset (Fin 4)) ∈ t' := (hM.1 hMt').mem _ (by decide)

@@ -78,7 +78,8 @@ an internal side of one tree that is a side of the other is internal in both. -/
 private theorem tm_card_internalSides_sdiff {T T' : Finset (Finset L)}
     (h : #(internalSides T) = #(internalSides T')) :
     #(internalSides T \ T') = #(internalSides T' \ T) := by
-  have e : ∀ T T' : Finset (Finset L), internalSides T ∩ T' = internalSides T ∩ internalSides T' := by
+  have e : ∀ T T' : Finset (Finset L),
+      internalSides T ∩ T' = internalSides T ∩ internalSides T' := by
     intro T T'
     ext A
     simp only [internalSides, mem_inter, mem_filter]
