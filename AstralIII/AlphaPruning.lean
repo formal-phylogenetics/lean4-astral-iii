@@ -1,0 +1,65 @@
+module
+
+public import AstralIII.AlphaTrimming
+
+/-!
+# The second stage of the α-trimming can skip the optimal resolution
+
+Zhang et al. 2018, Methods, "Two-staged α-trimming": "during the dynamic programming, for `i < j`, if
+`V(A, Aᵢ) > U_α(A, A_j)`, then it is guaranteed that `V(A, Aᵢ) ≥ V(A, A_j)`, and thus we no longer need to
+recursively compute `V(A_j)` and `V(A - A_j)`", and "While any choice of `α ≥ 1` would guarantee the
+correct solution to the dynamic programming". Both rest on `U_α(A, A_j) ≥ V(A, A_j)`, which fails
+(`not_ualpha_ge`). On six species, with two binary gene trees each given twice, a constraint set of
+28 clusters, `α = 3`, an ordering for the first stage (any ordering is allowed by the definition of
+`V_α`) and the resolutions in the decreasing order of `U(A, Aᵢ)` for the second, at the cluster
+`B = {0,1,2,3,5}`: the first resolution `{5}` has `V(B, {5}) = 24`; the optimal one, `{2}`, has
+`V(B, {2}) = 26` and `U_α(B, {2}) = 22 < 24`, and is skipped; the trimmed recursion returns `24`, and
+`V(B) = 26`.
+-/
+
+@[expose] public noncomputable section
+
+namespace AstralIII
+
+open Finset Phylogenetics
+open scoped Classical
+
+/-- The gene trees of the six-species counterexample, each given twice: the binary tree with the
+splits `01|2345`, `0125|34`, `0134|25`, and the one with `014|235`, `0145|23`, `14|0235`. -/
+def cex6Genes : Fin 4 → Finset (Finset (Fin 6)) :=
+  let g₁ : Finset (Finset (Fin 6)) :=
+    {{0, 1}, {2, 3, 4, 5}, {0, 1, 2, 5}, {3, 4}, {0, 1, 3, 4}, {2, 5}, {0}, {1, 2, 3, 4, 5}, {1},
+      {0, 2, 3, 4, 5}, {2}, {0, 1, 3, 4, 5}, {3}, {0, 1, 2, 4, 5}, {4}, {0, 1, 2, 3, 5}, {5},
+      {0, 1, 2, 3, 4}}
+  let g₂ : Finset (Finset (Fin 6)) :=
+    {{0, 1, 4}, {2, 3, 5}, {0, 1, 4, 5}, {2, 3}, {1, 4}, {0, 2, 3, 5}, {0}, {1, 2, 3, 4, 5}, {1},
+      {0, 2, 3, 4, 5}, {2}, {0, 1, 3, 4, 5}, {3}, {0, 1, 2, 4, 5}, {4}, {0, 1, 2, 3, 5}, {5},
+      {0, 1, 2, 3, 4}}
+  ![g₁, g₁, g₂, g₂]
+
+/-- The constraint set of the six-species counterexample. -/
+def cex6X : Finset (Finset (Fin 6)) :=
+  {{0}, {0, 1}, {0, 1, 2, 3}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3},
+    {0, 1, 3, 4, 5}, {0, 1, 3, 5}, {0, 1, 5}, {0, 2}, {0, 2, 3, 4}, {0, 2, 3, 4, 5}, {0, 2, 4}, {1},
+    {1, 2, 3, 4, 5}, {1, 3, 4, 5}, {1, 3, 5}, {1, 5}, {2}, {2, 3, 4}, {2, 3, 4, 5}, {2, 4},
+    {2, 4, 5}, {3}, {4}, {4, 5}, {5}}
+
+/-- **The pruning of the second stage is not safe** (`Ualpha:prune:counterexample`; the claims
+`Ualpha:prune`, "if `V(A, Aᵢ) > U_α(A, A_j)`, then it is guaranteed that `V(A, Aᵢ) ≥ V(A, A_j)`", and
+`alpha:correct`, "any choice of `α ≥ 1` would guarantee the correct solution to the dynamic
+programming"). With the gene trees `cex6Genes`, the constraint set `cex6X`, `α = 3` and an ordering
+`ordα` for the first stage: at `B = {0,1,2,3,5}`, `V(B, {5}) = 24 > U_α(B, {2}) = 22` while
+`V(B, {2}) = 26`; and with an ordering of the resolutions by decreasing `U(B, Aᵢ)`, the trimmed
+recursion returns `24` at `B`, where `V(B) = 26`. -/
+theorem alpha_prune_wrong :
+    (∀ i, IsBinaryTree (cex6Genes i)) ∧ IsConstraintSet cex6X ∧ IsResolvable cex6X ∧
+      ∃ ordα : Finset (Fin 6) → List (Finset (Fin 6)), IsOrdering cex6X ordα ∧
+        Vsplit cex6Genes cex6X {0, 1, 2, 3, 5} {5} = 24 ∧
+        Ualpha cex6Genes cex6X 3 ordα {0, 1, 2, 3, 5} {2} = 22 ∧
+        Vsplit cex6Genes cex6X {0, 1, 2, 3, 5} {2} = 26 ∧
+        V cex6Genes cex6X {0, 1, 2, 3, 5} = 26 ∧
+        ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cex6Genes cex6X ordV ∧
+          prunedValue cex6Genes cex6X 3 ordα ordV {0, 1, 2, 3, 5} = 24 := by
+  sorry
+
+end AstralIII
