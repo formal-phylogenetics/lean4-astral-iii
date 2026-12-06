@@ -148,56 +148,6 @@ theorem al_w_compl_univ {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B : Fi
     w 𝒯 A B univᶜ = 0 := by
   simp [w, QI, Astral.qiNode, Astral.F]
 
-/-- For binary gene trees, the weight of Eq. 3 of a tripartition with pairwise disjoint parts is
-half the weight of the quartet trees associated with it (`tm_w_eq`, with the formula for binary gene
-trees, `weightFormula_of_binary`). -/
-theorem al_w_eq_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {A B C : Finset L} (hAB : Disjoint A B) (hAC : Disjoint A C)
-    (hBC : Disjoint B C) :
-    w 𝒯 A B C = tripartitionWeight (Astral.geneWeight 𝒯) A B C / 2 := by
-  rw [External.MirarabWarnow2015.weightFormula_of_binary 𝒯 h𝒯 hAB hAC hBC, w, sum_div]
-  refine sum_congr rfl fun i _ => ?_
-  rw [sum_div]
-  refine sum_congr rfl fun M _ => ?_
-  rw [QI]
-  ring
-
-/-- For binary gene trees, `V(A)` is half the value of `A` in the recursion of lean4-astral with the
-weights of the quartet trees of the gene trees (`tm_V_eq`, for binary gene trees). -/
-theorem al_V_eq_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) (X : Finset (Finset L)) (A : Finset L) :
-    V 𝒯 X A = (astralValue (Astral.geneWeight 𝒯) X A).map ((1 / 2 : ℝ) * ·) := by
-  have h2 : recValue (fun A B C => 2 * w 𝒯 A B C) X A =
-      astralValue (Astral.geneWeight 𝒯) X A := by
-    rw [astralValue_eq_recValue]
-    refine tm_recValue_congr (fun A B C hAB hAC hBC => ?_) X A
-    rw [al_w_eq_of_binary 𝒯 h𝒯 hAB hAC hBC]
-    ring
-  rw [← h2, ← tm_recValue_mul (by norm_num)]
-  unfold V
-  congr 1
-  funext A B C
-  ring
-
-/-- **The recursion solves the constrained problem, for binary gene trees**: `recursion_solves`, by
-its proof, with the formula for binary gene trees (`weightFormula_of_binary`) in place of ASTRAL-II's
-weight formula. For binary gene trees and a constraint set `X` from which some binary
-tree draws its bipartitions, `V(L)` is the largest score of a binary tree whose sides lie in `X`. -/
-theorem recursion_solves_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {X : Finset (Finset L)} (hX : IsConstraintSet X)
-    (hfeas : ∃ T, IsBinaryTree T ∧ T ⊆ X) :
-    (∃ T, IsBinaryTree T ∧ T ⊆ X ∧ V 𝒯 X univ = ((Astral.score 𝒯 T : ℝ) : WithBot ℝ)) ∧
-      ∀ T, IsBinaryTree T → T ⊆ X → ((Astral.score 𝒯 T : ℝ) : WithBot ℝ) ≤ V 𝒯 X univ := by
-  have hopt := astralTree_isAstralOptimal (Astral.geneWeight 𝒯) hX hfeas
-  have hV : V 𝒯 X univ =
-      ((Astral.score 𝒯 (astralTree (Astral.geneWeight 𝒯) X) : ℝ) : WithBot ℝ) := by
-    rw [al_V_eq_of_binary 𝒯 h𝒯, hopt.value, WithBot.map_coe, Astral.score]
-    congr 1
-    ring
-  refine ⟨⟨_, hopt.isBinaryTree, hopt.subset, hV⟩, fun T hT hsub => ?_⟩
-  rw [hV]
-  exact WithBot.coe_le_coe.2 (hopt.le T hT hsub)
-
 end General
 
 /-! ### The computations on six species
@@ -1304,7 +1254,7 @@ split `{x} | L - {x}`, and returns the value of the second stage at `L - {x}`. T
 is the code's, not the paper's: the paper does not say how the root is handled, and its `Y` leaves
 out the root tripartitions (the report, E1). With the gene trees `cex6Genes`, the constraint set
 `cex6X`, `α = 3` and `x = 4`: `V(L) = V(L - {4}) = 26`, the largest score of a binary tree with its
-sides in `cex6X` is `26` (`recursion_solves_of_binary`), and with the orderings of
+sides in `cex6X` is `26` (`recursion_solves`), and with the orderings of
 `alpha_prune_wrong` the second stage returns `24` at `L - {4}`. So with the second stage as the
 paper describes it, the value returned is `24` where the optimum is `26`: `alpha:correct` fails at
 the root too. -/
@@ -1318,7 +1268,8 @@ theorem alpha_prune_wrong_root :
           prunedValue cex6Genes cex6X 3 ordα ordV {4}ᶜ = 24 := by
   have hc : ({4} : Finset (Fin 6))ᶜ = {0, 1, 2, 3, 5} := by decide +kernel
   have hX : IsConstraintSet cex6X := by unfold IsConstraintSet; decide +kernel
-  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ := recursion_solves_of_binary cex6Genes al_s_isBinaryTree hX
+  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ :=
+    recursion_solves cex6Genes (fun i => (al_s_isBinaryTree i).isUnrootedTree) hX
     al_s_feasible
   rw [V, al_s_V_univ] at hTV hle
   refine ⟨al_s_isBinaryTree, hX, al_s_isResolvable, ?_, ?_, ⟨T, hT, hsub, ?_⟩,
@@ -2465,7 +2416,7 @@ every side of the binary gene trees `cexRootGenes`, as the `X` that ASTRAL build
 code takes the single root split `{x} | L - {x}` and returns the second stage's value at `L - {x}`
 (the root convention of `alpha_prune_wrong_root`, the code's, not the paper's). With `α = 2` and
 `x = 0`: `V(L) = V(L - {0}) = 61`, the largest score of a binary tree with its sides in `cexRootX`
-is `61` (`recursion_solves_of_binary`), and with an ordering `ordα` for the first stage and the
+is `61` (`recursion_solves`), and with an ordering `ordα` for the first stage and the
 resolutions in the decreasing order of `U(A, Aᵢ)` for the second, the second stage returns `58` at
 `L - {0}`. There the first resolutions `{4}` and `{1,2,3,5}` give `58`, and the optimal ones, `{3}`
 and `{1,2,4,5}`, of value `61`, have `U_α = 2 · 18 + 10 = 46 < 58` (`V_α({1,2,4,5}) = 18` where
@@ -2481,7 +2432,8 @@ theorem alpha_prune_wrong_root_of_sides :
           prunedValue cexRootGenes cexRootX 2 ordα ordV {0}ᶜ = 58 := by
   have hc : ({0} : Finset (Fin 6))ᶜ = {1, 2, 3, 4, 5} := by decide +kernel
   have hX : IsConstraintSet cexRootX := by unfold IsConstraintSet; decide +kernel
-  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ := recursion_solves_of_binary cexRootGenes al_r_isBinaryTree hX
+  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ :=
+    recursion_solves cexRootGenes (fun i => (al_r_isBinaryTree i).isUnrootedTree) hX
     al_r_feasible
   rw [V, al_r_V_univ] at hTV hle
   refine ⟨al_r_isBinaryTree, fun i => ?_, hX, al_r_isResolvable, ?_, ?_, ⟨T, hT, hsub, ?_⟩,
@@ -2635,8 +2587,8 @@ def UalphaPow {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset
 
 /-- **A safe second stage** (`Ualpha:corrected`). With the compounded factor, `U_α` bounds `V(A, A_j)`
 for every resolution `A_j`, so that skipping `A_j` when an earlier `V(A, Aᵢ)` exceeds it keeps the
-optimum. Under ASTRAL-II's weight formula. -/
-theorem ualphaPow_ge (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+optimum. -/
+theorem ualphaPow_ge {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
     {α : ℝ} (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord)
     (hX : IsResolvable X) {A Aj : Finset L} (hj : Aj ∈ astralSplits X A) :
@@ -2644,11 +2596,11 @@ theorem ualphaPow_ge (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
   obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hj
   have h1 : V 𝒯 X Aj ≤ ((min (U 𝒯 Aj) (α ^ (#Aj - 1) * Valpha 𝒯 X α ord Aj) : ℝ) : WithBot ℝ) := by
     rw [WithBot.coe_min]
-    exact le_min (U_bound hW 𝒯 h𝒯 X Aj) (v_le_pow_valpha 𝒯 hα hord hX (hX Aj hAX))
+    exact le_min (U_bound 𝒯 h𝒯 X Aj) (v_le_pow_valpha 𝒯 hα hord hX (hX Aj hAX))
   have h2 : V 𝒯 X (A \ Aj) ≤ ((min (U 𝒯 (A \ Aj))
       (α ^ (#(A \ Aj) - 1) * Valpha 𝒯 X α ord (A \ Aj)) : ℝ) : WithBot ℝ) := by
     rw [WithBot.coe_min]
-    exact le_min (U_bound hW 𝒯 h𝒯 X _) (v_le_pow_valpha 𝒯 hα hord hX (hX _ hcX))
+    exact le_min (U_bound 𝒯 h𝒯 X _) (v_le_pow_valpha 𝒯 hα hord hX (hX _ hcX))
   rw [Vsplit, UalphaPow, WithBot.coe_add, WithBot.coe_add]
   exact add_le_add (add_le_add h1 h2) le_rfl
 
@@ -2862,15 +2814,14 @@ theorem al_gHeur_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (
 /-- **The heuristic `α` is at least `1`** (`alpha:heuristic`: "While any choice of `α ≥ 1` would
 guarantee ..., we have empirically selected a heuristic to choose `α`. We set `α = U(L)/g(L)`"). When
 every cluster of `X` and `L` have trees, `g(L) ≤ V(L) ≤ U(L)`, so `α = U(L)/g(L) ≥ 1` when `g(L) > 0`
-(for `g(L) = 0` the quotient is not defined), whichever resolution `g` takes at each cluster. Under
-ASTRAL-II's weight formula. -/
-theorem alpha_heuristic (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+(for `g(L) = 0` the quotient is not defined), whichever resolution `g` takes at each cluster. -/
+theorem alpha_heuristic {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
     (hX : IsResolvable X) (hL : ∃ R, IsBinaryClusterTree X univ R) (choose : Finset L → Finset L) :
     ((gHeur 𝒯 X choose univ : ℝ) : WithBot ℝ) ≤ V 𝒯 X univ ∧ V 𝒯 X univ ≤ ((U 𝒯 univ : ℝ) : WithBot ℝ) ∧
       (0 < gHeur 𝒯 X choose univ → 1 ≤ U 𝒯 univ / gHeur 𝒯 X choose univ) := by
   have hg := al_gHeur_le 𝒯 hX choose hL
-  have hV := U_bound hW 𝒯 h𝒯 X univ
+  have hV := U_bound 𝒯 h𝒯 X univ
   refine ⟨hg, hV, fun hpos => ?_⟩
   rw [le_div_iff₀ hpos, one_mul]
   exact WithBot.coe_le_coe.1 (hg.trans hV)

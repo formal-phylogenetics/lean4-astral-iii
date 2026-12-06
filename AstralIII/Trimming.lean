@@ -26,7 +26,7 @@ in Additional file 1, Appendix B.2.
   some resolution of `Z`;
 * `U_pruning`: a resolution whose `U(A, A'')` is at most `V(A, A')` is no better than `A'`.
 
-The bound and the pruning use ASTRAL-II's weight formula (`External.MirarabWarnow2015.WeightFormula`)
+The bound and the pruning use ASTRAL-II's weight formula (`External.MirarabWarnow2015.weight_formula`)
 for the meaning of the weights.
 -/
 
@@ -845,9 +845,9 @@ private theorem tm_anch_cherry {s : QuartetTree L} {a b : L} (hP : {a, b} ∈ s.
   refine ⟨hQ, hab, by simp, by simp, (tm_anch_triple h1 h2 h3 s).2 ?_⟩
   exact Or.inr (Or.inl ⟨a, mem_singleton_self a, b, mem_singleton_self b, hP, Subset.rfl⟩)
 
-/-- **The appendix's `U(Z)` by the quartet trees.** Under ASTRAL-II's weight formula, `U(Z)` counts
+/-- **The appendix's `U(Z)` by the quartet trees.** `U(Z)` counts
 each quartet tree of each gene tree once for each tripartition of `Q(Z)` it is associated with. -/
-private theorem tm_Uapp_eq (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+private theorem tm_Uapp_eq {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (Z : Finset L) :
     Uapp 𝒯 Z = ∑ s, (#((Q1 Z ∪ Q2 Z).filter fun T => tm_Anch T s) : ℝ) *
       Astral.geneWeight 𝒯 s := by
@@ -857,7 +857,7 @@ private theorem tm_Uapp_eq (hW : External.MirarabWarnow2015.WeightFormula L) {k 
     obtain ⟨Q, x, y, rfl, hQ, hxy, hxQ, hyQ⟩ := tm_mem_Q hT
     obtain ⟨h1, h2, h3⟩ := tm_ne_of_pair hQ hxy
     rw [sum_congr rfl fun i _ => sum_congr rfl fun M _ => tm_QIset_pair hQ hxy M,
-      ← hW k 𝒯 h𝒯 Q {x} {y} (disjoint_singleton_right.2 hxQ) (disjoint_singleton_right.2 hyQ)
+      ← External.MirarabWarnow2015.weight_formula 𝒯 h𝒯 (disjoint_singleton_right.2 hxQ) (disjoint_singleton_right.2 hyQ)
         (disjoint_singleton.2 hxy), tripartitionWeight]
     exact sum_congr rfl fun s _ => if_congr (tm_anch_triple h1 h2 h3 s).symm rfl rfl
   rw [Uapp, sum_congr rfl fun i _ => sum_comm, sum_comm, sum_congr rfl hT, sum_comm]
@@ -945,35 +945,34 @@ private theorem tm_geneWeight_nonneg {k : ℕ} (𝒯 : Fin k → Finset (Finset 
 /-- **`V(Z) ≤ U(Z)` in the appendix's terms** (`appB:clearly`, Appendix B.2: "Clearly,
 `V(Z) ≤ U(Z)`"). With the weights `∑_g ∑_M QI` of the appendix (twice those of Eq. 3), the value of
 the recursion is at most the appendix's `U(Z)`: each quartet tree of a gene tree maps to at most as
-many nodes of a rooted tree on `Z` as it has tripartitions in `Q(Z)`. Under ASTRAL-II's weight
-formula. -/
-theorem appB_clearly (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+many nodes of a rooted tree on `Z` as it has tripartitions in `Q(Z)`. -/
+theorem appB_clearly {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (Z : Finset L) :
     recValue (fun A B C => 2 * w 𝒯 A B C) X Z ≤ ((Uapp 𝒯 Z : ℝ) : WithBot ℝ) := by
-  rw [tm_recValue_two_mul_w hW 𝒯 h𝒯]
+  rw [tm_recValue_two_mul_w 𝒯 h𝒯]
   by_cases hb : astralValue (Astral.geneWeight 𝒯) X Z = ⊥
   · rw [hb]
     exact bot_le
   · obtain ⟨R, hR⟩ := astralValue_ne_bot_iff.1 hb
     obtain ⟨⟨R', hR', hval⟩, -⟩ :=
       External.Mirarab2014.astralValue_eq_sup_nodeCount (Astral.geneWeight 𝒯) X ⟨R, hR⟩
-    rw [hval, tm_Uapp_eq hW 𝒯 h𝒯]
+    rw [hval, tm_Uapp_eq 𝒯 h𝒯]
     exact WithBot.coe_le_coe.2 (sum_le_sum fun s _ => mul_le_mul_of_nonneg_right
       (Nat.cast_le.2 (tm_nodeCount_le hR' s)) (tm_geneWeight_nonneg 𝒯 s))
 
 /-- **The bound** (`U:bound`, "Trimming of the dynamic programming": "We now introduce an
 upper-bound: `V(A) ≤ U(A) = w(A|A|L)/2 - w(A|A|A)/3`"). For unrooted gene trees and any constraint set,
-`V(A) ≤ U(A)`. Under ASTRAL-II's weight formula. Departure from the paper: Appendix B.2 obtains the
+`V(A) ≤ U(A)`. Departure from the paper: Appendix B.2 obtains the
 bound from "Clearly, `V(Z) ≤ U(Z)`", with its `V` and `U` counted with the weights `∑_g ∑_M QI`, and
 from (6), whose last equality identifies its `U(Z)` with `w(Z|Z|L)/2 - w(Z|Z|Z)/3` and is off by a
 factor 2 (the report, E11); the proof compares in the appendix's scale, where the weights are `2w`,
 the value of the recursion is `2V(A)` and the bound is `2U(A)` (`appB_clearly`, `appB_scale`), and
 divides by 2. -/
-theorem U_bound (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+theorem U_bound {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) : V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ) := by
-  have h := appB_clearly hW 𝒯 h𝒯 X A
+  have h := appB_clearly 𝒯 h𝒯 X A
   rw [appB_scale 𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2)] at h
   unfold V
   generalize recValue (w 𝒯) X A = v at h ⊢
@@ -986,20 +985,20 @@ theorem U_bound (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
 /-- **When the bound is attained** (`appB:equality`, Appendix B.2: "equality can be achieved only if
 all gene trees are compatible with some resolution of `Z`"). If `V(Z) = U(Z)`, some rooted binary tree
 on `Z` with clusters in `X` conflicts with no quartet
-tree of a gene tree that has at least three species in `Z`. Under ASTRAL-II's weight formula. -/
-theorem appB_equality (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+tree of a gene tree that has at least three species in `Z`. -/
+theorem appB_equality {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     {Z : Finset L} (h : V 𝒯 X Z = ((U 𝒯 Z : ℝ) : WithBot ℝ)) :
     ∃ R, IsBinaryClusterTree X Z R ∧ ∀ s : QuartetTree L, 0 < Astral.geneWeight 𝒯 s →
       3 ≤ #(s.taxa ∩ Z) → ¬ Astral.ConflictsWith R s := by
   have h2 : astralValue (Astral.geneWeight 𝒯) X Z = ((Uapp 𝒯 Z : ℝ) : WithBot ℝ) := by
-    rw [← tm_recValue_two_mul_w hW 𝒯 h𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2), ← V, h,
+    rw [← tm_recValue_two_mul_w 𝒯 h𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2), ← V, h,
       WithBot.map_coe, appB_scale 𝒯]
   obtain ⟨R₀, hR₀⟩ := astralValue_ne_bot_iff.1 (h2 ▸ WithBot.coe_ne_bot)
   obtain ⟨⟨R, hR, hval⟩, -⟩ :=
     External.Mirarab2014.astralValue_eq_sup_nodeCount (Astral.geneWeight 𝒯) X ⟨R₀, hR₀⟩
   refine ⟨R, hR, fun s hs h3 hc => ?_⟩
-  rw [hval, tm_Uapp_eq hW 𝒯 h𝒯, WithBot.coe_inj] at h2
+  rw [hval, tm_Uapp_eq 𝒯 h𝒯, WithBot.coe_inj] at h2
   have heq : ∑ s, ((#((Q1 Z ∪ Q2 Z).filter fun T => tm_Anch T s) : ℝ) -
       Astral.nodeCount R s) * Astral.geneWeight 𝒯 s = 0 := by
     simp only [sub_mul, sum_sub_distrib, h2, sub_self]
@@ -1014,14 +1013,13 @@ theorem appB_equality (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ
   · exact absurd h0 hs.ne'
 
 /-- **The pruning** (`U:pruning`: "we no longer need to recursively compute `V(A'')` and
-`V(A - A'')` when `U(A, A'') ≤ V(A, A')`"): then `V(A, A'') ≤ V(A, A')`. Under ASTRAL-II's weight
-formula. -/
-theorem U_pruning (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+`V(A - A'')` when `U(A, A'') ≤ V(A, A')`"): then `V(A, A'') ≤ V(A, A')`. -/
+theorem U_pruning {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     {A A' A'' : Finset L} (h : ((Usplit 𝒯 A A'' : ℝ) : WithBot ℝ) ≤ Vsplit 𝒯 X A A') :
     Vsplit 𝒯 X A A'' ≤ Vsplit 𝒯 X A A' := by
   refine le_trans ?_ h
   rw [Vsplit, Usplit, WithBot.coe_add, WithBot.coe_add]
-  exact add_le_add (add_le_add (U_bound hW 𝒯 h𝒯 X A'') (U_bound hW 𝒯 h𝒯 X (A \ A''))) le_rfl
+  exact add_le_add (add_le_add (U_bound 𝒯 h𝒯 X A'') (U_bound 𝒯 h𝒯 X (A \ A''))) le_rfl
 
 end AstralIII

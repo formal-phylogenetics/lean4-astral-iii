@@ -18,8 +18,7 @@ with its own.
 * Corollary 1: ASTRAL-II in `O(nk|X|^{1.726})` and `O(n³k|X|^{1.726})` (the cubic one with polytomies);
 * Lemma 2 and Theorem 1: ASTRAL-III in `O(D|X|^{1.726})`, and `O(D(nk)^{1.726})` with the constraint set
   that its heuristics build, whose size is `O(nk)`;
-* the bound `V(A) ≤ U(A)` of the trimming, under ASTRAL-II's weight formula with polytomies, which is
-  a hypothesis (`WeightFormula`);
+* the bound `V(A) ≤ U(A)` of the trimming, for gene trees with polytomies;
 * the claims `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` of the α-trimming are false, and its second
   stage can skip the optimal resolution;
 * compared theorems that tie `QI`, `N(T)` and the polytree to a known tree.
@@ -107,24 +106,6 @@ def QuartetTree.taxa (s : QuartetTree L) : Finset L := s.val.sup id
 /-- The tree `T` displays the quartet tree `s`: some side of `T` meets its species in a cherry. -/
 def Displays (T : Finset (Finset L)) (s : QuartetTree L) : Prop := ∃ A ∈ T, A ∩ s.taxa ∈ s.val
 
-/-- The number of gene trees that display the quartet tree `s`. -/
-def geneWeight {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (s : QuartetTree L) : ℝ :=
-  ((univ.filter fun i => Displays (𝒯 i) s).card : ℝ)
-
-/-- `s` is the quartet tree `ab|cd` with `a ∈ A`, `b ∈ B` and `c, d ∈ C`. -/
-def IsSplitBy (A B C : Finset L) (s : QuartetTree L) : Prop :=
-  ∃ a ∈ A, ∃ b ∈ B, ({a, b} : Finset L) ∈ s.val ∧ s.taxa \ {a, b} ⊆ C
-
-/-- `s` is associated with the tripartition `(A|B|C)`: one cherry has its species in two of the
-parts, and the other cherry lies in the third part. -/
-def IsAnchoredAt (A B C : Finset L) (s : QuartetTree L) : Prop :=
-  IsSplitBy A B C s ∨ IsSplitBy B C A s ∨ IsSplitBy C A B s
-
-/-- The total weight of the quartet trees associated with the tripartition `(A|B|C)`. -/
-def tripartitionWeight (wq : QuartetTree L → ℝ) (A B C : Finset L) : ℝ :=
-  ∑ s, if IsAnchoredAt A B C s then wq s else 0
-
 end Quartets
 
 section Notation
@@ -186,14 +167,6 @@ def V {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A 
 /-- `U(A) = w(A|A|L)/2 - w(A|A|A)/3`. -/
 def U {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A : Finset L) : ℝ :=
   w 𝒯 A A univ / 2 - w 𝒯 A A A / 3
-
-/-- ASTRAL-II's weight formula for gene trees with polytomies (Mirarab, Warnow 2015, Section 3.3,
-Eq. (3)), a hypothesis of the theorems that use it. -/
-def WeightFormula (L : Type*) [Fintype L] [DecidableEq L] : Prop :=
-  ∀ (k : ℕ) (𝒯 : Fin k → Finset (Finset L)), (∀ i, IsUnrootedTree (𝒯 i)) →
-    ∀ A₁ A₂ A₃ : Finset L, Disjoint A₁ A₂ → Disjoint A₁ A₃ → Disjoint A₂ A₃ →
-      tripartitionWeight (geneWeight 𝒯) A₁ A₂ A₃ =
-        ∑ i, ∑ P ∈ vertices (𝒯 i), (QI A₁ A₂ A₃ P : ℝ)
 
 end Notation
 
@@ -512,8 +485,8 @@ theorem theorem1_astral3 {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
   sorry
 
 /-- **The bound of the trimming** (Zhang et al. 2018, "Trimming of the dynamic programming", and
-Additional file 1, Appendix B.2): `V(A) ≤ U(A)`, under ASTRAL-II's weight formula. -/
-theorem U_bound (hW : WeightFormula L) {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+Additional file 1, Appendix B.2): `V(A) ≤ U(A)`. -/
+theorem U_bound {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L)) (A : Finset L) :
     V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ) := by
   sorry

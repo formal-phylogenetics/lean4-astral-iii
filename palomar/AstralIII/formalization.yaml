@@ -21,10 +21,10 @@ project:
     counterexamples, with their correct versions proved: the description of QI as twice the shared
     quartet trees; V(A) <= alpha V_alpha(A) and U_alpha(A, A_j) >= V(A, A_j) in the alpha-trimming, and
     the safety of its second stage, which, with every side of the gene trees in X and the root split
-    as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. Kane and Tao's bound is proved, with an entropy proof of their
-    one-dimensional inequality. Conditional on ASTRAL-II's weight formula for gene trees with polytomies
-    (Mirarab and Warnow 2015, Section 3.3), a named hypothesis of the results that use it, which the
-    formalization of ASTRAL-II in the same collection will discharge.
+    as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. Kane and Tao's
+    bound is proved, with an entropy proof of their one-dimensional inequality; the results the paper
+    takes from ASTRAL and from ASTRAL-II (the weight formula for gene trees with polytomies) are proved
+    in the collection's formalizations of those papers, which this one requires.
   authors:
     - "The-Anh Vu-Le"
   license: "Apache-2.0"
@@ -62,7 +62,7 @@ sources:
     type: "article"
     location: "Bioinformatics 31 (2015) i44-i52, https://doi.org/10.1093/bioinformatics/btv234"
     relationship: "background"
-    note: "Section 3.3, the weight formula with polytomies in the gene trees: assumed, as the hypothesis External.MirarabWarnow2015.WeightFormula, until the collection's formalization of ASTRAL-II is published."
+    note: "Section 3.3, the weight formula with polytomies in the gene trees, which Eqs. 3-4, the recursion and the trimming bound U use: External.MirarabWarnow2015.weight_formula, proved by the collection's formalization of ASTRAL-II (AstralII.poly_intact)."
   - title: "ASTRAL: genome-scale coalescent-based species tree estimation"
     authors:
       - "S. Mirarab"
@@ -92,6 +92,9 @@ related_formalizations:
   - id: "https://github.com/formal-phylogenetics/lean4-astral"
     relationship: "dependency"
     note: "The formalization of ASTRAL (2014), whose results ASTRAL-III restates and cites."
+  - id: "https://github.com/formal-phylogenetics/lean4-astral-ii"
+    relationship: "dependency"
+    note: "The formalization of ASTRAL-II (2015): the weight formula for gene trees with polytomies, and its restatements of ASTRAL's results."
   - id: "https://github.com/formal-phylogenetics/lean4-allman2011"
     relationship: "dependency"
     note: "The four-taxon gene tree probabilities."
@@ -101,9 +104,7 @@ status:
     Every mathematical claim of the Methods and of Appendices A and B is formalized and proved or
     refuted. Running times are counts of the operations that the paper charges, with no machine model.
     The heuristics of Appendix A are recorded by their outputs, and the bound on |X| holds for all of
-    them. Conditional on ASTRAL-II's weight formula for gene trees with polytomies, a named hypothesis
-    of the results that use it (the recursion solving the constrained problem, the meaning of the
-    weights, the trimming bound U and what depends on it). The experiments are not formalized.
+    them. The experiments are not formalized.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: []
@@ -205,7 +206,7 @@ alignment:
       lean: "AstralIIIChallenge.U_bound"
       module: "AstralIII.Challenge"
       status: "proved"
-      note: "V(A) <= U(A) = w(A|A|L)/2 - w(A|A|A)/3, under ASTRAL-II's weight formula, a hypothesis of the theorem."
+      note: "V(A) <= U(A) = w(A|A|L)/2 - w(A|A|A)/3."
     - source: "alpha-trimming, V <= alpha V_alpha"
       lean: "AstralIIIChallenge.not_le_alpha_valpha"
       module: "AstralIII.Challenge"

@@ -9,8 +9,7 @@ The definitions that the Challenge states its theorems with, between the markers
 `palomar/AstralIII/Challenge.lean`
 (formalize-math-paper, `references/palomar.md`, Section 2): unrooted trees, their nodes and quartet
 trees; the notation of ASTRAL-III (`Y`, `E`, `D`, Eqs. 3, 4 and 6, the recursion `V` and the bound
-`U`); ASTRAL-II's weight formula with polytomies, as a hypothesis; the counts of operations of
-Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; `V_α`, `U_α` and the second stage
+`U`); the counts of operations of Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; `V_α`, `U_α` and the second stage
 of the α-trimming; and the instances of the counterexamples. They are in the
 namespace `AstralIIIChallenge`, with the Challenge's theorems.
 
@@ -115,24 +114,6 @@ def QuartetTree.taxa (s : QuartetTree L) : Finset L := s.val.sup id
 /-- The tree `T` displays the quartet tree `s`: some side of `T` meets its species in a cherry. -/
 def Displays (T : Finset (Finset L)) (s : QuartetTree L) : Prop := ∃ A ∈ T, A ∩ s.taxa ∈ s.val
 
-/-- The number of gene trees that display the quartet tree `s`. -/
-def geneWeight {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (s : QuartetTree L) : ℝ :=
-  ((univ.filter fun i => Displays (𝒯 i) s).card : ℝ)
-
-/-- `s` is the quartet tree `ab|cd` with `a ∈ A`, `b ∈ B` and `c, d ∈ C`. -/
-def IsSplitBy (A B C : Finset L) (s : QuartetTree L) : Prop :=
-  ∃ a ∈ A, ∃ b ∈ B, ({a, b} : Finset L) ∈ s.val ∧ s.taxa \ {a, b} ⊆ C
-
-/-- `s` is associated with the tripartition `(A|B|C)`: one cherry has its species in two of the
-parts, and the other cherry lies in the third part. -/
-def IsAnchoredAt (A B C : Finset L) (s : QuartetTree L) : Prop :=
-  IsSplitBy A B C s ∨ IsSplitBy B C A s ∨ IsSplitBy C A B s
-
-/-- The total weight of the quartet trees associated with the tripartition `(A|B|C)`. -/
-def tripartitionWeight (wq : QuartetTree L → ℝ) (A B C : Finset L) : ℝ :=
-  ∑ s, if IsAnchoredAt A B C s then wq s else 0
-
 end Quartets
 
 section Notation
@@ -194,14 +175,6 @@ def V {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A 
 /-- `U(A) = w(A|A|L)/2 - w(A|A|A)/3`. -/
 def U {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A : Finset L) : ℝ :=
   w 𝒯 A A univ / 2 - w 𝒯 A A A / 3
-
-/-- ASTRAL-II's weight formula for gene trees with polytomies (Mirarab, Warnow 2015, Section 3.3,
-Eq. (3)), a hypothesis of the theorems that use it. -/
-def WeightFormula (L : Type*) [Fintype L] [DecidableEq L] : Prop :=
-  ∀ (k : ℕ) (𝒯 : Fin k → Finset (Finset L)), (∀ i, IsUnrootedTree (𝒯 i)) →
-    ∀ A₁ A₂ A₃ : Finset L, Disjoint A₁ A₂ → Disjoint A₁ A₃ → Disjoint A₂ A₃ →
-      tripartitionWeight (geneWeight 𝒯) A₁ A₂ A₃ =
-        ∑ i, ∑ P ∈ vertices (𝒯 i), (QI A₁ A₂ A₃ P : ℝ)
 
 end Notation
 

@@ -86,12 +86,12 @@ theorem theorem1_astral3 {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
   exact AstralIII.theorem1_astral3 𝒯 h𝒯 hn r hpick ((a.isValid_toAstralIII 25).2 ha) hR hM hQ
 
 /-- **The bound of the trimming** (Zhang et al. 2018, "Trimming of the dynamic programming", and
-Additional file 1, Appendix B.2): `V(A) ≤ U(A)`, under ASTRAL-II's weight formula. -/
-theorem U_bound (hW : WeightFormula L) {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+Additional file 1, Appendix B.2): `V(A) ≤ U(A)`. -/
+theorem U_bound {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L)) (A : Finset L) :
     V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ) := by
   rw [V_eq, U_eq]
-  exact AstralIII.U_bound (weightFormula_iff.1 hW) 𝒯 h𝒯 X A
+  exact AstralIII.U_bound 𝒯 h𝒯 X A
 
 /-- **`V(A) ≤ α V_α(A)` is false** (Zhang et al. 2018, "Two-staged α-trimming": "Observe that
 `V_α(A) ≤ V(A) ≤ α V_α(A)`"): with two binary gene trees on five species, `α = 2` and an ordering,

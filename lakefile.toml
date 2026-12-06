@@ -33,6 +33,12 @@ name = "Allman2011"
 git = "https://github.com/formal-phylogenetics/lean4-allman2011"
 rev = "d4ada2c6cbbb5b8629eb9740dc5d5a9984a06a78"
 
+# ASTRAL-II (Mirarab, Warnow 2015), which this paper builds on.
+[[require]]
+name = "AstralII"
+git = "https://github.com/formal-phylogenetics/lean4-astral-ii"
+rev = "10eca4625a4c4c28f84a8f6da6b554419e978312"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

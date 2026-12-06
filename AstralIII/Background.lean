@@ -22,7 +22,7 @@ weights of Eq. 3, what Eq. 4 counts, the recursion, and `|Y| < |X|²`.
 * `card_Y_lt`: `|Y| < |X|²`.
 
 `eq3_contribution` and `recursion_solves` use ASTRAL-II's weight formula for gene trees with
-polytomies, the hypothesis `External.MirarabWarnow2015.WeightFormula`.
+polytomies (`External.MirarabWarnow2015.weight_formula`).
 -/
 
 @[expose] public noncomputable section
@@ -71,8 +71,11 @@ theorem astral1_consistency {σ : SpeciesTree L} (hσ : σ.IsBinary) {Ω : Type*
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {G : ℕ → Ω → Finset (Finset L)}
     (hG : Astral.IsMSCSample σ P G) :
     Tendsto (fun k => P {ω | Astral.Returns (Astral.geneTrees G k ω)
-      (Astral.defaultBipartitions (Astral.geneTrees G k ω)) (unroot σ.clusters)}) atTop (𝓝 1) :=
-  External.Mirarab2014.theorem2_default hσ hG
+      (Astral.defaultBipartitions (Astral.geneTrees G k ω)) (unroot σ.clusters)}) atTop (𝓝 1) := by
+  -- a binary species tree has a binary unrooted tree: its clusters are a binary rooting of it
+  obtain ⟨hH, hb⟩ := isBinaryHierarchy_iff_card_childClusters.1
+    (σ.isBinary_iff_isBinaryHierarchy.1 hσ)
+  exact External.Mirarab2014.theorem2_default ⟨_, hH, rfl, hb⟩ hG
 
 /-- The value of the recursion depends only on the weights of the tripartitions with pairwise
 disjoint parts: those of the splits `(A' | A - A' | L - A)`. -/
@@ -121,37 +124,37 @@ theorem tm_recValue_mul {c : ℝ} (hc : 0 ≤ c) (wt : Finset L → Finset L →
         ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits hA') (A \ A') rfl]
       simp only [Function.comp, tm_map_mul_add, WithBot.map_coe]
 
-/-- Under ASTRAL-II's weight formula, the weight of Eq. 3 of a tripartition with pairwise disjoint
+/-- The weight of Eq. 3 of a tripartition with pairwise disjoint
 parts is half the weight of the quartet trees of the gene trees associated with it. -/
-theorem tm_w_eq (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+theorem tm_w_eq {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {A B C : Finset L}
     (hAB : Disjoint A B) (hAC : Disjoint A C) (hBC : Disjoint B C) :
     w 𝒯 A B C = tripartitionWeight (Astral.geneWeight 𝒯) A B C / 2 := by
-  rw [hW k 𝒯 h𝒯 A B C hAB hAC hBC, w, sum_div]
+  rw [External.MirarabWarnow2015.weight_formula 𝒯 h𝒯 hAB hAC hBC, w, sum_div]
   refine sum_congr rfl fun i _ => ?_
   rw [sum_div]
   refine sum_congr rfl fun M _ => ?_
   rw [QI]
   ring
 
-/-- Under ASTRAL-II's weight formula, the recursion with twice the weights of Eq. 3 is the recursion
+/-- The recursion with twice the weights of Eq. 3 is the recursion
 of lean4-astral with the weights of the quartet trees of the gene trees. -/
-theorem tm_recValue_two_mul_w (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+theorem tm_recValue_two_mul_w {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) :
     recValue (fun A B C => 2 * w 𝒯 A B C) X A = astralValue (Astral.geneWeight 𝒯) X A := by
   rw [astralValue_eq_recValue]
   refine tm_recValue_congr (fun A B C hAB hAC hBC => ?_) X A
-  rw [tm_w_eq hW 𝒯 h𝒯 hAB hAC hBC]
+  rw [tm_w_eq 𝒯 h𝒯 hAB hAC hBC]
   ring
 
-/-- Under ASTRAL-II's weight formula, `V(A)` is half the value of `A` in the recursion of
+/-- `V(A)` is half the value of `A` in the recursion of
 lean4-astral with the weights of the quartet trees of the gene trees. -/
-theorem tm_V_eq (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+theorem tm_V_eq {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) :
     V 𝒯 X A = (astralValue (Astral.geneWeight 𝒯) X A).map ((1 / 2 : ℝ) * ·) := by
-  rw [← tm_recValue_two_mul_w hW 𝒯 h𝒯, ← tm_recValue_mul (by norm_num)]
+  rw [← tm_recValue_two_mul_w 𝒯 h𝒯, ← tm_recValue_mul (by norm_num)]
   unfold V
   congr 1
   funext A B C
@@ -166,8 +169,8 @@ def nodeW {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (R : Finset (Finset L))
 /-- **The contribution of a tripartition** (`eq3:contribution`, "ASTRAL-I and ASTRAL-II algorithms":
 "The overall contribution of `T` to the score of any species tree that includes `T`", Eq. 3). For
 unrooted gene trees and a rooted binary species tree `R` on `L`, the weights of Eq. 3 of the nodes
-of `R` add up to the score of `R`. Under ASTRAL-II's weight formula. -/
-theorem eq3_contribution (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+of `R` add up to the score of `R`. -/
+theorem eq3_contribution {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {𝒞 R : Finset (Finset L)}
     (hR : IsBinaryClusterTree 𝒞 univ R) :
     ∑ U ∈ R, nodeW 𝒯 R U = Astral.score 𝒯 (unroot R) := by
@@ -185,8 +188,8 @@ theorem eq3_contribution (hW : External.MirarabWarnow2015.WeightFormula L) {k : 
       have hBU : Disjoint B Uᶜ := disjoint_compl_right.mono_left (mem_childClusters.1 hB).2.1.subset
       rw [nodeW, hch, nodeWeight_eq_tripartitionWeight _ hne hch, sum_pair hne, sum_pair hne,
         sum_pair hne, ite_eq_right (fun h => h rfl), ite_eq_left hne, ite_eq_left hne.symm,
-        ite_eq_right (fun h => h rfl), tm_w_eq hW 𝒯 h𝒯 hAB hAU hBU,
-        tm_w_eq hW 𝒯 h𝒯 hAB.symm hBU hAU, tripartitionWeight_comm _ B A]
+        ite_eq_right (fun h => h rfl), tm_w_eq 𝒯 h𝒯 hAB hAU hBU,
+        tm_w_eq 𝒯 h𝒯 hAB.symm hBU hAU, tripartitionWeight_comm _ B A]
       ring
     · obtain ⟨x, rfl⟩ := card_eq_one.1 (show #U = 1 by have := card_pos.2 (hH.2.2.1 U hU); omega)
       rw [nodeW, hH.childClusters_singleton x, nodeWeight_eq_zero _ (hH.childClusters_singleton x)]
@@ -263,9 +266,8 @@ theorem eq4_not_twice :
 /-- **The recursion solves the constrained problem** (`recursion`, "ASTRAL-I and ASTRAL-II
 algorithms": "ASTRAL uses dynamic programming to solve the problem using the recursive relation").
 For unrooted gene trees and a constraint set `X` from which some binary tree draws its bipartitions,
-`V(L)` is the largest score of a binary tree whose sides lie in `X`. Under ASTRAL-II's weight
-formula. -/
-theorem recursion_solves (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+`V(L)` is the largest score of a binary tree whose sides lie in `X`. -/
+theorem recursion_solves {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
     (hX : IsConstraintSet X) (hfeas : ∃ T, IsBinaryTree T ∧ T ⊆ X) :
     (∃ T, IsBinaryTree T ∧ T ⊆ X ∧ V 𝒯 X univ = ((Astral.score 𝒯 T : ℝ) : WithBot ℝ)) ∧
@@ -275,7 +277,7 @@ theorem recursion_solves (hW : External.MirarabWarnow2015.WeightFormula L) {k : 
   have hopt := astralTree_isAstralOptimal (Astral.geneWeight 𝒯) hX hfeas
   have hV : V 𝒯 X univ =
       ((Astral.score 𝒯 (astralTree (Astral.geneWeight 𝒯) X) : ℝ) : WithBot ℝ) := by
-    rw [tm_V_eq hW 𝒯 h𝒯, hopt.value, WithBot.map_coe, Astral.score]
+    rw [tm_V_eq 𝒯 h𝒯, hopt.value, WithBot.map_coe, Astral.score]
     congr 1
     ring
   refine ⟨⟨_, hopt.isBinaryTree, hopt.subset, hV⟩, fun T hT hsub => ?_⟩

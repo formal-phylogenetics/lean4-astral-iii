@@ -19,13 +19,8 @@ Status of the formalization:
 - The results that the proofs take from other works are proved (Section 2): Kane and Tao's bound on
   partitioning clusters in [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017), by their reduction and induction and an
   entropy argument of the formalization's own for their one-dimensional inequality; ASTRAL's results, from
-  lean4-astral; the four-taxon fact, from lean4-astral and lean4-allman2011.
-- One cited result is assumed, which makes some results conditional: ASTRAL-II's weight formula for
-  gene trees with polytomies (Mirarab, Warnow 2015, Section 3.3), the hypothesis
-  [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L36). The repository of ASTRAL-II in the collection,
-  lean4-astral-ii, formalizes it; this repository will require it once it is published. The results
-  that use it are the meaning of the weights of Eq. 3, the recursion solving the constrained problem,
-  the trimming bound `V ≤ U` and what depends on it (Section 2).
+  lean4-astral; ASTRAL-II's weight formula for gene trees with polytomies, from lean4-astral-ii; the
+  four-taxon fact, from lean4-astral and lean4-allman2011.
 - `lake build` succeeds with `sorry` only in the Challenge; [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every
   declaration of the library, and of the libraries it requires, depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
   [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound).
@@ -58,21 +53,10 @@ Status of the formalization:
 | --- | --- | --- | --- | --- |
 | `\|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}\| ≤ \|X\|^{3/log₃(27/4)}` | Corollary 1, Theorem 1 | D. Kane, T. Tao, Electron. J. Combin. 24 (2017), P2.31, Theorem 1 | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean) | The source's reduction to its convolution estimate (Theorem 2) and its induction on the dimension (Proposition); the one-dimensional inequality (their (4)) by an argument of the formalization's own, Gibbs' inequality and a separable entropy inequality, in place of their critical-point analysis with a numerical evaluation |
 | The exponent cannot be improved | Discussion: "The `\|Y\| ≤ \|X\|^{1.726}` upper-bound is for specialized formations of the set `X`" | Kane, Tao 2017, Theorem 1 | [`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean) | The source's family (sets of size `n/3` and `2n/3`), with elementary binomial bounds in place of Stirling's formula |
-| ASTRAL's Theorems 1 and 2, the exact version, the recursion, `QI` | "ASTRAL (old versions)", "ASTRAL-I and ASTRAL-II algorithms" | Mirarab et al. 2014 | [`External/Mirarab2014/Results.lean`](../../AstralIII/External/Mirarab2014/Results.lean) | lean4-astral's theorems, required at `c111153` |
+| ASTRAL's Theorems 1 and 2, the exact version, the recursion, `QI` | "ASTRAL (old versions)", "ASTRAL-I and ASTRAL-II algorithms" | Mirarab et al. 2014 | [`External/Mirarab2014/Results.lean`](../../AstralIII/External/Mirarab2014/Results.lean) | lean4-astral's theorems, required at `c111153`; Theorem 1, Theorem 2 in the default mode, the recursion and `QI` as lean4-astral-ii restates them in the same namespace |
+| With gene trees that have polytomies, `∑_g ∑_{M ∈ N(g)} QI(T, M)` is the number of quartet trees of the gene trees associated with `T` | Eqs. 3-4, the recursion, the trimming bound `U` | Mirarab, Warnow 2015 (ASTRAL-II), Section 3.3, Eq. (3) | [`External.MirarabWarnow2015.weight_formula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean) | lean4-astral-ii's `AstralII.poly_intact`, required at `10eca46`: each quartet tree of a gene tree maps to exactly two of its nodes, at exactly one of which Eq. (3) counts it |
 | MQSST is NP-hard | "Lafond and Scornavacca recently proved this problem is NP-hard [26]" | Lafond, Scornavacca 2019, Theorem 1 | [`External.Mirarab2014.mqsst_npHard`](../../AstralIII/External/Mirarab2014/Results.lean#L60) | lean4-astral: the decision version with all bipartitions, by their reduction from Cyclic Ordering |
 | The matching unrooted quartet gene tree is the most probable | "an unrooted quartet species tree always matches the most likely unrooted quartet gene tree [27]" | Allman, Degnan, Rhodes, J. Math. Biol. 62 (2011), Section 4.1 (see E3) | [`External.Allman2011.unrootedDist_lt_matching`](../../AstralIII/External/Allman2011/FourTaxa.lean) | lean4-astral, from the four-taxon probabilities of lean4-allman2011 |
-
-### Assumed
-
-| Result | Where the paper uses it | Source | Hypothesis in the formalization | Why it is still assumed |
-| --- | --- | --- | --- | --- |
-| With gene trees that have polytomies, `∑_g ∑_{M ∈ N(g)} QI(T, M)` is the number of quartet trees of the gene trees associated with `T` | Eqs. 3-4, the recursion, the trimming bound `U` | Mirarab, Warnow 2015 (ASTRAL-II), Section 3.3, Eq. (3) | [`External.MirarabWarnow2015.WeightFormula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean) | A layer not yet done: the repository of ASTRAL-II, lean4-astral-ii, formalizes it. For binary gene trees it is lean4-astral's `supp_W` (`weightFormula_of_binary`), so the hypothesis extends a theorem. |
-
-The results that use it: [`recursion_solves`](../../AstralIII/Background.lean#L268), [`eq3_contribution`](../../AstralIII/Background.lean#L170), [`appB_clearly`](../../AstralIII/Trimming.lean#L950), `U_bound`,
-[`appB_equality`](../../AstralIII/Trimming.lean#L990), [`U_pruning`](../../AstralIII/Trimming.lean#L1019), [`valpha_prune`](../../AstralIII/AlphaTrimming.lean#L266), [`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean#L2639), [`alpha_heuristic`](../../AstralIII/AlphaPruning.lean#L2867), and the Challenge's
-`U_bound`. Every other result, the running times and the counterexamples included, holds without it.
-lean4-astral-ii proves the formula for unrooted gene trees of any degree; once it is published, this
-repository requires it and the hypothesis goes (Section 11).
 
 ### Standard facts used without citation
 
@@ -596,8 +580,6 @@ formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii fo
 
 ### The formalization
 
-- The hypothesis [`WeightFormula`](../../palomar/AstralIII/Challenge.lean#L192) (Section 2) goes once lean4-astral-ii is published: this repository will
-  require it and prove [`WeightFormula`](../../palomar/AstralIII/Challenge.lean#L192) from its theorem for unrooted gene trees of any degree.
 - General facts proved here belong higher in the collection: the nodes of a tree through its sides and
   the degree sum ([`Trees.lean`](../../AstralIII/Trees.lean), [`degree_sum_le`](../../AstralIII/Polytomies.lean)),
   the bound `#T ≤ 4n`, and the sides that a resolution adds

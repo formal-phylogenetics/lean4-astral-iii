@@ -262,8 +262,8 @@ theorem valpha_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Fi
 
 /-- **The first-stage pruning** (`Valpha:prune`: "for any `i < j`, if `α V_α(A, Aᵢ) ≥ U(A, A_j)`, then it
 is guaranteed that `α V_α(A, Aᵢ) ≥ V_α(A, A_j)`"), when `A_j` is a resolution of `A` and every cluster of
-`X` has a tree. Under ASTRAL-II's weight formula. -/
-theorem valpha_prune (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+`X` has a tree. -/
+theorem valpha_prune {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
     (α : ℝ) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) (hX : IsResolvable X)
     {A Ai Aj : Finset L} (hj : Aj ∈ astralSplits X A)
@@ -272,9 +272,9 @@ theorem valpha_prune (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
   refine le_trans ?_ h
   obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hj
   have h1 : Valpha 𝒯 X α ord Aj ≤ U 𝒯 Aj :=
-    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX Aj hAX)).trans (U_bound hW 𝒯 h𝒯 X Aj))
+    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX Aj hAX)).trans (U_bound 𝒯 h𝒯 X Aj))
   have h2 : Valpha 𝒯 X α ord (A \ Aj) ≤ U 𝒯 (A \ Aj) :=
-    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX _ hcX)).trans (U_bound hW 𝒯 h𝒯 X _))
+    WithBot.coe_le_coe.1 ((valpha_le 𝒯 α hord hX (hX _ hcX)).trans (U_bound 𝒯 h𝒯 X _))
   unfold ValphaSplit Usplit
   linarith
 

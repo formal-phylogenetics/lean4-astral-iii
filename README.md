@@ -13,8 +13,8 @@ bounds.
 
 Every mathematical claim of the paper's Methods and of its Appendices A and B is formalized, and
 proved or refuted with a counterexample. Kane and Tao's bound is proved, and so are the results the
-paper takes from ASTRAL. One cited result is assumed: ASTRAL-II's weight formula for gene trees with
-polytomies, a hypothesis of the results that use it (below). The paper belongs to the hub
+paper takes from ASTRAL and from ASTRAL-II, from the repositories of these papers in the collection. The
+paper belongs to the hub
 [lean4-phylo-species-tree](https://github.com/formal-phylogenetics/lean4-phylo-species-tree), in the
 collection rooted at [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics).
 
@@ -22,12 +22,12 @@ collection rooted at [lean4-phylogenetics](https://github.com/formal-phylogeneti
 
 | Part of the paper | Status |
 | --- | --- |
-| Notation, the recursion and the weights (Eqs. 1-4) | Proved; the meaning of the weights and the recursion solving the constrained problem under ASTRAL-II's weight formula |
+| Notation, the recursion and the weights (Eqs. 1-4) | Proved, with the meaning of the weights and the recursion solving the constrained problem |
 | ASTRAL-II's running time, `\|Y\| < \|X\|²`, Kane and Tao's bound, Corollary 1 | Proved, the running times as counts of operations; Corollary 1 with its two cases in order (E4) |
 | `\|X\| = O(nk)` (Appendix A, Algorithm S1) | Proved for every output of the heuristics, with the largest threshold (E6) |
 | Lemma 1 and Eq. 6 (Appendix B.1), Corollary 2 | Proved; Lemma 1's description of `QI` refuted (E2) |
 | The polytree, Eqs. 7-8, Lemma 2, Theorem 1 | Proved, with the gene trees rooted at one species (E9) and Eq. 7 with its factor `1/2` (E8) |
-| The trimming bound `U` (Appendix B.2) | Proved, under ASTRAL-II's weight formula |
+| The trimming bound `U` (Appendix B.2) | Proved |
 | The two-staged α-trimming | Three claims refuted (E12-E14); their correct versions proved |
 | Experiments | Not mathematical claims |
 
@@ -46,19 +46,8 @@ The theorems marked ✓ are compared with their statements in the Challenge
 | Theorem 1 ✓ | [`AstralIII.theorem1`](AstralIII/RunningTime.lean) | At most `28 D \|X\|^{1.726}` operations; `O(D (nk)^{1.726})` when `\|X\| = O(nk)`. |
 | `\|X\| = O(nk)` ✓ | [`AstralIII.card_X_le_default`](AstralIII/SearchSpace.lean) | Whatever the heuristics return, `\|X\| ≤ 29,344 nk` with the defaults of Algorithm S1. |
 | Theorem 1 for ASTRAL-III's `X` ✓ | [`AstralIII.theorem1_astral3`](AstralIII/RunningTime.lean) | `O(D (nk)^{1.726})`, with an explicit constant. |
-| The bound `U` ✓ | [`AstralIII.U_bound`](AstralIII/Trimming.lean) | `V(A) ≤ U(A) = w(A\|A\|L)/2 - w(A\|A\|A)/3`, under ASTRAL-II's weight formula. |
+| The bound `U` ✓ | [`AstralIII.U_bound`](AstralIII/Trimming.lean) | `V(A) ≤ U(A) = w(A\|A\|L)/2 - w(A\|A\|A)/3`. |
 | α-trimming ✓ | [`AstralIII.not_le_alpha_valpha`](AstralIII/AlphaTrimming.lean), [`not_ualpha_ge`](AstralIII/AlphaTrimming.lean), [`alpha_prune_wrong`](AstralIII/AlphaPruning.lean), [`alpha_prune_wrong_root_of_sides`](AstralIII/AlphaPruning.lean) | `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false; the second stage can skip the optimal resolution, and, with every side of the gene trees in `X` and the root split as ASTRAL's code splits it, return a tree of score `58` where the optimum is `61`. |
-
-## The assumption
-
-ASTRAL-III scores tripartitions against gene trees with polytomies by ASTRAL-II's formula (Mirarab and
-Warnow 2015, Section 3.3): `∑_g ∑_{M ∈ N(g)} QI(T, M)` counts the quartet trees of the gene trees
-associated with `T`. The repository of ASTRAL-II in the collection, lean4-astral-ii, formalizes that
-paper; until it is published, the formula is the named hypothesis
-[`External.MirarabWarnow2015.WeightFormula`](AstralIII/External/MirarabWarnow2015/WeightFormula.lean)
-of the results that use it: the recursion solving the constrained problem, the meaning of the weights,
-the bound `U` and the results built on it. For binary gene trees it is ASTRAL's formula, which
-lean4-astral proves. The running times and the counterexamples do not use it.
 
 ## What the audit found
 
@@ -100,6 +89,7 @@ by another argument ([REPORT.md](docs/AstralIII/REPORT.md), Sections 2 and 7).
 | [lean4-phylogenetics](https://github.com/formal-phylogenetics/lean4-phylogenetics) | Trees as split families and hierarchies, their nodes, quartet trees, ASTRAL's recursion |
 | [lean4-phylo-species-tree](https://github.com/formal-phylogenetics/lean4-phylo-species-tree) | The hub's library of species tree estimation |
 | [lean4-astral](https://github.com/formal-phylogenetics/lean4-astral) | ASTRAL (Mirarab et al. 2014): `QI`, the weights, the recursion, Theorems 1 and 2, the NP-hardness of MQSST |
+| [lean4-astral-ii](https://github.com/formal-phylogenetics/lean4-astral-ii) | ASTRAL-II (Mirarab, Warnow 2015): the weights with polytomies in the gene trees |
 | [lean4-allman2011](https://github.com/formal-phylogenetics/lean4-allman2011) | Allman, Degnan, Rhodes 2011: the four-taxon gene tree probabilities |
 
 ## Palomar
@@ -120,7 +110,7 @@ lake env lake comparator --config=palomar/AstralIII/comparator.json
 ```sh
 lake exe cache get
 lake build
-lake build Phylogenetics PhyloSpeciesTree Astral Allman2011 Complexity
+lake build Phylogenetics PhyloSpeciesTree Astral AstralII Allman2011 Complexity
 lake env lean scripts/Audit.lean
 python3 scripts/route_check.py check docs/AstralIII/paper_routes.tsv --accept docs/AstralIII/route_differences.tsv
 ```

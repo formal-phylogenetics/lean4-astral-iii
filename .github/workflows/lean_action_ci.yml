@@ -24,7 +24,7 @@ jobs:
       # `lake build` builds only the modules of the required libraries that this repository
       # imports; the audit reads all of them (lean4-phylogenetics, docs/CONVENTIONS.md, Section 3).
       - name: Build the libraries that the audit reads
-        run: lake build Phylogenetics PhyloSpeciesTree Astral Allman2011 Complexity
+        run: lake build Phylogenetics PhyloSpeciesTree Astral AstralII Allman2011 Complexity
       # The audit sees a module's proofs only through its own `import all` line: every module of
       # AstralIII/ (Basic/, External/ and the paper's library), the paper's Solution in palomar/,
       # and every module of the required libraries, but not the Challenge. scripts/gen_audit.py

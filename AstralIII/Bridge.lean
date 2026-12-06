@@ -19,10 +19,9 @@ theorems to the Challenge's statements.
 * Trees: `isHierarchy_iff`, `childClusters_eq`, `unroot_eq`, `isUnrootedTree_iff`,
   `isBinaryTree_iff`, `rootedAt_eq`; the nodes of a tree, `isVertexPartition_iff` and `vertices_eq`;
   the binary rooted trees with clusters in a family, `isBinaryClusterTree_iff`.
-* Quartet trees and their weights: `isQuartetTree_iff`, `quartetTree_eq`, `displays_iff`,
-  `geneWeight_eq`, `isAnchoredAt_iff`, `tripartitionWeight_eq`.
+* Quartet trees: `isQuartetTree_iff`, `quartetTree_eq`, `displays_iff`.
 * The notation of the paper: `Y_eq`, `mult_eq`, `E_eq`, `D_eq`, `QI_eq`, `w_eq`; the recursion,
-  `recValue_eq` and `V_eq`; the bound `U_eq`; ASTRAL-II's weight formula, `weightFormula_iff`.
+  `recValue_eq` and `V_eq`; the bound `U_eq`.
 * Eqs. 4-6 and the counts of operations: `qiEq4_eq`, `qiEq6_eq`, `lemma2Operations_eq`,
   `astral2Operations_eq`, `astral3Operations_eq`, and the polytree.
 * The search space: `isResolutionAt_iff`; `Additions.toAstralIII`, the outputs of the heuristics as
@@ -100,23 +99,6 @@ omit [Fintype L] in
 theorem displays_iff (T : Finset (Finset L)) (s : QuartetTree L) :
     Displays T s ↔ Phylogenetics.Displays T s := Iff.rfl
 
-omit [Fintype L] in
-theorem geneWeight_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) :
-    geneWeight 𝒯 = Astral.geneWeight 𝒯 := rfl
-
-omit [Fintype L] in
-theorem isSplitBy_iff (A B C : Finset L) (s : QuartetTree L) :
-    IsSplitBy A B C s ↔ Phylogenetics.IsSplitBy A B C s := Iff.rfl
-
-omit [Fintype L] in
-theorem isAnchoredAt_iff (A B C : Finset L) (s : QuartetTree L) :
-    IsAnchoredAt A B C s ↔ Phylogenetics.IsAnchoredAt A B C s := Iff.rfl
-
-theorem tripartitionWeight_eq (wq : QuartetTree L → ℝ) (A B C : Finset L) :
-    tripartitionWeight wq A B C = Phylogenetics.tripartitionWeight wq A B C := by
-  unfold tripartitionWeight Phylogenetics.tripartitionWeight
-  congr 1
-
 /-! ### The notation of the paper -/
 
 theorem Y_eq (X : Finset (Finset L)) : Y X = AstralIII.Y X := rfl
@@ -179,17 +161,6 @@ theorem V_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset 
 theorem U_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A : Finset L) : U 𝒯 A = AstralIII.U 𝒯 A := by
   unfold U AstralIII.U
   rw [w_eq]
-
-/-- ASTRAL-II's weight formula of the Challenge is that of the library. -/
-theorem weightFormula_iff : WeightFormula L ↔ External.MirarabWarnow2015.WeightFormula L := by
-  constructor
-  · intro h k 𝒯 h𝒯 A₁ A₂ A₃ h₁₂ h₁₃ h₂₃
-    have h' := h k 𝒯 h𝒯 A₁ A₂ A₃ h₁₂ h₁₃ h₂₃
-    simp only [vertices_eq] at h'
-    exact (tripartitionWeight_eq (geneWeight 𝒯) A₁ A₂ A₃).symm.trans h'
-  · intro h k 𝒯 h𝒯 A₁ A₂ A₃ h₁₂ h₁₃ h₂₃
-    simp only [vertices_eq]
-    exact (tripartitionWeight_eq (geneWeight 𝒯) A₁ A₂ A₃).trans (h k 𝒯 h𝒯 A₁ A₂ A₃ h₁₂ h₁₃ h₂₃)
 
 /-! ### Eqs. 4-6 and the counts of operations -/
 
