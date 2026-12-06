@@ -279,7 +279,114 @@ the set `X` are modified to ensure `|X| = O(nk)`"; `X:polytomies`: "we retain `|
 theorem card_X_le {k : ℕ} {𝒯 : Fin k → Finset (Finset L)} (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
     (hk : 1 ≤ k) {a : Additions 𝒯} {c : ℕ} (ha : a.IsValid c) :
     #a.X ≤ (56 + 4 * a.R + 16 * a.R * a.M + 4 * a.R * a.Q * c) * Fintype.card L * k := by
-  sorry
+  set n := Fintype.card L
+  have hres : ∀ {T P T' : Finset (Finset L)}, IsUnrootedTree T → P ∈ N T →
+      IsResolutionAt T P T' → #(T' \ T) ≤ 4 * #P :=
+    fun hT hP h => card_sdiff_le_of_isResolutionAt hT (mem_filter.1 hP).2 h
+  have hdeg : ∀ {T : Finset (Finset L)}, IsUnrootedTree T → ∑ P ∈ N T, #P ≤ 4 * n :=
+    fun hT => (degree_sum_le hT).trans (card_le_of_isUnrootedTree hT)
+  -- the sides of a resolution that are not sides of the resolved tree
+  set G := univ.biUnion 𝒯
+  set Cn := univ.biUnion a.consensus
+  set Res := univ.biUnion fun r => (N (a.consensus r)).biUnion fun P =>
+    univ.biUnion fun j => a.res r P j \ a.consensus r
+  set Quad := univ.biUnion fun r => (a.quad r).biUnion fun P => univ.biUnion fun j =>
+    P.biUnion fun B => a.quadRes r P j B \ a.consensus r
+  set Gene := univ.biUnion fun i => (N (𝒯 i)).biUnion fun P =>
+    univ.biUnion fun j => a.geneRes i P j \ 𝒯 i
+  have hsub : a.X ⊆ G ∪ a.upgma ∪ Cn ∪ Res ∪ Quad ∪ Gene := by
+    intro A hA
+    simp only [Additions.X, mem_union, mem_biUnion, mem_univ, true_and] at hA
+    simp only [G, Cn, Res, Quad, Gene, mem_union, mem_biUnion, mem_univ, true_and, mem_sdiff]
+    rcases hA with ((((h | h) | h) | ⟨r, P, hP, j, h⟩) | ⟨r, P, hP, j, B, hB, h⟩) |
+      ⟨i, P, hP, j, h⟩
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl h))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr h))))
+    · exact Or.inl (Or.inl (Or.inl (Or.inr h)))
+    · by_cases hc : A ∈ a.consensus r
+      · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨r, hc⟩)))
+      · exact Or.inl (Or.inl (Or.inr ⟨r, P, hP, j, h, hc⟩))
+    · by_cases hc : A ∈ a.consensus r
+      · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨r, hc⟩)))
+      · exact Or.inl (Or.inr ⟨r, P, hP, j, B, hB, h, hc⟩)
+    · by_cases hc : A ∈ 𝒯 i
+      · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨i, hc⟩))))
+      · exact Or.inr ⟨i, P, hP, j, h, hc⟩
+  have hG : #G ≤ 4 * n * k := by
+    calc #G ≤ ∑ i, #(𝒯 i) := card_biUnion_le
+      _ ≤ ∑ _i : Fin k, 4 * n := sum_le_sum fun i _ => card_le_of_isUnrootedTree (h𝒯 i)
+      _ = 4 * n * k := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+  have hU : #a.upgma ≤ 4 * n := card_le_of_isUnrootedTree ha.upgma
+  have hC : #Cn ≤ 4 * n * a.R := by
+    calc #Cn ≤ ∑ r, #(a.consensus r) := card_biUnion_le
+      _ ≤ ∑ _r : Fin a.R, 4 * n := sum_le_sum fun r _ => card_le_of_isUnrootedTree (ha.consensus r)
+      _ = 4 * n * a.R := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+  -- the linear resolutions: `4|P|` new sides each, `M` per node
+  have hRes : #Res ≤ 16 * a.R * a.M * n := by
+    calc #Res ≤ ∑ r, ∑ P ∈ N (a.consensus r), ∑ j, #(a.res r P j \ a.consensus r) :=
+          card_biUnion_le.trans (sum_le_sum fun r _ => card_biUnion_le.trans
+            (sum_le_sum fun P _ => card_biUnion_le))
+      _ ≤ ∑ r, ∑ P ∈ N (a.consensus r), ∑ _j : Fin a.M, 4 * #P :=
+          sum_le_sum fun r _ => sum_le_sum fun P hP => sum_le_sum fun j _ =>
+            hres (ha.consensus r) hP (ha.res r P hP j)
+      _ = ∑ r, 4 * a.M * ∑ P ∈ N (a.consensus r), #P := by
+          refine sum_congr rfl fun r _ => ?_
+          rw [mul_sum]
+          refine sum_congr rfl fun P _ => ?_
+          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+          ring
+      _ ≤ ∑ _r : Fin a.R, 4 * a.M * (4 * n) :=
+          sum_le_sum fun r _ => Nat.mul_le_mul_left _ (hdeg (ha.consensus r))
+      _ = 16 * a.R * a.M * n := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+  -- the caterpillars: `4|P|` new sides for each side of `P`, and `∑ |P|² ≤ cn`
+  have hQuad : #Quad ≤ 4 * a.R * a.Q * c * n := by
+    calc #Quad ≤ ∑ r, ∑ P ∈ a.quad r, ∑ j, ∑ B ∈ P, #(a.quadRes r P j B \ a.consensus r) :=
+          card_biUnion_le.trans (sum_le_sum fun r _ => card_biUnion_le.trans
+            (sum_le_sum fun P _ => card_biUnion_le.trans (sum_le_sum fun j _ => card_biUnion_le)))
+      _ ≤ ∑ r, ∑ P ∈ a.quad r, ∑ _j : Fin a.Q, ∑ _B ∈ P, 4 * #P :=
+          sum_le_sum fun r _ => sum_le_sum fun P hP => sum_le_sum fun j _ => sum_le_sum fun B hB =>
+            hres (ha.consensus r) (ha.quad_subset r hP) (ha.quadRes r P hP j B hB)
+      _ = ∑ r, 4 * a.Q * ∑ P ∈ a.quad r, #P ^ 2 := by
+          refine sum_congr rfl fun r _ => ?_
+          rw [mul_sum]
+          refine sum_congr rfl fun P _ => ?_
+          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, sum_const, smul_eq_mul]
+          ring
+      _ ≤ ∑ _r : Fin a.R, 4 * a.Q * (c * n) :=
+          sum_le_sum fun r _ => Nat.mul_le_mul_left _ (ha.quad_card r)
+      _ = 4 * a.R * a.Q * c * n := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+  -- the three resolutions of each node of each gene tree
+  have hGene : #Gene ≤ 48 * n * k := by
+    calc #Gene ≤ ∑ i, ∑ P ∈ N (𝒯 i), ∑ j, #(a.geneRes i P j \ 𝒯 i) :=
+          card_biUnion_le.trans (sum_le_sum fun i _ => card_biUnion_le.trans
+            (sum_le_sum fun P _ => card_biUnion_le))
+      _ ≤ ∑ i, ∑ P ∈ N (𝒯 i), ∑ _j : Fin 3, 4 * #P :=
+          sum_le_sum fun i _ => sum_le_sum fun P hP => sum_le_sum fun j _ =>
+            hres (h𝒯 i) hP (ha.geneRes i P hP j)
+      _ = ∑ i, 12 * ∑ P ∈ N (𝒯 i), #P := by
+          refine sum_congr rfl fun i _ => ?_
+          rw [mul_sum]
+          refine sum_congr rfl fun P _ => ?_
+          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
+          ring
+      _ ≤ ∑ _i : Fin k, 12 * (4 * n) := sum_le_sum fun i _ => Nat.mul_le_mul_left _ (hdeg (h𝒯 i))
+      _ = 48 * n * k := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+  have hk' : ∀ m : ℕ, m ≤ m * k := fun m => Nat.le_mul_of_pos_right m hk
+  calc #a.X ≤ #(G ∪ a.upgma ∪ Cn ∪ Res ∪ Quad ∪ Gene) := card_le_card hsub
+    _ ≤ #G + #a.upgma + #Cn + #Res + #Quad + #Gene := by
+        refine (card_union_le _ _).trans (Nat.add_le_add_right ?_ _)
+        refine (card_union_le _ _).trans (Nat.add_le_add_right ?_ _)
+        refine (card_union_le _ _).trans (Nat.add_le_add_right ?_ _)
+        refine (card_union_le _ _).trans (Nat.add_le_add_right ?_ _)
+        exact card_union_le _ _
+    _ ≤ 4 * n * k + 4 * n * k + 4 * n * a.R * k + 16 * a.R * a.M * n * k +
+          4 * a.R * a.Q * c * n * k + 48 * n * k := by
+        have h1 := hk' (4 * n)
+        have h2 := hk' (4 * n * a.R)
+        have h3 := hk' (16 * a.R * a.M * n)
+        have h4 := hk' (4 * a.R * a.Q * c * n)
+        omega
+    _ = (56 + 4 * a.R + 16 * a.R * a.M + 4 * a.R * a.Q * c) * n * k := by ring
 
 /-- **`|X| = O(nk)` with the defaults** (`X:linear`). With the defaults of Algorithm S1 (seven
 thresholds, at most `MAXR + RWD = 102` rounds of sampling, so `M ≤ 205`, `MIT - 1 = 9` rounds of
@@ -288,7 +395,13 @@ theorem card_X_le_default {k : ℕ} {𝒯 : Fin k → Finset (Finset L)}
     (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hk : 1 ≤ k) {a : Additions 𝒯} (ha : a.IsValid 25)
     (hR : a.R ≤ 7) (hM : a.M ≤ 205) (hQ : a.Q ≤ 9) :
     #a.X ≤ 29344 * Fintype.card L * k := by
-  sorry
+  refine (card_X_le h𝒯 hk ha).trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ ?_))
+  -- `56 + 4·7 + 16·7·205 + 4·7·9·25 = 29344`
+  have h1 : a.R * a.M ≤ 7 * 205 := Nat.mul_le_mul hR hM
+  have h2 : a.R * a.Q ≤ 7 * 9 := Nat.mul_le_mul hR hQ
+  calc 56 + 4 * a.R + 16 * a.R * a.M + 4 * a.R * a.Q * 25
+      = 56 + 4 * a.R + 16 * (a.R * a.M) + 100 * (a.R * a.Q) := by ring
+    _ ≤ 29344 := by omega
 
 /-- **The threshold** (`X:threshold`: "we find the smallest threshold `q` such that
 `∑_{i=1}^q dᵢ² ≤ cn`"). The smallest such `q` is `0`, for which no polytomy is resolved by
