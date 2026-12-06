@@ -1230,25 +1230,19 @@ theorem valpha_gt_of_not_resolvable :
     rfl
   · exact WithBot.coe_inj.1 al_u_Va_0234
 
-/-- `choose A` is a resolution of `A` with the largest `U(A, A') = U(A') + U(A - A') + w(A'|A - A'|L - A)`,
-whenever `A` has one. -/
-def IsUChoice {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L))
-    (choose : Finset L → Finset L) : Prop :=
-  ∀ A, (astralSplits X A).Nonempty →
-    choose A ∈ astralSplits X A ∧ ∀ A' ∈ astralSplits X A, Usplit 𝒯 A A' ≤ Usplit 𝒯 A (choose A)
-
 /-- **`g` of the heuristic for `α`** (`alpha:heuristic`: "`g(A) = g(Aᵢ) + g(A - Aᵢ) + w(Aᵢ|A - Aᵢ|L - A)`
 where `i = argmax_j U(A_j) + U(A - A_j) + w(A_j|A - A_j|L - A)` and `g(A) = 0` for `|A| = 1`"): the weight
-of the tree that always takes a resolution with the largest bound. -/
+of the tree that always takes the resolution `choose A`. The paper's `choose A` is a resolution with the
+largest `U(A, ·)`; the results below hold for every choice. -/
 def gHeur {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L))
     (choose : Finset L → Finset L) (A : Finset L) : ℝ :=
-  if h : #A ≠ 1 ∧ choose A ∈ astralSplits X A then
+  if _h : #A ≠ 1 ∧ choose A ∈ astralSplits X A then
     gHeur 𝒯 X choose (choose A) + gHeur 𝒯 X choose (A \ choose A) + w 𝒯 (choose A) (A \ choose A) Aᶜ
   else 0
 termination_by #A
 decreasing_by
-  · exact card_lt_of_mem_astralSplits h.2
-  · exact card_sdiff_lt_of_mem_astralSplits h.2
+  · exact card_lt_of_mem_astralSplits _h.2
+  · exact card_sdiff_lt_of_mem_astralSplits _h.2
 
 /-- `g(A) ≤ V(A)` on a cluster with a tree, when every cluster of `X` has one: `g` is the weight of
 one tree built from resolutions. -/
@@ -1275,11 +1269,11 @@ theorem al_gHeur_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (
 /-- **The heuristic `α` is at least `1`** (`alpha:heuristic`: "While any choice of `α ≥ 1` would
 guarantee ..., we have empirically selected a heuristic to choose `α`. We set `α = U(L)/g(L)`"). When
 every cluster of `X` and `L` have trees, `g(L) ≤ V(L) ≤ U(L)`, so `α = U(L)/g(L) ≥ 1` when `g(L) > 0`
-(for `g(L) = 0` the quotient is not defined). Under ASTRAL-II's weight formula. -/
+(for `g(L) = 0` the quotient is not defined), whichever resolution `g` takes at each cluster. Under
+ASTRAL-II's weight formula. -/
 theorem alpha_heuristic (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
-    (hX : IsResolvable X) (hL : ∃ R, IsBinaryClusterTree X univ R) {choose : Finset L → Finset L}
-    (hchoose : IsUChoice 𝒯 X choose) :
+    (hX : IsResolvable X) (hL : ∃ R, IsBinaryClusterTree X univ R) (choose : Finset L → Finset L) :
     ((gHeur 𝒯 X choose univ : ℝ) : WithBot ℝ) ≤ V 𝒯 X univ ∧ V 𝒯 X univ ≤ ((U 𝒯 univ : ℝ) : WithBot ℝ) ∧
       (0 < gHeur 𝒯 X choose univ → 1 ≤ U 𝒯 univ / gHeur 𝒯 X choose univ) := by
   have hg := al_gHeur_le 𝒯 hX choose hL
