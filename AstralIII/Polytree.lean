@@ -118,7 +118,6 @@ theorem eq7_as_printed {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : F
 `|W ∩ A| = ∑_{Z ∈ children(W)} |Z ∩ A|`. -/
 theorem eq8 {H : Finset (Finset L)} (hH : IsHierarchy H) {W : Finset L} (hW : W ∈ H)
     (h2 : 2 ≤ #W) (A : Finset L) : #(W ∩ A) = ∑ Z ∈ childClusters H W, #(Z ∩ A) := by
-  have _ := hW
   conv_lhs => rw [← hH.sup_childClusters h2, sup_eq_biUnion, biUnion_inter]
   refine card_biUnion fun Z hZ Z' hZ' hne => ?_
   exact (hH.disjoint_of_mem_childClusters hZ hZ' hne).mono inter_subset_left inter_subset_left
@@ -265,6 +264,101 @@ theorem polytree_edges_gt :
 def starTree (L : Type*) [Fintype L] [DecidableEq L] : Finset (Finset L) :=
   (univ.image fun x : L => ({x} : Finset L)) ∪ univ.image fun x : L => ({x} : Finset L)ᶜ
 
+/-- The sides of the star tree. -/
+theorem tr_mem_starTree {A : Finset L} : A ∈ starTree L ↔ ∃ x, A = {x} ∨ A = {x}ᶜ := by
+  simp only [starTree, mem_union, mem_image, mem_univ, true_and]
+  constructor
+  · rintro (⟨x, rfl⟩ | ⟨x, rfl⟩)
+    · exact ⟨x, Or.inl rfl⟩
+    · exact ⟨x, Or.inr rfl⟩
+  · rintro ⟨x, rfl | rfl⟩
+    · exact Or.inl ⟨x, rfl⟩
+    · exact Or.inr ⟨x, rfl⟩
+
+/-- The star tree on at least two species is a tree: the unrooted tree of the hierarchy made of the
+root and the singletons. -/
+theorem tr_isUnrootedTree_starTree (hn : 2 ≤ Fintype.card L) : IsUnrootedTree (starTree L) := by
+  obtain ⟨r⟩ : Nonempty L := Fintype.card_pos_iff.1 (by omega)
+  have hne : ∀ x : L, ({x} : Finset L) ≠ univ := fun x h => by
+    have := congrArg card h
+    rw [card_singleton, card_univ] at this
+    omega
+  refine ⟨insert univ (univ.image fun x : L => ({x} : Finset L)),
+    ⟨mem_insert_self _ _, fun x => mem_insert_of_mem (mem_image_of_mem _ (mem_univ x)),
+      fun A hA => ?_, fun A hA B hB => ?_⟩, ?_⟩
+  · rcases mem_insert.1 hA with rfl | hA
+    · exact ⟨r, mem_univ r⟩
+    · obtain ⟨x, -, rfl⟩ := mem_image.1 hA
+      exact singleton_nonempty x
+  · rcases mem_insert.1 hA with rfl | hA
+    · exact Or.inr (Or.inl (subset_univ B))
+    rcases mem_insert.1 hB with rfl | hB
+    · exact Or.inl (subset_univ A)
+    obtain ⟨x, -, rfl⟩ := mem_image.1 hA
+    obtain ⟨y, -, rfl⟩ := mem_image.1 hB
+    by_cases hxy : x = y
+    · subst hxy
+      exact Or.inl subset_rfl
+    · exact Or.inr (Or.inr (disjoint_singleton.2 hxy))
+  · have he : (insert univ (univ.image fun x : L => ({x} : Finset L))).erase univ =
+        univ.image fun x : L => ({x} : Finset L) := by
+      rw [erase_insert_eq_erase, erase_eq_of_notMem]
+      simp only [mem_image, mem_univ, true_and, not_exists]
+      exact hne
+    rw [unroot, he, starTree, image_image]
+    rfl
+
+/-- The star tree on at least three species has one node, the partition into singletons: a block
+`{x}ᶜ` would leave room for one other block only. -/
+theorem tr_N_starTree (hn : 3 ≤ Fintype.card L) :
+    N (starTree L) = {univ.image fun x : L => ({x} : Finset L)} := by
+  have hT := tr_isUnrootedTree_starTree (L := L) (by omega)
+  ext P
+  simp only [N, Astral.vertices, mem_filter, mem_univ, true_and, mem_singleton]
+  constructor
+  · intro hV
+    have hsing : ∀ B ∈ P, ∃ x, B = {x} := by
+      intro B hB
+      obtain ⟨x, h | h⟩ := tr_mem_starTree.1 (hV.mem B hB)
+      · exact ⟨x, h⟩
+      · exfalso
+        -- the other blocks lie in `{x}`
+        have hin : ∀ E ∈ P, E ≠ B → E = {x} := by
+          intro E hE hEB
+          have hd := hV.pairwiseDisjoint E hE B hB hEB
+          have hsub : E ⊆ {x} := fun z hz => by
+            by_contra hzx
+            exact disjoint_left.1 hd hz (h ▸ mem_compl.2 hzx)
+          exact (subset_singleton_iff.1 hsub).resolve_left
+            (hT.nonempty_of_mem (hV.mem E hE)).ne_empty
+        obtain ⟨E, hE, hEB, -⟩ := TreeMetric.exists_block_ne hV B B
+        obtain ⟨F, hF, hFB, hFE⟩ := TreeMetric.exists_block_ne hV B E
+        exact hFE ((hin F hF hFB).trans (hin E hE hEB).symm)
+    ext B
+    constructor
+    · intro hB
+      obtain ⟨x, rfl⟩ := hsing B hB
+      exact mem_image_of_mem _ (mem_univ x)
+    · intro hB
+      obtain ⟨x, -, rfl⟩ := mem_image.1 hB
+      obtain ⟨C, hC, hxC⟩ := hV.exists_mem_block x
+      obtain ⟨y, rfl⟩ := hsing C hC
+      rwa [mem_singleton.1 hxC]
+  · rintro rfl
+    refine ⟨fun B hB => ?_, fun B hB C hC hBC => ?_, ?_, ?_, fun C hC => ?_⟩
+    · obtain ⟨x, -, rfl⟩ := mem_image.1 hB
+      exact tr_mem_starTree.2 ⟨x, Or.inl rfl⟩
+    · obtain ⟨x, -, rfl⟩ := mem_image.1 hB
+      obtain ⟨y, -, rfl⟩ := mem_image.1 hC
+      exact disjoint_singleton.2 fun h => hBC (h ▸ rfl)
+    · refine eq_univ_iff_forall.2 fun x => mem_sup.2 ⟨{x}, mem_image_of_mem _ (mem_univ x), ?_⟩
+      exact mem_singleton_self x
+    · rw [card_image_of_injective _ singleton_injective, card_univ]
+      exact hn
+    · obtain ⟨x, rfl | rfl⟩ := tr_mem_starTree.1 hC
+      · exact Or.inl ⟨{x}, mem_image_of_mem _ (mem_univ x), subset_rfl⟩
+      · exact Or.inr ⟨{x}, mem_image_of_mem _ (mem_univ x), by rw [compl_compl]⟩
+
 /-- **No bound in `D` with arbitrary roots** (`polytree:edges:counterexample`). `n ≥ 3` copies of the
 star tree on `n` species, rooted at the `n` species: `D = n`, and the polytree has `n(n - 1)` edges. -/
 theorem polytree_edges_star (hn : 3 ≤ Fintype.card L) :
@@ -272,7 +366,66 @@ theorem polytree_edges_star (hn : 3 ≤ Fintype.card L) :
       ∀ pick, IsTreeChoice (fun _ : Fin (Fintype.card L) => starTree L) (Fintype.equivFin L).symm pick →
         polytreeEdges (fun _ : Fin (Fintype.card L) => starTree L) (Fintype.equivFin L).symm pick =
           Fintype.card L * (Fintype.card L - 1) := by
-  sorry
+  have hT := tr_isUnrootedTree_starTree (L := L) (by omega)
+  have hN := tr_N_starTree hn
+  have hS : #(univ.image fun x : L => ({x} : Finset L)) = Fintype.card L := by
+    rw [card_image_of_injective _ singleton_injective, card_univ]
+  refine ⟨?_, fun pick hpick => ?_⟩
+  · -- every copy has the one node of the star
+    have hU : (univ.biUnion fun _ : Fin (Fintype.card L) => N (starTree L)) = N (starTree L) := by
+      ext M
+      simp only [mem_biUnion, mem_univ, true_and]
+      exact ⟨fun ⟨_, h⟩ => h, fun h => ⟨⟨0, by omega⟩, h⟩⟩
+    rw [tr_D_eq, hU, hN, sum_singleton, hS]
+  · set ρ := (Fintype.equivFin L).symm
+    -- a cluster with at least two species has the `n - 1` other blocks of the node as children
+    have hch : ∀ W ∈ polytreeClusters (fun _ : Fin (Fintype.card L) => starTree L) ρ,
+        #(polytreeChildren (fun _ : Fin (Fintype.card L) => starTree L) ρ pick W) =
+          if 2 ≤ #W then Fintype.card L - 1 else 0 := by
+      intro W hW
+      split_ifs with h2
+      · have hin : W ∈ innerSides (starTree L) (ρ (pick W)) := by
+          rcases mem_rootedAt.1 (hpick W hW) with h | h | ⟨h, hr⟩
+          · exact absurd h (mem_erase.1 hW).1
+          · rw [h, card_singleton] at h2
+            omega
+          · exact mem_filter.2 ⟨h, hr, h2⟩
+        have hc := card_nodeOfSide hT (by omega) hin
+        have hmem : TreeMetric.nodeOfSide (starTree L) (ρ (pick W)) W ∈ N (starTree L) := by
+          rw [N_eq_image hT (by omega) (ρ (pick W))]
+          exact mem_image_of_mem _ hin
+        rw [hN, mem_singleton] at hmem
+        rw [hmem, hS] at hc
+        rw [polytreeChildren]
+        omega
+      · rw [polytreeChildren, tr_childClusters_eq_empty hT h2, card_empty]
+    -- the clusters with at least two species are the complements of the singletons
+    have hfilter : (polytreeClusters (fun _ : Fin (Fintype.card L) => starTree L) ρ).filter
+        (2 ≤ #·) = univ.image fun x : L => ({x} : Finset L)ᶜ := by
+      ext W
+      simp only [mem_filter, polytreeClusters, mem_erase, mem_biUnion, mem_univ, true_and,
+        mem_image]
+      constructor
+      · rintro ⟨⟨hWu, i, hWi⟩, h2⟩
+        rcases mem_rootedAt.1 hWi with h | h | ⟨h, -⟩
+        · exact absurd h hWu
+        · rw [h, card_singleton] at h2
+          omega
+        · obtain ⟨x, h | h⟩ := tr_mem_starTree.1 h
+          · rw [h, card_singleton] at h2
+            omega
+          · exact ⟨x, h.symm⟩
+      · rintro ⟨x, rfl⟩
+        have h2 : 2 ≤ #({x}ᶜ : Finset L) := by
+          rw [card_compl, card_singleton]
+          omega
+        refine ⟨⟨fun h => ?_, Fintype.equivFin L x, mem_rootedAt.2 (Or.inr (Or.inr
+          ⟨tr_mem_starTree.2 ⟨x, Or.inr rfl⟩, ?_⟩))⟩, h2⟩
+        · exact mem_compl.1 (h ▸ mem_univ x) (mem_singleton_self x)
+        · simp [ρ]
+    rw [polytreeEdges, sum_congr rfl hch, ← sum_filter, sum_const, hfilter,
+      card_image_of_injective _ fun x y h => singleton_injective (compl_injective h), card_univ,
+      smul_eq_mul]
 
 /-- The operations of Lemma 2 for one tripartition: the traversal of the polytree (one per vertex
 and one per edge, Eq. 8), then Eq. 7, with Eqs. 5-6 for each unique partition and one multiplication
