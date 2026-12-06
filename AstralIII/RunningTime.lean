@@ -45,13 +45,94 @@ variable {L : Type*} [Fintype L] [DecidableEq L]
 /-- The tripartitions that the recursion scores are those of `Y` and the splits of the root. -/
 theorem card_allowed_le (X : Finset (Finset L)) :
     #(Astral.allowedTripartitions X) ≤ #(Y X) + #X := by
-  sorry
+  rw [← card_filter_add_card_filter_not (s := Astral.allowedTripartitions X) (fun p => p.1 ∈ X)]
+  have hmem : ∀ p ∈ Astral.allowedTripartitions X,
+      (p.1 = univ ∨ p.1 ∈ X) ∧ p.2 ∈ X ∧ p.2 ⊂ p.1 ∧ p.1 \ p.2 ∈ X := by
+    intro p hp
+    simpa only [Astral.allowedTripartitions, mem_filter, mem_product, mem_insert, and_assoc]
+      using hp
+  refine add_le_add ?_ ?_
+  · -- `(A, A')` with `A ∈ X` gives the tripartition `(A', A - A', L - A)` of `Y`
+    refine card_le_card_of_injOn (fun p => (p.2, p.1 \ p.2, p.1ᶜ)) (fun p hp => ?_)
+      (fun p _ q _ h => ?_)
+    · obtain ⟨hp, h1⟩ := mem_filter.1 (mem_coe.1 hp)
+      obtain ⟨-, h2, hss, hd⟩ := hmem p hp
+      exact mem_coe.2 (mem_image.2 ⟨p, mem_filter.2 ⟨mem_product.2 ⟨h1, h2⟩, hss, hd⟩, rfl⟩)
+    · simp only [Prod.mk.injEq] at h
+      exact Prod.ext (compl_injective h.2.2) h.1
+  · -- `(L, A')` is determined by `A' ∈ X`
+    refine card_le_card_of_injOn Prod.snd (fun p hp => ?_) (fun p hp q hq h => ?_)
+    · obtain ⟨hp, -⟩ := mem_filter.1 (mem_coe.1 hp)
+      exact mem_coe.2 (hmem p hp).2.1
+    · obtain ⟨hp, hp1⟩ := mem_filter.1 (mem_coe.1 hp)
+      obtain ⟨hq, hq1⟩ := mem_filter.1 (mem_coe.1 hq)
+      have e1 := ((hmem p hp).1).resolve_right hp1
+      have e2 := ((hmem q hq).1).resolve_right hq1
+      exact Prod.ext (e1.trans e2.symm) h
 
 /-- **Kane and Tao's bound for `Y`** (`kane-tao`, "ASTRAL-I and ASTRAL-II algorithms": "A recent
 result by Kane and Tao [28] ... proved that `|Y| ≤ |X|^{3/log₃(27/4)}`"). -/
 theorem card_Y_le (X : Finset (Finset L)) :
     (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (3 / External.KaneTao2017.p) := by
-  sorry
+  -- `(A', A - A', L - A) ↦ (A', A - A', A)` maps `Y` into the partition triples of `X`
+  have h : #(Y X) ≤ #(External.KaneTao2017.partitionTriples X) := by
+    refine card_le_card_of_injOn (fun t => (t.1, t.2.1, t.2.2ᶜ)) (fun t ht => ?_)
+      (fun t _ t' _ h => ?_)
+    · obtain ⟨⟨A, A'⟩, hp, rfl⟩ := mem_image.1 (mem_coe.1 ht)
+      obtain ⟨hAA', hss, hd⟩ := mem_filter.1 hp
+      obtain ⟨hA, hA'⟩ := mem_product.1 hAA'
+      refine mem_coe.2 (mem_filter.2 ⟨?_, disjoint_sdiff, ?_⟩)
+      · simp only [compl_compl]
+        exact mem_product.2 ⟨hA', mem_product.2 ⟨hd, hA⟩⟩
+      · simp only [compl_compl]
+        exact union_sdiff_of_subset hss.subset
+    · simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2.1 (compl_injective h.2.2))
+  exact (Nat.cast_le.2 h).trans (External.KaneTao2017.theorem1 X)
+
+/-- A sum of cubes is at most the cube of the sum. -/
+private theorem rt_sum_cube_le {ι : Type*} (s : Finset ι) (f : ι → ℕ) :
+    ∑ x ∈ s, f x ^ 3 ≤ (∑ x ∈ s, f x) ^ 3 := by
+  calc ∑ x ∈ s, f x ^ 3 ≤ ∑ x ∈ s, f x * (∑ y ∈ s, f y) ^ 2 := by
+        refine sum_le_sum fun x hx => ?_
+        have hle : f x ≤ ∑ y ∈ s, f y := single_le_sum (fun _ _ => Nat.zero_le _) hx
+        calc f x ^ 3 = f x * f x ^ 2 := by ring
+          _ ≤ f x * (∑ y ∈ s, f y) ^ 2 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hle 2)
+    _ = (∑ x ∈ s, f x) ^ 3 := by rw [← sum_mul]; ring
+
+/-- One operation for the intersections and Eq. 4 at a node of degree `d ≥ 1` take at most
+`d³` operations. -/
+private theorem rt_one_add_eq4_le {d : ℕ} (hd : 1 ≤ d) : 1 + eq4Operations d ≤ d ^ 3 := by
+  unfold eq4Operations
+  obtain _ | _ | _ | d := d
+  · omega
+  · simp
+  · simp
+  · rw [show d + 1 + 1 + 1 - 1 = d + 2 by omega, show d + 1 + 1 + 1 - 2 = d + 1 by omega]
+    nlinarith [Nat.zero_le d]
+
+/-- With Eq. 4, scoring a tripartition against an unrooted tree on `n` species takes at most
+`64 n³` operations: the degrees of its nodes add up to at most `4n`. -/
+private theorem rt_tree_cubic {T : Finset (Finset L)} (hT : IsUnrootedTree T) :
+    ∑ M ∈ N T, (1 + eq4Operations #M) ≤ 64 * Fintype.card L ^ 3 := by
+  have hS : ∑ M ∈ N T, #M ≤ 4 * Fintype.card L :=
+    (degree_sum_le hT).trans (card_le_of_isUnrootedTree hT)
+  calc ∑ M ∈ N T, (1 + eq4Operations #M) ≤ ∑ M ∈ N T, #M ^ 3 :=
+        sum_le_sum fun M hM => rt_one_add_eq4_le (by
+          have := (mem_filter.1 hM).2.three_le
+          omega)
+    _ ≤ (∑ M ∈ N T, #M) ^ 3 := rt_sum_cube_le _ _
+    _ ≤ (4 * Fintype.card L) ^ 3 := Nat.pow_le_pow_left hS 3
+    _ = 64 * Fintype.card L ^ 3 := by ring
+
+/-- With Eq. 4, scoring a tripartition against a binary tree on `n` species takes at most `7n`
+operations: it has at most `n` nodes, each of degree `3`. -/
+private theorem rt_tree_binary {T : Finset (Finset L)} (hT : IsBinaryTree T) :
+    ∑ M ∈ N T, (1 + eq4Operations #M) ≤ 7 * Fintype.card L := by
+  calc ∑ M ∈ N T, (1 + eq4Operations #M) = ∑ _M ∈ N T, 7 :=
+        sum_congr rfl fun M hM => by rw [Astral.card_eq_three_of_mem_vertices hT hM]; rfl
+    _ = 7 * #(N T) := by rw [sum_const, smul_eq_mul, mul_comm]
+    _ ≤ 7 * Fintype.card L := Nat.mul_le_mul_left _ (Astral.card_vertices_le hT)
 
 /-- ASTRAL-II's operations (`astral2:time`). -/
 def astral2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) : ℕ :=
@@ -66,7 +147,29 @@ theorem astral2_time {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀
     astral2Operations 𝒯 X ≤ 70 * Fintype.card L ^ 3 * k * (#(Y X) + #X) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         astral2Operations 𝒯 X ≤ 8 * Fintype.card L * k * (#(Y X) + #X)) := by
-  sorry
+  set n := Fintype.card L
+  have hA := card_allowed_le X
+  have hnk : 1 ≤ n * k := Nat.mul_le_mul hn hk
+  have hn3 : n ≤ n ^ 3 := Nat.le_self_pow (by norm_num) n
+  refine ⟨?_, fun hb => ?_⟩
+  · have h1 : ∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) ≤ 64 * n ^ 3 * k := by
+      calc ∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) ≤ ∑ _i : Fin k, 64 * n ^ 3 :=
+            sum_le_sum fun i _ => rt_tree_cubic (h𝒯 i)
+        _ = 64 * n ^ 3 * k := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+    have h2 : 1 ≤ n ^ 3 * k := Nat.mul_le_mul (hn.trans hn3) hk
+    unfold astral2Operations
+    calc #(Astral.allowedTripartitions X) * (∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) + 1)
+        ≤ (#(Y X) + #X) * (64 * n ^ 3 * k + n ^ 3 * k) := Nat.mul_le_mul hA (by omega)
+      _ ≤ (#(Y X) + #X) * (70 * n ^ 3 * k) := Nat.mul_le_mul_left _ (by nlinarith)
+      _ = 70 * n ^ 3 * k * (#(Y X) + #X) := by ring
+  · have h1 : ∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) ≤ 7 * n * k := by
+      calc ∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) ≤ ∑ _i : Fin k, 7 * n :=
+            sum_le_sum fun i _ => rt_tree_binary (hb i)
+        _ = 7 * n * k := by rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]; ring
+    unfold astral2Operations
+    calc #(Astral.allowedTripartitions X) * (∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) + 1)
+        ≤ (#(Y X) + #X) * (7 * n * k + n * k) := Nat.mul_le_mul hA (by omega)
+      _ = 8 * n * k * (#(Y X) + #X) := by ring
 
 /-- **The previous analysis** (`astral2:previous`, "the previously published running time analysis
 of ASTRAL-II was `O(nk|X|²)` for binary gene trees and `O(n³k|X|²)` for trees with polytomies"),
@@ -75,7 +178,21 @@ theorem astral2_time_sq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : 
     (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) (X : Finset (Finset L)) :
     astral2Operations 𝒯 X ≤ 140 * Fintype.card L ^ 3 * k * #X ^ 2 ∧
       ((∀ i, IsBinaryTree (𝒯 i)) → astral2Operations 𝒯 X ≤ 16 * Fintype.card L * k * #X ^ 2) := by
-  sorry
+  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk hn X
+  -- `|Y| + |X| ≤ 2|X|²`, from `|Y| < |X|²`
+  have hYX : #(Y X) + #X ≤ 2 * #X ^ 2 := by
+    rcases X.eq_empty_or_nonempty with rfl | hX
+    · simp [Y]
+    · have hY := card_Y_lt hX
+      have hX2 : #X ≤ #X ^ 2 := Nat.le_self_pow (by norm_num) _
+      omega
+  refine ⟨h1.trans ?_, fun hb => (h2 hb).trans ?_⟩
+  · calc 70 * Fintype.card L ^ 3 * k * (#(Y X) + #X) ≤ 70 * Fintype.card L ^ 3 * k * (2 * #X ^ 2) :=
+          Nat.mul_le_mul_left _ hYX
+      _ = 140 * Fintype.card L ^ 3 * k * #X ^ 2 := by ring
+  · calc 8 * Fintype.card L * k * (#(Y X) + #X) ≤ 8 * Fintype.card L * k * (2 * #X ^ 2) :=
+          Nat.mul_le_mul_left _ hYX
+      _ = 16 * Fintype.card L * k * #X ^ 2 := by ring
 
 /-- **Corollary 1** (`cor1`, Zhang et al. 2018, Corollary 1: "ASTRAL-II runs in `O(nk|X|^{1.726})` and
 `O(n³k|X|^{1.726})`, respectively, with and without polytomies in gene trees"; the two cases are
