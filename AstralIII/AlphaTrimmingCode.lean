@@ -21,30 +21,42 @@ that keep their state between calls (`STITreeCluster.Vertex`: `_done`, `_estimat
   (`U`, or `min(U, α E)` once estimated) is at most its target.
 
 The root `L` has a single resolution `(c | L - c)`, `c` the first cluster of the smallest size (a single
-species when `X` has the singletons), of weight `0` (`defaultWeightForFullClusters`); ASTRAL reads the
-score from the root's `_max_score` (`AbstractInference`, `all._max_score`).
+species, since the code's `X` has the singletons), of weight `0` (`defaultWeightForFullClusters`); ASTRAL
+reads the score from the root's `_max_score` (`AbstractInference`, `all._max_score`).
 
-This file models the three methods as functions of the vertices' state, for any data: the bound `U`, the
-resolutions `res A` of each cluster in the program's order, and their weights `wt A A'`. The state of a
-vertex is the triple of its fields `(_done, _estimated, _max_score)`.
+The three methods are modeled as functions of the vertices' state, for any data: the bound `U`, the
+resolutions `res A` of each cluster in the order the run takes them, and their weights `wt A A'`. The
+state of a vertex is the triple of its fields `(_done, _estimated, _max_score)`.
 
-* The value of the recursion is never undercut: a solved vertex holds it, an estimated one at least its
-  `1/α`-th part (`GoodState`), and the three methods keep this (`greedy_spec`, `estimateMinCost_spec`,
-  `computeMinCost_spec`).
-* For every `α ≥ 1`, the exact pass leaves the value of the recursion in the root's `_max_score`
-  (`trimmedScore_eq`), and so does the whole program, with its own `α`, when `g > 0`
-  (`codeScore_eq`, with `1 ≤ α`).
-* For ASTRAL's weights and bound, and a constraint set `X` closed under complements, the program returns
-  `V(L)` (`astral_code_exact`): the claim `alpha:correct` holds for the algorithm of the code.
+* `GoodState`: a solved vertex holds the value `Vt` of the recursion, an estimated one at least
+  `Vt/α`; the three methods keep it (`greedy_spec`, `estimateMinCost_spec`, `computeMinCost_spec`).
+* `trimmedScore_eq`: for every `α ≥ 1`, from a good state, the two trimmed passes leave `Vt(R)` in the
+  root's `_max_score` when `Vt(R) > 0`.
+* `codeScore_eq`: when the greedy value `g` at the root is positive, the program's `α = U(R)/g` is at
+  least `1`, and the program leaves `Vt(R)` in the root's `_max_score`.
+* `astral_code_exact`: for ASTRAL's weights and bound and unrooted gene trees, a constraint set `X`
+  closed under complements in which every cluster has a binary tree, and the singleton `{x}` split off
+  at the root, the value at the root is `V(L)` (`V_univ_eq_compl_singleton`), and the same holds: for
+  every `α ≥ 1` when `V(L) > 0`, and with the program's `α` when `g > 0`.
 
-The model departs from the code where the code's state does not change what it computes: `_done = 0` and
-`_done = 1` are one state (the bound `_upper_bound` is a function of the cluster, computed on first
-use); the list of resolutions is fixed (the code rebuilds and caches it, in the same order); the
-pointers `_min_lc`, `_min_rc` of the backtracking are not kept; arithmetic is exact (the code computes in
-`double`, on integer weights); a cluster's base case is a single species (one individual per species).
-The first call at the root runs `greedy` and `estimateMinCost` before the rest of `computeMinCost`
-(`_done == 0`); a call on another cluster always follows `computeUpperBound` on it, which sets `_done`
-to at least `1`, so the first block runs only at the root (`runCode`).
+What the model does not represent:
+
+* The states `_done = 0` and `_done = 1` are one: `_upper_bound` is a function of the cluster, computed
+  on first use. The first call at the root runs `greedy` and `estimateMinCost` before the rest of
+  `computeMinCost` (the block for `_done == 0`); a call on another cluster always follows
+  `computeUpperBound` on it, which sets `_done` to at least `1`, so that block runs only at the root
+  (`runCode`).
+* The code builds the list of resolutions of a cluster once in a run and caches it; `res A` is the list
+  that the run uses, and the theorems hold for any list with one of each pair (`IsCodeOrdering`).
+* The pointers `_min_lc`, `_min_rc` of the backtracking are not kept: the theorems are about the score.
+* Arithmetic is exact, where the code computes in `double` (its weights and bound are four times those
+  of Eq. 3 and of `U`, which changes no comparison). When `g = 0` the code's `α` is `+∞`, or NaN when
+  `U(L) = 0`, which the model does not represent (`U(R)/0 = 0` in Lean): the theorems about the program
+  assume `g > 0`.
+* The base case is a single species: one individual per species.
+* `X` is the code's set of clusters other than `L`, which the code adds and the root handles. A cluster
+  with no resolution, whose score in the code is the sentinel `Integer.MIN_VALUE`, is outside the
+  theorems (every cluster of `X` has a binary tree); `addComplementaryClusters` does not run (`CS = 1`).
 -/
 
 @[expose] public noncomputable section
@@ -164,9 +176,10 @@ decreasing_by
   · exact (card_lt_of_mem_triedRes A'.2).1
   · exact (card_lt_of_mem_triedRes A'.2).2
 
-/-- **ASTRAL's program** from the root `R` (`allTask.compute()` on new vertices): `greedy`, then
+/-- **ASTRAL's program** (`alpha:code`) from the root `R` (`allTask.compute()` on new vertices): `greedy`, then
 `α = U(R)/g`, then `estimateMinCost` with target `0`, then the rest of `computeMinCost` with target `0`.
-The state at the end, and `α`. -/
+The state at the end, and `α`. When `g = 0` the code's `α` is `+∞`, or NaN, which this function does
+not represent. -/
 def runCode (U : Finset L → ℝ) (res : Finset L → List (Finset L)) (wt : Finset L → Finset L → ℝ)
     (R : Finset L) : CodeState L × ℝ :=
   let g := greedy res wt initState R
@@ -689,10 +702,9 @@ theorem computeMinCost_spec (hP : DPSolves U res wt S Vt) {α : ℝ} {st : CodeS
         linarith
 
 omit [Fintype L] in
-/-- **Any `α ≥ 1` gives the value of the recursion** (`alpha:correct`, for the algorithm of ASTRAL's
-code). From a good state, the two trimmed passes leave `Vt(R)` in the root's `_max_score` when
-`Vt(R) > 0` (when `Vt(R) = 0` the exact pass may stop at the root's bound, and the code reports that it
-found no tree). -/
+/-- **Any `α ≥ 1` gives the value of the recursion.** From a good state, the two trimmed passes leave
+`Vt(R)` in the root's `_max_score` when `Vt(R) > 0` (when `Vt(R) = 0` the exact pass may stop at the
+root's bound before it sets `_max_score`). -/
 theorem trimmedScore_eq (hP : DPSolves U res wt S Vt) {α : ℝ} (hα : 1 ≤ α) {st : CodeState L}
     (hst : GoodState S Vt α st) {R : Finset L} (hR : S R) (hpos : 0 < Vt R) :
     trimmedScore U res wt α st R = Vt R := by
@@ -703,9 +715,8 @@ theorem trimmedScore_eq (hP : DPSolves U res wt S Vt) {α : ℝ} (hα : 1 ≤ α
     linarith
 
 omit [Fintype L] in
-/-- **ASTRAL's program returns the value of the recursion** (`alpha:correct`, with the program's `α`):
-when the greedy value `g` at the root is positive, `α = U(R)/g ≥ 1` and the root's `_max_score` at the
-end is `Vt(R)`. -/
+/-- **ASTRAL's program returns the value of the recursion**, with its own `α`: when the greedy value `g`
+at the root is positive, `α = U(R)/g ≥ 1` and the root's `_max_score` at the end is `Vt(R)`. -/
 theorem codeScore_eq (hP : DPSolves U res wt S Vt) {R : Finset L} (hR : S R)
     (hg : 0 < (greedy res wt initState R).2) :
     1 ≤ (runCode U res wt R).2 ∧ codeScore U res wt R = Vt R := by
@@ -730,115 +741,12 @@ def astralRes (ord : Finset L → List (Finset L)) (c : Finset L) (A : Finset L)
 def astralWt {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A A' : Finset L) : ℝ :=
   if A = univ then 0 else w 𝒯 A' (A \ A') Aᶜ
 
-/-- `ord A` lists resolutions of `A`, at least one of each pair `(A', A - A')`. The code lists each pair
-once, with `|A'| ≤ |A|/2` (`getClusterResolutions`), in the decreasing order of
-`U(A') + U(A - A') + w(A'|A - A'|L - A)`. -/
+/-- `ord A` lists resolutions of `A`, at least one of each pair `(A', A - A')`. The code lists the pairs
+with `|A'| ≤ |A|/2` (`getClusterResolutions`), both orders when `|A'| = |A|/2`, and sorts them in the
+decreasing order of `U(A') + U(A - A') + w(A'|A - A'|L - A)`. -/
 def IsCodeOrdering (X : Finset (Finset L)) (ord : Finset L → List (Finset L)) : Prop :=
   ∀ A, (∀ A' ∈ ord A, A' ∈ astralSplits X A) ∧
     ∀ A' ∈ astralSplits X A, A' ∈ ord A ∨ A \ A' ∈ ord A
-
-omit [Fintype L] in
-/-- A sum over the ordered triples of distinct blocks of `P` does not change when the first two
-places are exchanged. -/
-private theorem ac_sum_orderings_swap {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
-    (f : Finset L → Finset L → Finset L → β) :
-    ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.1 t.2.2 := by
-  refine sum_nbij' (fun t => (t.2.1, t.1, t.2.2)) (fun t => (t.2.1, t.1, t.2.2)) ?_ ?_
-    (fun t _ => rfl) (fun t _ => rfl) (fun t _ => rfl)
-  all_goals
-    intro t ht
-    simp only [Astral.orderings, mem_filter, mem_product] at ht ⊢
-    tauto
-
-omit [Fintype L] in
-/-- A sum over the ordered triples of distinct blocks of `P` does not change when the places are
-rotated. -/
-private theorem ac_sum_orderings_rotate {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
-    (f : Finset L → Finset L → Finset L → β) :
-    ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.2.2 t.1 := by
-  refine sum_nbij' (fun t => (t.2.2, t.1, t.2.1)) (fun t => (t.2.1, t.2.2, t.1)) ?_ ?_
-    (fun t _ => rfl) (fun t _ => rfl) (fun t _ => rfl)
-  all_goals
-    intro t ht
-    simp only [Astral.orderings, mem_filter, mem_product] at ht ⊢
-    refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;> tauto
-
-omit [Fintype L] in
-/-- `QI(T, M)` does not change when the first two parts of `T` are exchanged. -/
-private theorem ac_qiNode_swap (A B C : Finset L) (P : Finset (Finset L)) :
-    Astral.qiNode A B C P = Astral.qiNode B A C P := by
-  unfold Astral.qiNode
-  rw [ac_sum_orderings_swap P fun t₁ t₂ t₃ => Astral.F #(A ∩ t₁) #(B ∩ t₂) #(C ∩ t₃)]
-  refine sum_congr rfl fun t _ => ?_
-  unfold Astral.F
-  ring
-
-omit [Fintype L] in
-/-- `QI(T, M)` does not change when the parts of `T` are rotated. -/
-private theorem ac_qiNode_rotate (A B C : Finset L) (P : Finset (Finset L)) :
-    Astral.qiNode A B C P = Astral.qiNode B C A P := by
-  unfold Astral.qiNode
-  rw [ac_sum_orderings_rotate P fun t₁ t₂ t₃ => Astral.F #(B ∩ t₁) #(C ∩ t₂) #(A ∩ t₃)]
-  refine sum_congr rfl fun t _ => ?_
-  unfold Astral.F
-  ring
-
-/-- The weight of Eq. 3 does not depend on the order of the first two parts of the tripartition. -/
-theorem ac_w_swap {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
-    w 𝒯 A B C = w 𝒯 B A C := by
-  simp only [w, QI, ac_qiNode_swap A B C]
-
-/-- The weight of Eq. 3 does not change when the parts of the tripartition are rotated. -/
-theorem ac_w_rotate {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
-    w 𝒯 A B C = w 𝒯 B C A := by
-  simp only [w, QI, ac_qiNode_rotate A B C]
-
-/-- The weight of Eq. 3 is `0` when the third part is empty. -/
-theorem ac_w_empty {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B : Finset L) :
-    w 𝒯 A B ∅ = 0 := by
-  simp [w, QI, Astral.qiNode, Astral.F]
-
-/-- `Q(Z) = Q₁(Z) ∪ Q₂(Z)` grows with `Z`. -/
-private theorem ac_Q_mono {Z Z' : Finset L} (h : Z ⊆ Z') : Q1 Z ∪ Q2 Z ⊆ Q1 Z' ∪ Q2 Z' := by
-  intro T hT
-  rcases mem_union.1 hT with hT | hT
-  · unfold Q1 at hT
-    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
-    simp only [mem_filter, mem_univ, true_and] at ht
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ht
-    refine mem_union_left _ ?_
-    unfold Q1
-    refine mem_image.2 ⟨t, ?_, rfl⟩
-    simp only [mem_filter, mem_univ, true_and]
-    exact ⟨h1, h2, h h3, h h4, h5, h6⟩
-  · unfold Q2 at hT
-    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
-    simp only [mem_filter, mem_univ, true_and] at ht
-    obtain ⟨h1, h2, h3, h4, h5⟩ := ht
-    by_cases hy : t.2.2 ∈ Z'
-    · refine mem_union_left _ ?_
-      unfold Q1
-      refine mem_image.2 ⟨t, ?_, rfl⟩
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨h1, fun e => h5 (e ▸ h3), h h3, hy, h4, fun e => h5 (h2 e)⟩
-    · refine mem_union_right _ ?_
-      unfold Q2
-      refine mem_image.2 ⟨t, ?_, rfl⟩
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨h1, h2.trans h, h h3, h4, hy⟩
-
-/-- The bound `U` grows with the cluster. -/
-theorem ac_U_mono {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {Z Z' : Finset L} (h : Z ⊆ Z') :
-    U 𝒯 Z ≤ U 𝒯 Z' := by
-  have h1 := appB_scale 𝒯 Z
-  have h2 := appB_scale 𝒯 Z'
-  have : Uapp 𝒯 Z ≤ Uapp 𝒯 Z' := by
-    unfold Uapp
-    refine sum_le_sum fun i _ => sum_le_sum fun M _ =>
-      sum_le_sum_of_subset_of_nonneg (ac_Q_mono h) fun T _ _ => ?_
-    unfold QIset
-    positivity
-  linarith
 
 /-- **Rerooting towards `x`.** With `X` closed under complements, a nonempty cluster `A ∈ X` without
 `x` has `V(A) + V(L - A) ≤ V(L - {x})`: a best split `C | D` of `L - A`, with `x ∈ D`, gives the
@@ -904,7 +812,7 @@ private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Fin
           ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ))
         = (recValue (w 𝒯) X A + recValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ)) +
             recValue (w 𝒯) X D := by
-          rw [compl_compl, ac_w_rotate 𝒯 A C D]
+          rw [compl_compl, w_rotate 𝒯 A C D]
           abel
       _ ≤ recValue (w 𝒯) X Dᶜ + recValue (w 𝒯) X D := add_le_add hle le_rfl
       _ ≤ recValue (w 𝒯) X {x}ᶜ := ih'
@@ -925,14 +833,14 @@ private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Fin
           ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ))
         = recValue (w 𝒯) X A + (recValue (w 𝒯) X (Aᶜ \ C) + recValue (w 𝒯) X C +
           ((w 𝒯 (Aᶜ \ C) C Aᶜᶜ : ℝ) : WithBot ℝ)) := by
-          rw [ac_w_swap 𝒯 C, add_comm (recValue (w 𝒯) X C)]
+          rw [w_swap 𝒯 C, add_comm (recValue (w 𝒯) X C)]
       _ ≤ recValue (w 𝒯) X {x}ᶜ := step (Aᶜ \ C) C hDX hCX hDne sdiff_disjoint
           (by rw [union_comm, union_sdiff_of_subset hCss.subset]) hxC
   · exact step C (Aᶜ \ C) hCX hDX hCne disjoint_sdiff (union_sdiff_of_subset hCss.subset) hxD
 
 /-- **Rooting at a species.** When `X` is closed under complements and has `{x}`, the recursion has the
-same value at `L` and at `L - {x}`: a rooted tree with clusters in `X` and its rooting at `x` have the
-same unrooted tree, and `V(L)` and `V(L - {x})` are both twice the best score of an unrooted tree. -/
+same value at `L` and at `L - {x}`: the split `({x} | L - {x})` has weight `0`, and every split
+`(A | L - A)` with `x ∉ A` is worth at most `V(L - {x})` (`ac_recValue_add_compl_le`). -/
 theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     {X : Finset (Finset L)} (hXc : ∀ A ∈ X, Aᶜ ∈ X) {x : L} (hx : {x} ∈ X)
     (hL : 2 ≤ Fintype.card L) :
@@ -951,7 +859,7 @@ theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
   rw [recValue_of_card_ne_one _ _ huniv]
   refine le_antisymm (Finset.sup_le fun A' hA' => ?_) ?_
   · obtain ⟨hAX, hAne, hAss, -⟩ := mem_filter.1 hA'
-    rw [compl_univ, ac_w_empty, WithBot.coe_zero, add_zero, ← compl_eq_univ_sdiff]
+    rw [compl_univ, w_empty, WithBot.coe_zero, add_zero, ← compl_eq_univ_sdiff]
     by_cases hxA : x ∈ A'
     · have hcne : A'ᶜ.Nonempty := by
         rw [compl_eq_univ_sdiff]
@@ -961,7 +869,7 @@ theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
       rwa [compl_compl, add_comm] at h
     · exact ac_recValue_add_compl_le 𝒯 hXc x _ A' rfl hAX hAne hxA
   · refine le_trans (le_of_eq ?_) (le_sup hxs)
-    rw [recValue_of_card_eq_one _ _ (card_singleton x), compl_univ, ac_w_empty, WithBot.coe_zero,
+    rw [recValue_of_card_eq_one _ _ (card_singleton x), compl_univ, w_empty, WithBot.coe_zero,
       zero_add, add_zero, compl_eq_univ_sdiff]
 
 /-- A value at least `0` in `WithBot ℝ` is the coercion of its `unbotD 0`. -/
@@ -1107,13 +1015,13 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
         rw [ite_eq_right hAu, astralWt, ite_eq_right hAu, hsd, ite_eq_right h1, ite_eq_right h2,
           ← WithBot.coe_inj]
         push_cast
-        rw [hcoe A hAX, hcoe B hBX, hcoe _ hcX, hVB, ac_w_swap 𝒯 B, add_comm (V 𝒯 X B)]
+        rw [hcoe A hAX, hcoe B hBX, hcoe _ hcX, hVB, w_swap 𝒯 B, add_comm (V 𝒯 X B)]
   · intro A hA
     by_cases hAu : A = univ
     · subst hAu
       show (V 𝒯 X (if (univ : Finset L) = univ then {x}ᶜ else univ)).unbotD 0 ≤ U 𝒯 univ
       rw [ite_eq_left rfl]
-      refine le_trans ?_ (ac_U_mono 𝒯 (subset_univ {x}ᶜ))
+      refine le_trans ?_ (U_mono 𝒯 (subset_univ {x}ᶜ))
       rw [← WithBot.coe_le_coe, hcoe _ hxcX]
       exact hU _ hxcX
     · have hAX : A ∈ X := hA.resolve_left hAu
@@ -1155,8 +1063,9 @@ theorem astral_code_exact_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
   · obtain ⟨h1, h2⟩ := codeScore_eq hP hR hg
     exact ⟨h1, by rw [h2]; exact hval⟩
 
-/-- **ASTRAL's program returns `V(L)`** (`alpha:correct`, for the algorithm of ASTRAL's code). For
-unrooted gene trees, a constraint set `X` closed under complements in which every cluster has a binary
+/-- **ASTRAL's program returns `V(L)`** (`alpha:correct:code`: the paper's claim `alpha:correct`, "any
+choice of `α ≥ 1` would guarantee the correct solution to the dynamic programming", for the algorithm of
+ASTRAL's code). For unrooted gene trees, a constraint set `X` closed under complements in which every cluster has a binary
 tree, with the single species `{x}` that the program splits from the rest at the root, and the
 resolutions in any order with one of each pair: for every `α ≥ 1`, the two trimmed passes leave `V(L)` in
 the root's `_max_score` when `V(L) > 0`; and when the greedy value `g` is positive, the whole program, with
@@ -1171,7 +1080,7 @@ theorem astral_code_exact {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     (0 < (greedy (astralRes ord {x}) (astralWt 𝒯) initState univ).2 →
       1 ≤ (runCode (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ).2 ∧
         ((codeScore (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ : ℝ) : WithBot ℝ) =
-          V 𝒯 X univ) := by
-  sorry
+          V 𝒯 X univ) :=
+  astral_code_exact_of_le_U 𝒯 hX hXc hord hx hL fun A _ => U_bound 𝒯 h𝒯 X A
 
 end AstralIII

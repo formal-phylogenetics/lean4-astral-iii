@@ -4,6 +4,7 @@ public import AstralIII.Defs
 public import AstralIII.AlphaTrimming
 public import AstralIII.Evaluation
 public import AstralIII.AlphaPruning
+public import AstralIII.AlphaTrimmingCode
 
 /-!
 # The Challenge's definitions agree with those of the library
@@ -30,6 +31,9 @@ theorems to the Challenge's statements.
 * The α-trimming: `isOrdering_iff`, `isResolvable_iff`, `valpha_eq`, `Valpha_eq`; `Vsplit_eq`,
   `Usplit_eq`, `Ualpha_eq`, `isUOrdering_iff`; the second stage, `prunedValue_eq`; and the instances
   of the counterexamples, `cexGenes_eq`, `cexX_eq`, `cex6Genes_eq`, `cex6X_eq`, `cexRootGenes_eq`, `cexRootX_eq`.
+* The α-trimming as ASTRAL's code runs it: `greedy_eq`, `estimateMinCost_eq`, `computeMinCostAux_eq`,
+  `runCode_eq`, `codeScore_eq`, `trimmedScore_eq`, with the helpers and the data of ASTRAL's program
+  (`astralRes_eq`, `astralWt_eq`, `isCodeOrdering_iff`).
 -/
 
 @[expose] public noncomputable section
@@ -345,5 +349,103 @@ theorem cex6X_eq : cex6X = AstralIII.cex6X := rfl
 theorem cexRootGenes_eq : cexRootGenes = AstralIII.cexRootGenes := rfl
 
 theorem cexRootX_eq : cexRootX = AstralIII.cexRootX := rfl
+
+/-! ### The α-trimming as ASTRAL's code runs it -/
+
+theorem minValue_eq : minValue = AstralIII.minValue := rfl
+
+omit [Fintype L] [DecidableEq L] in
+theorem initState_eq : (initState : CodeState L) = AstralIII.initState := rfl
+
+theorem upperOf_eq (α u : ℝ) (s : ℕ × ℝ × ℝ) : upperOf α u s = AstralIII.upperOf α u s := rfl
+
+theorem estimateOf_eq (u : ℝ) (s : ℕ × ℝ × ℝ) : estimateOf u s = AstralIII.estimateOf u s := rfl
+
+omit [Fintype L] in
+theorem triedRes_eq (res : Finset L → List (Finset L)) (A : Finset L) :
+    triedRes res A = AstralIII.triedRes res A := rfl
+
+omit [Fintype L] in
+/-- `greedy` of the Challenge is that of the library. -/
+theorem greedy_eq (res : Finset L → List (Finset L)) (wt : Finset L → Finset L → ℝ)
+    (st : CodeState L) (A : Finset L) : greedy res wt st A = AstralIII.greedy res wt st A := by
+  induction h : #A using Nat.strong_induction_on generalizing A st with
+  | _ n ih =>
+    have e : ∀ A' : {B // B ∈ triedRes res A}, ∀ st,
+        greedy res wt st A'.1 = AstralIII.greedy res wt st A'.1 ∧
+          greedy res wt st (A \ A'.1) = AstralIII.greedy res wt st (A \ A'.1) := fun A' st =>
+      ⟨ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).1) st _ rfl,
+        ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).2) st _ rfl⟩
+    rw [greedy, AstralIII.greedy]
+    simp only [fun A' st => (e A' st).1, fun A' st => (e A' st).2]
+    rfl
+
+omit [Fintype L] in
+/-- `estimateMinCost` of the Challenge is that of the library. -/
+theorem estimateMinCost_eq (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (st : CodeState L) (A : Finset L) (target : ℝ) :
+    estimateMinCost U res wt α st A target = AstralIII.estimateMinCost U res wt α st A target := by
+  induction h : #A using Nat.strong_induction_on generalizing A st target with
+  | _ n ih =>
+    have e : ∀ A' : {B // B ∈ triedRes res A}, ∀ st t,
+        estimateMinCost U res wt α st A'.1 t = AstralIII.estimateMinCost U res wt α st A'.1 t ∧
+          estimateMinCost U res wt α st (A \ A'.1) t =
+            AstralIII.estimateMinCost U res wt α st (A \ A'.1) t := fun A' st t =>
+      ⟨ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).1) st _ t rfl,
+        ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).2) st _ t rfl⟩
+    rw [estimateMinCost, AstralIII.estimateMinCost]
+    simp only [fun A' st t => (e A' st t).1, fun A' st t => (e A' st t).2]
+    rfl
+
+omit [Fintype L] in
+/-- `computeMinCost` of the Challenge is that of the library. -/
+theorem computeMinCostAux_eq (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (check : Bool) (st : CodeState L) (A : Finset L)
+    (target : ℝ) :
+    computeMinCostAux U res wt α check st A target =
+      AstralIII.computeMinCostAux U res wt α check st A target := by
+  induction h : #A using Nat.strong_induction_on generalizing A st target check with
+  | _ n ih =>
+    have e : ∀ A' : {B // B ∈ triedRes res A}, ∀ st t,
+        computeMinCostAux U res wt α true st A'.1 t =
+            AstralIII.computeMinCostAux U res wt α true st A'.1 t ∧
+          computeMinCostAux U res wt α true st (A \ A'.1) t =
+            AstralIII.computeMinCostAux U res wt α true st (A \ A'.1) t := fun A' st t =>
+      ⟨ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).1) true st _ t rfl,
+        ih _ (h ▸ (AstralIII.card_lt_of_mem_triedRes A'.2).2) true st _ t rfl⟩
+    rw [computeMinCostAux, AstralIII.computeMinCostAux]
+    simp only [fun A' st t => (e A' st t).1, fun A' st t => (e A' st t).2]
+    rfl
+
+omit [Fintype L] in
+theorem runCode_eq (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (R : Finset L) :
+    runCode U res wt R = AstralIII.runCode U res wt R := by
+  simp only [runCode, AstralIII.runCode, greedy_eq, estimateMinCost_eq, computeMinCostAux_eq,
+    initState_eq]
+
+omit [Fintype L] in
+theorem codeScore_eq (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (R : Finset L) :
+    codeScore U res wt R = AstralIII.codeScore U res wt R := by
+  rw [codeScore, AstralIII.codeScore, runCode_eq]
+
+omit [Fintype L] in
+theorem trimmedScore_eq (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (st : CodeState L) (R : Finset L) :
+    trimmedScore U res wt α st R = AstralIII.trimmedScore U res wt α st R := by
+  rw [trimmedScore, AstralIII.trimmedScore, estimateMinCost_eq, computeMinCostAux_eq]
+
+theorem astralRes_eq (ord : Finset L → List (Finset L)) (c : Finset L) :
+    astralRes ord c = AstralIII.astralRes ord c := rfl
+
+theorem astralWt_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) :
+    astralWt 𝒯 = AstralIII.astralWt 𝒯 := by
+  unfold astralWt AstralIII.astralWt
+  rw [w_eq]
+
+omit [Fintype L] in
+theorem isCodeOrdering_iff (X : Finset (Finset L)) (ord : Finset L → List (Finset L)) :
+    IsCodeOrdering X ord ↔ AstralIII.IsCodeOrdering X ord := Iff.rfl
 
 end AstralIIIChallenge

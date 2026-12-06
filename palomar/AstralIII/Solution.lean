@@ -4,6 +4,7 @@ public import AstralIII.Defs
 public import AstralIII.Bridge
 public import AstralIII.External.KaneTao2017.Sharpness
 public import AstralIII.AlphaPruning
+public import AstralIII.AlphaTrimmingCode
 
 /-! # ASTRAL-III (Zhang et al. 2018): the proofs of the statements of record
 
@@ -177,6 +178,31 @@ theorem alpha_prune_wrong_root :
     exact h8
   · rw [prunedValue_eq, cexRootGenes_eq, cexRootX_eq]
     exact h9
+
+/-- **The α-trimming as ASTRAL's code runs it returns `V(L)`** (Zhang et al. 2018, "Two-staged
+α-trimming": "any choice of `α ≥ 1` would guarantee the correct solution to the dynamic programming",
+for the algorithm of ASTRAL's code, `AbstractComputeMinCostTask`): for unrooted gene trees, a constraint
+set `X` closed under complements in which every cluster has a binary tree, the singleton `{x}` split
+off at the root, and the resolutions in any order with one of each pair: for every `α ≥ 1` the two
+trimmed passes leave `V(L)` in the root's `_max_score` when `V(L) > 0`; and when the greedy value `g`
+is positive, the whole program, with `α = U(L)/g ≥ 1`, returns `V(L)`. -/
+theorem astral_code_exact {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)} (hX : IsResolvable X)
+    (hXc : ∀ A ∈ X, Aᶜ ∈ X) {ord : Finset L → List (Finset L)} (hord : IsCodeOrdering X ord)
+    {x : L} (hx : {x} ∈ X) (hL : 2 ≤ Fintype.card L) :
+    (∀ α : ℝ, 1 ≤ α → 0 < V 𝒯 X univ →
+      ((trimmedScore (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) α initState univ : ℝ) :
+        WithBot ℝ) = V 𝒯 X univ) ∧
+    (0 < (greedy (astralRes ord {x}) (astralWt 𝒯) initState univ).2 →
+      1 ≤ (runCode (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ).2 ∧
+        ((codeScore (U 𝒯) (astralRes ord {x}) (astralWt 𝒯) univ : ℝ) : WithBot ℝ) =
+          V 𝒯 X univ) := by
+  obtain ⟨h1, h2⟩ := AstralIII.astral_code_exact 𝒯 (fun i => (isUnrootedTree_iff _).1 (h𝒯 i))
+    ((isResolvable_iff X).1 hX) hXc ((isCodeOrdering_iff X ord).1 hord) hx hL
+  have hU : U 𝒯 = AstralIII.U 𝒯 := funext (U_eq 𝒯)
+  simp only [hU, V_eq, trimmedScore_eq, greedy_eq, runCode_eq, codeScore_eq, astralRes_eq,
+    astralWt_eq, initState_eq]
+  exact ⟨h1, h2⟩
 
 /-- **`QI` on a quartet tree** (compared; Zhang et al. 2018, "ASTRAL-I and ASTRAL-II algorithms"): the
 tree `01|23` has the node `({0,1}|{2}|{3})`, is the only tree with it, displays one quartet tree, and

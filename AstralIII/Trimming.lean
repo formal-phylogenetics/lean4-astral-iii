@@ -24,7 +24,9 @@ in Additional file 1, Appendix B.2.
 * `appB_clearly`: `V(Z) ≤ U(Z)` in the appendix's terms, by the contribution of each quartet tree;
   `U_bound`: `V(A) ≤ U(A)`; `appB_equality`: equality only if the gene trees are compatible with
   some resolution of `Z`;
-* `U_pruning`: a resolution whose `U(A, A'')` is at most `V(A, A')` is no better than `A'`.
+* `U_pruning`: a resolution whose `U(A, A'')` is at most `V(A, A')` is no better than `A'`;
+* `w_swap`, `w_rotate`, `w_empty`: the weight of Eq. 3 is symmetric in the parts of the tripartition,
+  and `0` when the third part is empty; `U_mono`: `U` grows with the cluster.
 
 The bound and the pruning use ASTRAL-II's weight formula (`External.MirarabWarnow2015.weight_formula`)
 for the meaning of the weights.
@@ -129,7 +131,7 @@ def Uapp {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (Z : Finset L) : ℝ :=
 omit [Fintype L] in
 /-- A sum over the ordered triples of distinct blocks of `P` does not change when the first two
 places are exchanged. -/
-private theorem tm_sum_orderings_swap {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
+theorem tm_sum_orderings_swap {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
     (f : Finset L → Finset L → Finset L → β) :
     ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.1 t.2.2 := by
   refine sum_nbij' (fun t => (t.2.1, t.1, t.2.2)) (fun t => (t.2.1, t.1, t.2.2)) ?_ ?_
@@ -142,7 +144,7 @@ private theorem tm_sum_orderings_swap {β : Type*} [AddCommMonoid β] (P : Finse
 omit [Fintype L] in
 /-- A sum over the ordered triples of distinct blocks of `P` does not change when the places are
 rotated. -/
-private theorem tm_sum_orderings_rotate {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
+theorem tm_sum_orderings_rotate {β : Type*} [AddCommMonoid β] (P : Finset (Finset L))
     (f : Finset L → Finset L → Finset L → β) :
     ∑ t ∈ Astral.orderings P, f t.1 t.2.1 t.2.2 = ∑ t ∈ Astral.orderings P, f t.2.1 t.2.2 t.1 := by
   refine sum_nbij' (fun t => (t.2.2, t.1, t.2.1)) (fun t => (t.2.1, t.2.2, t.1)) ?_ ?_
@@ -154,7 +156,7 @@ private theorem tm_sum_orderings_rotate {β : Type*} [AddCommMonoid β] (P : Fin
 
 omit [Fintype L] in
 /-- `QI(T, M)` does not change when the first two parts of `T` are exchanged. -/
-private theorem tm_qiNode_swap (A B C : Finset L) (P : Finset (Finset L)) :
+theorem tm_qiNode_swap (A B C : Finset L) (P : Finset (Finset L)) :
     Astral.qiNode A B C P = Astral.qiNode B A C P := by
   unfold Astral.qiNode
   rw [tm_sum_orderings_swap P fun t₁ t₂ t₃ => Astral.F #(A ∩ t₁) #(B ∩ t₂) #(C ∩ t₃)]
@@ -164,7 +166,7 @@ private theorem tm_qiNode_swap (A B C : Finset L) (P : Finset (Finset L)) :
 
 omit [Fintype L] in
 /-- `QI(T, M)` does not change when the parts of `T` are rotated. -/
-private theorem tm_qiNode_rotate (A B C : Finset L) (P : Finset (Finset L)) :
+theorem tm_qiNode_rotate (A B C : Finset L) (P : Finset (Finset L)) :
     Astral.qiNode A B C P = Astral.qiNode B C A P := by
   unfold Astral.qiNode
   rw [tm_sum_orderings_rotate P fun t₁ t₂ t₃ => Astral.F #(B ∩ t₁) #(C ∩ t₂) #(A ∩ t₃)]
@@ -1021,5 +1023,64 @@ theorem U_pruning {k : ℕ}
   refine le_trans ?_ h
   rw [Vsplit, Usplit, WithBot.coe_add, WithBot.coe_add]
   exact add_le_add (add_le_add (U_bound 𝒯 h𝒯 X A'') (U_bound 𝒯 h𝒯 X (A \ A''))) le_rfl
+
+/-! ### Symmetries of the weights, and the growth of `U` -/
+
+/-- The weight of Eq. 3 does not depend on the order of the first two parts of the tripartition. -/
+theorem w_swap {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
+    w 𝒯 A B C = w 𝒯 B A C := by
+  simp only [w, QI, tm_qiNode_swap A B C]
+
+/-- The weight of Eq. 3 does not change when the parts of the tripartition are rotated. -/
+theorem w_rotate {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) :
+    w 𝒯 A B C = w 𝒯 B C A := by
+  simp only [w, QI, tm_qiNode_rotate A B C]
+
+/-- The weight of Eq. 3 is `0` when the third part is empty. -/
+theorem w_empty {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B : Finset L) :
+    w 𝒯 A B ∅ = 0 := by
+  simp [w, QI, Astral.qiNode, Astral.F]
+
+/-- `Q(Z) = Q₁(Z) ∪ Q₂(Z)` grows with `Z`. -/
+private theorem tm_Q_mono {Z Z' : Finset L} (h : Z ⊆ Z') : Q1 Z ∪ Q2 Z ⊆ Q1 Z' ∪ Q2 Z' := by
+  intro T hT
+  rcases mem_union.1 hT with hT | hT
+  · unfold Q1 at hT
+    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ht
+    refine mem_union_left _ ?_
+    unfold Q1
+    refine mem_image.2 ⟨t, ?_, rfl⟩
+    simp only [mem_filter, mem_univ, true_and]
+    exact ⟨h1, h2, h h3, h h4, h5, h6⟩
+  · unfold Q2 at hT
+    obtain ⟨t, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨h1, h2, h3, h4, h5⟩ := ht
+    by_cases hy : t.2.2 ∈ Z'
+    · refine mem_union_left _ ?_
+      unfold Q1
+      refine mem_image.2 ⟨t, ?_, rfl⟩
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨h1, fun e => h5 (e ▸ h3), h h3, hy, h4, fun e => h5 (h2 e)⟩
+    · refine mem_union_right _ ?_
+      unfold Q2
+      refine mem_image.2 ⟨t, ?_, rfl⟩
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨h1, h2.trans h, h h3, h4, hy⟩
+
+/-- The bound `U` grows with the cluster. -/
+theorem U_mono {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {Z Z' : Finset L} (h : Z ⊆ Z') :
+    U 𝒯 Z ≤ U 𝒯 Z' := by
+  have h1 := appB_scale 𝒯 Z
+  have h2 := appB_scale 𝒯 Z'
+  have : Uapp 𝒯 Z ≤ Uapp 𝒯 Z' := by
+    unfold Uapp
+    refine sum_le_sum fun i _ => sum_le_sum fun M _ =>
+      sum_le_sum_of_subset_of_nonneg (tm_Q_mono h) fun T _ _ => ?_
+    unfold QIset
+    positivity
+  linarith
 
 end AstralIII

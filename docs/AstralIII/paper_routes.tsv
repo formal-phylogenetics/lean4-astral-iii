@@ -3,8 +3,9 @@
 # Columns: label, environment, the paper proves it (1/0), results used.
 # The paper has no TeX source: the rows are written by hand, from the published text and the supplement. Every label is
 # assigned here and appears in the docstrings of the Lean results. Claims in running text have labels named after their
-# place; `appB:` marks the supplement's Appendix B; the counterexamples are rows of their own. Cited results carry the
-# label of their source, prefixed with its repository or short name.
+# place; `appB:` marks the supplement's Appendix B; the counterexamples are rows of their own, and so is the α-trimming as
+# ASTRAL's code runs it (`alpha:code`, `alpha:correct:code`). Cited results carry the label of their source, prefixed
+# with its repository or short name.
 def:X	definition	0
 def:Y	definition	0
 def:N	definition	0
@@ -85,6 +86,8 @@ Ualpha:prune:counterexample	claim	0
 alpha:correct	claim	0	Ualpha:prune
 alpha:heuristic	claim	0	U:bound
 alpha:stage2	definition	0
+alpha:code	definition	0
+alpha:correct:code	claim	0	U:bound
 fn-rf	claim	0
 fn-rf:counterexample	claim	0
 qscore-monotone	claim	0

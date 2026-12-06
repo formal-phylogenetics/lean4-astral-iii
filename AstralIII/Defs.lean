@@ -10,7 +10,7 @@ The definitions that the Challenge states its theorems with, between the markers
 (formalize-math-paper, `references/palomar.md`, Section 2): unrooted trees, their nodes and quartet
 trees; the notation of ASTRAL-III (`Y`, `E`, `D`, Eqs. 3, 4 and 6, the recursion `V` and the bound
 `U`); the counts of operations of Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; `V_α`, `U_α` and the second stage
-of the α-trimming; and the instances of the counterexamples. They are in the
+of the α-trimming; the α-trimming as ASTRAL's code runs it; and the instances of the counterexamples. They are in the
 namespace `AstralIIIChallenge`, with the Challenge's theorems.
 
 This module imports exactly what the Challenge imports: Lean, Mathlib, and nothing from this
@@ -371,6 +371,140 @@ decreasing_by
         exact card_lt_card (sdiff_ssubset hAC.subset hne)
 
 end AlphaTrimming
+
+section CodeTrimming
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- `Integer.MIN_VALUE`, the value of `_max_score` and `_estimated` in a new vertex. -/
+def minValue : ℝ := -2147483648
+
+/-- The state of ASTRAL's vertices: for each cluster, `(_done, _estimated, _max_score)`. -/
+abbrev CodeState (L : Type*) := Finset L → ℕ × ℝ × ℝ
+
+/-- The state in which ASTRAL's program starts: every vertex `(0, MIN_VALUE, MIN_VALUE)`. -/
+def initState : CodeState L := fun _ => (0, minValue, minValue)
+
+/-- `computeUpperBound(v)`, for the bound `u = U(A)` and the factor `α`. -/
+def upperOf (α u : ℝ) (s : ℕ × ℝ × ℝ) : ℝ :=
+  if s.1 = 3 then s.2.2 else if s.1 = 2 then (if u < s.2.1 * α then u else s.2.1 * α) else u
+
+/-- `estimateUpperBound(v)`. -/
+def estimateOf (u : ℝ) (s : ℕ × ℝ × ℝ) : ℝ :=
+  if s.1 = 3 then s.2.2 else if s.1 = 2 then s.2.1 else u
+
+/-- The resolutions of `A` that the recursions try: those of `res A` that are nonempty proper subsets
+of `A`. -/
+def triedRes (res : Finset L → List (Finset L)) (A : Finset L) : List (Finset L) :=
+  (res A).filter fun A' => A'.Nonempty ∧ A' ⊂ A
+
+/-- `greedy()` of ASTRAL's code. -/
+def greedy (res : Finset L → List (Finset L)) (wt : Finset L → Finset L → ℝ) (st : CodeState L)
+    (A : Finset L) : CodeState L × ℝ :=
+  if #A ≤ 1 then (Function.update st A (3, 0, 0), 0) else
+    let r := (triedRes res A).attach.foldl (fun (acc : CodeState L × ℝ × Bool) A' =>
+      if acc.2.2 then acc else
+        let l := greedy res wt acc.1 A'.1
+        let r := greedy res wt l.1 (A \ A'.1)
+        if l.2 + r.2 + wt A A'.1 ≤ acc.2.1 then (r.1, acc.2.1, false)
+        else (r.1, l.2 + r.2 + wt A A'.1, true)) (st, -10 ^ 18, false)
+    (r.1, r.2.1)
+termination_by #A
+decreasing_by
+  all_goals
+    have h := (List.mem_filter.1 A'.2).2
+    simp only [decide_eq_true_eq] at h
+    first
+      | exact card_lt_card h.2
+      | exact card_lt_card (sdiff_ssubset h.2.subset h.1)
+
+/-- `estimateMinCost()` of ASTRAL's code, with the factor `α` and the target `target`. -/
+def estimateMinCost (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (st : CodeState L) (A : Finset L) (target : ℝ) :
+    CodeState L × ℝ :=
+  if (st A).1 = 3 then (st, (st A).2.2)
+  else if (st A).1 = 2 then (st, (st A).2.1)
+  else if U A ≤ target * α then (st, U A / α)
+  else if #A ≤ 1 then (Function.update st A (3, 0, 0), 0)
+  else
+    let r := (triedRes res A).attach.foldl (fun (acc : CodeState L × ℝ × Bool) A' =>
+      let rs := estimateOf (U (A \ A'.1)) (acc.1 (A \ A'.1))
+      let l := estimateMinCost U res wt α acc.1 A'.1 (acc.2.1 - wt A A'.1 - rs)
+      let r := estimateMinCost U res wt α l.1 (A \ A'.1) (acc.2.1 - wt A A'.1 - l.2)
+      let save := acc.2.2 && decide ((r.1 A'.1).1 = 3) && decide ((r.1 (A \ A'.1)).1 = 3)
+      if l.2 + r.2 + wt A A'.1 ≤ acc.2.1 then (r.1, acc.2.1, save)
+      else (r.1, l.2 + r.2 + wt A A'.1, save)) (st, (st A).2.1, true)
+    (Function.update r.1 A
+      (if r.2.2 then (3, r.2.1, r.2.1) else (2, r.2.1, (r.1 A).2.2)), r.2.1)
+termination_by #A
+decreasing_by
+  all_goals
+    have h := (List.mem_filter.1 A'.2).2
+    simp only [decide_eq_true_eq] at h
+    first
+      | exact card_lt_card h.2
+      | exact card_lt_card (sdiff_ssubset h.2.subset h.1)
+
+/-- `computeMinCost()` of ASTRAL's code past its first-call block, with the factor `α` and the target
+`target`; `check` is whether the call starts with the test `_done == 3`. -/
+def computeMinCostAux (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (check : Bool) (st : CodeState L) (A : Finset L)
+    (target : ℝ) : CodeState L × ℝ :=
+  if check = true ∧ (st A).1 = 3 then (st, (st A).2.2)
+  else if upperOf α (U A) (st A) ≤ target then (st, upperOf α (U A) (st A))
+  else if #A ≤ 1 then (Function.update st A (3, (st A).2.1, 0), 0)
+  else
+    let r := (triedRes res A).attach.foldl (fun (acc : CodeState L × ℝ) A' =>
+      let rs := upperOf α (U (A \ A'.1)) (acc.1 (A \ A'.1))
+      let l := computeMinCostAux U res wt α true acc.1 A'.1 (acc.2 - wt A A'.1 - rs)
+      let r := computeMinCostAux U res wt α true l.1 (A \ A'.1) (acc.2 - wt A A'.1 - l.2)
+      if l.2 + r.2 + wt A A'.1 ≤ acc.2 then (r.1, acc.2)
+      else (r.1, l.2 + r.2 + wt A A'.1)) (st, (st A).2.2)
+    (Function.update r.1 A (3, (r.1 A).2.1, r.2), r.2)
+termination_by #A
+decreasing_by
+  all_goals
+    have h := (List.mem_filter.1 A'.2).2
+    simp only [decide_eq_true_eq] at h
+    first
+      | exact card_lt_card h.2
+      | exact card_lt_card (sdiff_ssubset h.2.subset h.1)
+
+/-- ASTRAL's program from the root `R`: `greedy`, then `α = U(R)/g`, then `estimateMinCost` with
+target `0`, then the rest of `computeMinCost` with target `0`; the state at the end, and `α`. -/
+def runCode (U : Finset L → ℝ) (res : Finset L → List (Finset L)) (wt : Finset L → Finset L → ℝ)
+    (R : Finset L) : CodeState L × ℝ :=
+  let g := greedy res wt initState R
+  let α := U R / g.2
+  ((computeMinCostAux U res wt α false (estimateMinCost U res wt α g.1 R 0).1 R 0).1, α)
+
+/-- The score that ASTRAL reads at the end of its program: the root's `_max_score`. -/
+def codeScore (U : Finset L → ℝ) (res : Finset L → List (Finset L)) (wt : Finset L → Finset L → ℝ)
+    (R : Finset L) : ℝ :=
+  ((runCode U res wt R).1 R).2.2
+
+/-- The root's `_max_score` after the two trimmed passes, with target `0`, for a given `α`, from the
+state `st`. -/
+def trimmedScore (U : Finset L → ℝ) (res : Finset L → List (Finset L))
+    (wt : Finset L → Finset L → ℝ) (α : ℝ) (st : CodeState L) (R : Finset L) : ℝ :=
+  ((computeMinCostAux U res wt α false (estimateMinCost U res wt α st R 0).1 R 0).1 R).2.2
+
+/-- The resolutions of ASTRAL's program: `ord A` for a cluster other than `L`, and the single
+resolution `(c | L - c)` at the root. -/
+def astralRes (ord : Finset L → List (Finset L)) (c : Finset L) (A : Finset L) :
+    List (Finset L) :=
+  if A = univ then [c] else ord A
+
+/-- The weights of ASTRAL's program: `w(A'|A - A'|L - A)` of Eq. 3, and `0` at the root. -/
+def astralWt {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A A' : Finset L) : ℝ :=
+  if A = univ then 0 else w 𝒯 A' (A \ A') Aᶜ
+
+/-- `ord A` lists resolutions of `A`, at least one of each pair `(A', A - A')`. -/
+def IsCodeOrdering (X : Finset (Finset L)) (ord : Finset L → List (Finset L)) : Prop :=
+  ∀ A, (∀ A' ∈ ord A, A' ∈ astralSplits X A) ∧
+    ∀ A' ∈ astralSplits X A, A' ∈ ord A ∨ A \ A' ∈ ord A
+
+end CodeTrimming
 
 /-- The gene trees of the counterexample, on the species `0, …, 4`. -/
 def cexGenes : Fin 2 → Finset (Finset (Fin 5)) :=

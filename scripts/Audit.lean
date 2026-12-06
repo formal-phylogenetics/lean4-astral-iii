@@ -398,6 +398,7 @@ meta def paperResults : List (String × Name) :=
    ("V <= alpha^(|A|-1) V_alpha", ``AstralIII.v_le_pow_valpha),
    ("U_alpha corrected", ``AstralIII.ualphaPow_ge),
    ("Heuristic alpha >= 1", ``AstralIII.alpha_heuristic),
+   ("Alpha-trimming of the code", ``AstralIII.astral_code_exact),
    ("FN = nRF", ``AstralIII.fn_eq_nrf),
    ("FN = nRF, counterex.", ``AstralIII.fn_ne_nrf),
    ("Monotone in X", ``AstralIII.recValue_mono)]
@@ -410,6 +411,7 @@ meta def solutionResults : List Name :=
    ``AstralIIIChallenge.theorem1_astral3, ``AstralIIIChallenge.U_bound,
    ``AstralIIIChallenge.not_le_alpha_valpha, ``AstralIIIChallenge.not_ualpha_ge,
    ``AstralIIIChallenge.alpha_prune_wrong, ``AstralIIIChallenge.alpha_prune_wrong_root,
+   ``AstralIIIChallenge.astral_code_exact,
    ``AstralIIIChallenge.eq4_not_twice,
    ``AstralIIIChallenge.polytree_edges_gt]
 
