@@ -446,7 +446,7 @@ theorem lemma1 {d : ℕ} (a b c : Fin d → ℕ) :
 
 /-- **Corollary 1** (Zhang et al. 2018, Corollary 1, with its two cases in the right order). -/
 theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) {X : Finset (Finset L)} (hX : X.Nonempty) :
+    (hk : 1 ≤ k) (X : Finset (Finset L)) :
     (astral2Operations 𝒯 X : ℝ) ≤ 140 * Fintype.card L ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         (astral2Operations 𝒯 X : ℝ) ≤ 16 * Fintype.card L * k * (#X : ℝ) ^ (1.726 : ℝ)) := by
@@ -455,7 +455,7 @@ theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i
 /-- **Lemma 2** (Zhang et al. 2018, Lemma 2): with the gene trees rooted at one species, the weight is
 Eq. 7, and its computation takes between `D` and `13 D` operations. -/
 theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (A B C : Finset L) :
     (w 𝒯 A B C = (1 / 2 : ℝ) * ∑ p ∈ E 𝒯, (p.2 : ℝ) * QI A B C p.1) ∧
       D 𝒯 ≤ lemma2Operations 𝒯 (fun _ => r) pick ∧
@@ -464,8 +464,8 @@ theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, Is
 
 /-- **Theorem 1** (Zhang et al. 2018, Theorem 1). -/
 theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
-    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)} (hX : X.Nonempty) :
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (X : Finset (Finset L)) :
     (astral3Operations 𝒯 r pick X : ℝ) ≤ 28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ∀ C : ℝ, (#X : ℝ) ≤ C * Fintype.card L * k →
         (astral3Operations 𝒯 r pick X : ℝ) ≤
@@ -481,7 +481,7 @@ theorem card_X_le_default {k : ℕ} {𝒯 : Fin k → Finset (Finset L)}
 
 /-- **Theorem 1 for the constraint set of ASTRAL-III** (Zhang et al. 2018, Theorem 1). -/
 theorem theorem1_astral3 {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L)
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hn : 3 ≤ Fintype.card L) (r : L)
     {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {a : Additions 𝒯}
     (ha : a.IsValid 25) (hR : a.R ≤ 7) (hM : a.M ≤ 205) (hQ : a.Q ≤ 9) :
     (astral3Operations 𝒯 r pick a.X : ℝ) ≤
