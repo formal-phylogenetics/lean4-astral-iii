@@ -1,0 +1,20 @@
+{
+  "challenge_module": "AstralIII.Challenge",
+  "solution_module": "AstralIII.Solution",
+  "theorem_names": [
+    "AstralIIIChallenge.card_Y_le",
+    "AstralIIIChallenge.lemma1",
+    "AstralIIIChallenge.corollary1",
+    "AstralIIIChallenge.lemma2",
+    "AstralIIIChallenge.theorem1",
+    "AstralIIIChallenge.card_X_le_default",
+    "AstralIIIChallenge.theorem1_astral3",
+    "AstralIIIChallenge.U_bound",
+    "AstralIIIChallenge.not_le_alpha_valpha",
+    "AstralIIIChallenge.eq4_not_twice",
+    "AstralIIIChallenge.polytree_edges_gt"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}
