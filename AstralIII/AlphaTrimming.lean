@@ -15,12 +15,9 @@ Zhang et al. 2018, Methods, "Two-staged α-trimming".
   one has `V(A, A_i) > U_α(A, A_j)` or `U(A, A_j) ≤ V(A, A_i)`, with the resolutions in the decreasing
   order of `U(A, A_i)` (`IsUOrdering`);
 * true: `valpha_one` (`α = 1` gives the recursion), `valpha_le` (`V_α ≤ V`), `valpha_prune`;
-* false: `not_le_alpha_valpha` (`V(A) ≤ α V_α(A)`), `not_ualpha_ge` (`U_α(A, A_j) ≥ V(A, A_j)`), and
-  `prunedValue_ne` (the trimmed recursion can return a wrong value, for an ordering of the first
-  stage that the definition allows).
+* false: `not_le_alpha_valpha` (`V(A) ≤ α V_α(A)`) and `not_ualpha_ge` (`U_α(A, A_j) ≥ V(A, A_j)`), on
+  five species with two binary gene trees.
 
-The paper proves nothing about `α` beyond these lines; the counterexamples are on five species, with
-two binary gene trees.
 -/
 
 @[expose] public noncomputable section
@@ -153,6 +150,16 @@ theorem not_le_alpha_valpha :
     (∀ i, IsBinaryTree (cexGenes i)) ∧ IsConstraintSet cexX ∧ IsResolvable cexX ∧
       ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexX ord ∧
         V cexGenes cexX {0, 1, 2, 3} = 3 ∧ Valpha cexGenes cexX 2 ord {0, 1, 2, 3} = 1 := by
+  sorry
+
+/-- **`U_α(A, A_j) ≥ V(A, A_j)` is false** (`Ualpha:bound:counterexample`; the claim `Ualpha:bound`, "note
+that `U_α(A, A_j) ≥ V(A, A_j) = V(A_j) + V(A - A_j) + w(A_j|A - A_j|L - A)`"). With the gene trees `cexGenes`,
+the constraint set `cexX`, `α = 2` and the ordering of `not_le_alpha_valpha`, at the root the resolution
+`{0,1,2,3} | {4}` has `U_α = min(U, α V_α) = 2` and `V(L, {0,1,2,3}) = 3`. -/
+theorem not_ualpha_ge :
+    ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexX ord ∧
+      Ualpha cexGenes cexX 2 ord univ {0, 1, 2, 3} = 2 ∧
+      Vsplit cexGenes cexX univ {0, 1, 2, 3} = 3 := by
   sorry
 
 end AstralIII
