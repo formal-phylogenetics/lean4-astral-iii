@@ -206,6 +206,15 @@ theorem card_sdiff_le_of_isResolutionAt {T P T' : Finset (Finset L)} (hT : IsUnr
     _ ≤ 4 * Fintype.card P := hF
     _ = 4 * #P := by rw [Fintype.card_coe]
 
+/-- **The quadratic step** (`X:caterpillar`, "This quadratic resolution step can add `O(d²) = O(n²)`
+bipartitions to `X`"). The caterpillar resolutions of a node of degree `d`, one for each of its `d`
+sides, add at most `4d²` sides. -/
+theorem card_caterpillars_le {T P : Finset (Finset L)} (hT : IsUnrootedTree T)
+    (hP : IsVertexPartition T P) (cat : Finset L → Finset (Finset L))
+    (hcat : ∀ B ∈ P, IsResolutionAt T P (cat B)) :
+    #(P.biUnion fun B => cat B \ T) ≤ 4 * #P ^ 2 := by
+  sorry
+
 /-- The outputs of ASTRAL-III's heuristics for building `X`, on the gene trees `𝒯`. -/
 structure Additions {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) where
   /-- The UPGMA tree of the similarity matrix (A.2). -/

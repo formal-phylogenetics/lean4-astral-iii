@@ -261,6 +261,19 @@ theorem polytree_edges_gt :
           rw [hc]
           decide
 
+/-- The star tree on the species: its sides are the singletons and their complements. -/
+def starTree (L : Type*) [Fintype L] [DecidableEq L] : Finset (Finset L) :=
+  (univ.image fun x : L => ({x} : Finset L)) ∪ univ.image fun x : L => ({x} : Finset L)ᶜ
+
+/-- **No bound in `D` with arbitrary roots** (`polytree:edges:counterexample`). `n ≥ 3` copies of the
+star tree on `n` species, rooted at the `n` species: `D = n`, and the polytree has `n(n - 1)` edges. -/
+theorem polytree_edges_star (hn : 3 ≤ Fintype.card L) :
+    D (fun _ : Fin (Fintype.card L) => starTree L) = Fintype.card L ∧
+      ∀ pick, IsTreeChoice (fun _ : Fin (Fintype.card L) => starTree L) (Fintype.equivFin L).symm pick →
+        polytreeEdges (fun _ : Fin (Fintype.card L) => starTree L) (Fintype.equivFin L).symm pick =
+          Fintype.card L * (Fintype.card L - 1) := by
+  sorry
+
 /-- The operations of Lemma 2 for one tripartition: the traversal of the polytree (one per vertex
 and one per edge, Eq. 8), then Eq. 7, with Eqs. 5-6 for each unique partition and one multiplication
 by its frequency. -/

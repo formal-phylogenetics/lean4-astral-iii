@@ -22,6 +22,7 @@ eq3:contribution	claim	0	astral2:polytomies,astral:final-score
 eq4:twice	claim	0
 eq4:twice:counterexample	claim	0
 astral2:time	claim	0	eq4
+astral2:weight	claim	0	eq4
 Y:trivial	claim	0
 astral2:previous	claim	0	astral2:time,Y:trivial
 kane-tao	claim	0	kanetao:thm1
@@ -33,7 +34,8 @@ X:resolution	claim	0
 X:upgma	claim	0	X:resolution
 X:greedy	claim	0	X:resolution
 X:threshold	claim	0
-X:linear	claim	1	X:upgma,X:greedy,X:threshold,degree-sum
+X:caterpillar	claim	0	X:resolution
+X:linear	claim	1	X:upgma,X:greedy,X:caterpillar,X:threshold,degree-sum
 X:polytomies	claim	1	X:resolution,degree-sum
 eq5	definition	0
 appB:1	claim	1
@@ -52,10 +54,12 @@ polytree:edges	claim	0
 polytree:edges:counterexample	claim	0
 lemma2	lemma	1	eq7,eq8,polytree:edges,lemma1,eq2
 thm1	theorem	1	kane-tao,lemma2,X:linear
+thm1:nk	claim	0	thm1,D:linear
 thm1:enumeration	claim	0	thm1
 feature5	claim	0	thm1,lemma2
 feature6	claim	0	thm1,lemma2
 U:def	definition	0
+U:split	definition	0
 appB:Q	claim	0
 appB:U	definition	0
 appB:4	claim	1
@@ -70,12 +74,22 @@ Valpha:one	claim	0
 Valpha:bounds	claim	0
 Valpha:bounds:counterexample	claim	0
 Valpha:prune	claim	1	Valpha:bounds,U:bound
+Valpha:bounds:resolvable	claim	0
+Valpha:bounds:corrected	claim	0
 Ualpha:def	definition	0
+Ualpha:bound	claim	0	Valpha:bounds
+Ualpha:bound:counterexample	claim	0
+Ualpha:corrected	claim	0	Valpha:bounds:corrected,U:bound
+Ualpha:prune	claim	0	Ualpha:bound
+Ualpha:prune:counterexample	claim	0
+alpha:correct	claim	0	Ualpha:prune
+alpha:heuristic	claim	0	U:bound
 alpha:stage2	definition	0
 fn-rf	claim	0
 fn-rf:counterexample	claim	0
 qscore-monotone	claim	0
 kanetao:abc	claim	1
+kanetao:abc:sharp	claim	0
 kanetao:n1	claim	1	kanetao:abc
 kanetao:prop	claim	1
 kanetao:thm2	theorem	1	kanetao:prop,kanetao:n1

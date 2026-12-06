@@ -9,7 +9,7 @@ Zhang et al. 2018, Results, the mathematical claims made in passing.
 
 * `fn_eq_nrf`: "in all our species tree comparisons, FN rate is equivalent to normalized
   Robinson–Foulds (RF) metric because the ASTRAL species trees are fully resolved": for two binary
-  trees the two rates agree; `fn_ne_nrf`: they differ when the reference tree is not binary, so the
+  trees the two rates agree; `fn_ne_nrf`: they can differ when the reference tree is not binary, so the
   claim needs the reference trees to be binary too, as the simulated species trees are;
 * `recValue_mono`, `V_mono`: "Since ASTRAL-III has a reduced search space, its quartet scores are
   typically slightly lower than ASTRAL-II": a smaller constraint set gives a smaller optimum.
@@ -99,29 +99,18 @@ theorem fn_eq_nrf {T T' : Finset (Finset L)} (hT : IsBinaryTree T) (hT' : IsBina
   rw [fnRate, nrf, ← h, ← h']
   rw [← two_mul, ← two_mul, mul_div_mul_left _ _ two_ne_zero]
 
-/-- **Not for a reference tree with a polytomy** (`fn-rf:counterexample`). On four species, against
-the star tree, the binary tree `01|23` has false negative rate `0` and normalized RF distance `1`. -/
+/-- **Not for a reference tree with a polytomy** (`fn-rf:counterexample`). On five species, against the
+reference tree with the one internal split `01|234`, the binary tree with the splits `01|234` and
+`34|012` has false negative rate `0` and normalized RF distance `1/3`. -/
 theorem fn_ne_nrf :
-    let star : Finset (Finset (Fin 4)) := {{0}, {1, 2, 3}, {1}, {0, 2, 3}, {2}, {0, 1, 3}, {3}, {0, 1, 2}}
-    let t : Finset (Finset (Fin 4)) :=
-      {{0, 1}, {2, 3}, {0}, {1, 2, 3}, {1}, {0, 2, 3}, {2}, {0, 1, 3}, {3}, {0, 1, 2}}
-    IsUnrootedTree star ∧ IsBinaryTree t ∧ fnRate star t = 0 ∧ nrf star t = 1 := by
-  intro star t
-  have hs : internalSides star = ∅ := by
-    unfold internalSides star
-    decide
-  have ht : internalSides t = {{0, 1}, {2, 3}} := by
-    unfold internalSides t
-    decide
-  have hts : ({{0, 1}, {2, 3}} : Finset (Finset (Fin 4))) \ star = {{0, 1}, {2, 3}} := by
-    decide
-  refine ⟨⟨{univ, {0}, {1}, {2}, {3}}, by unfold IsHierarchy; decide, by decide⟩,
-    ⟨{univ, {0, 1}, {2, 3}, {0}, {1}, {2}, {3}}, by unfold IsHierarchy; decide, by decide,
-      by unfold childClusters; decide⟩, ?_, ?_⟩
-  · rw [fnRate, hs]
-    simp
-  · rw [nrf, hs, ht, hts]
-    simp
+    let ref : Finset (Finset (Fin 5)) :=
+      {{0, 1}, {2, 3, 4}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4}, {3}, {0, 1, 2, 4},
+        {4}, {0, 1, 2, 3}}
+    let t : Finset (Finset (Fin 5)) :=
+      {{0, 1}, {2, 3, 4}, {3, 4}, {0, 1, 2}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+        {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}}
+    IsUnrootedTree ref ∧ IsBinaryTree t ∧ fnRate ref t = 0 ∧ nrf ref t = 1 / 3 := by
+  sorry
 
 /-- **A smaller constraint set, a smaller optimum** (`qscore-monotone`, Results, "RQ3"): the value of
 the recursion does not decrease when clusters are added to the constraint set. -/

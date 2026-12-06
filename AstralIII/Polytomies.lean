@@ -140,14 +140,16 @@ def eq6Operations (d : ℕ) : ℕ := 6 * d + 3 * d
 computes Eq. 4, and takes between `d` and `9d` operations. The lemma defines `QI(T, M)` as "twice
 the number of quartet tree topologies shared" between trees that include only `T` and only `M`; that
 description is not what Eq. 4 computes (`eq4_not_twice`), and the lemma is read for Eq. 4, whose
-cost it is about (the report, E-item). -/
+cost it is about (the report, E-item). The mathematical content is `eq6`; the bounds on the count hold
+by the definition of `eq6Operations`, which charges what Eqs. 5-6 enumerate. -/
 theorem lemma1 {d : ℕ} (a b c : Fin d → ℕ) :
     qiEq4 a b c = qiEq6 a b c ∧ d ≤ eq6Operations d ∧ eq6Operations d ≤ 9 * d := by
   refine ⟨eq6 a b c, ?_, ?_⟩ <;> unfold eq6Operations <;> omega
 
 /-- **Eq. 4 takes `Θ(d³)`** (`lemma1:speedup`, "Computing Eq. 6 instead of Eq. 4 clearly reduces the
 running time to `Θ(d)` instead of `Θ(d³)`"; "ASTRAL-II requires `Θ(d³)` time for computing
-`QI(.)`"): for `d ≥ 3`, `d³/9 ≤ d(d - 1)(d - 2) ≤ d³`. -/
+`QI(.)`"): for `d ≥ 3`, `d³/9 ≤ d(d - 1)(d - 2) ≤ d³`, where `d(d - 1)(d - 2)` is the number of terms of
+Eq. 4 (`eq4Operations`). -/
 theorem eq4_cubic {d : ℕ} (hd : 3 ≤ d) : d ^ 3 ≤ 9 * eq4Operations d ∧ eq4Operations d ≤ d ^ 3 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hd
   unfold eq4Operations
@@ -255,25 +257,26 @@ theorem degree_sum_gt_bipartitions :
   rw [N_eq_image hT h4 0, sum_image (nodeOfSide_injOn hT h4 0)]
   decide
 
-/-- The operations of scoring one tripartition against the gene trees with Eq. 6: Eqs. 5-6 at every
-node of every gene tree. -/
+/-- The operations of scoring one tripartition against the gene trees with Eq. 6: at every node of
+every gene tree, the sizes `aᵢ, bᵢ, cᵢ` of the intersections with its parts (one operation per part, in
+a traversal of the tree), then Eqs. 5-6. -/
 def scoreOperations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) : ℕ :=
-  ∑ i, ∑ M ∈ N (𝒯 i), eq6Operations #M
+  ∑ i, ∑ M ∈ N (𝒯 i), (#M + eq6Operations #M)
 
 /-- **Corollary 2** (`cor2`, Zhang et al. 2018, Corollary 2: "Scoring a tripartition (i.e., computing
 `w`) can be done in `O(nk)`"). With `k` unrooted gene trees on `n` species, scoring a tripartition by
-Eq. 6 at every node takes at most `36 nk` operations. -/
+Eq. 6 at every node takes at most `40 nk` operations. -/
 theorem corollary2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) :
-    scoreOperations 𝒯 ≤ 36 * Fintype.card L * k := by
+    scoreOperations 𝒯 ≤ 40 * Fintype.card L * k := by
   unfold scoreOperations eq6Operations
-  calc ∑ i, ∑ M ∈ N (𝒯 i), (6 * #M + 3 * #M) = ∑ i, 9 * ∑ M ∈ N (𝒯 i), #M := by
+  calc ∑ i, ∑ M ∈ N (𝒯 i), (#M + (6 * #M + 3 * #M)) = ∑ i, 10 * ∑ M ∈ N (𝒯 i), #M := by
         refine sum_congr rfl fun i _ => ?_
         rw [mul_sum]
         exact sum_congr rfl fun M _ => by ring
-    _ ≤ ∑ i, 9 * #(𝒯 i) := sum_le_sum fun i _ => Nat.mul_le_mul_left _ (degree_sum_le (h𝒯 i))
-    _ ≤ ∑ _i : Fin k, 9 * (4 * Fintype.card L) :=
+    _ ≤ ∑ i, 10 * #(𝒯 i) := sum_le_sum fun i _ => Nat.mul_le_mul_left _ (degree_sum_le (h𝒯 i))
+    _ ≤ ∑ _i : Fin k, 10 * (4 * Fintype.card L) :=
         sum_le_sum fun i _ => Nat.mul_le_mul_left _ (card_le_of_isUnrootedTree (h𝒯 i))
-    _ = 36 * Fintype.card L * k := by
+    _ = 40 * Fintype.card L * k := by
         rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
         ring
 

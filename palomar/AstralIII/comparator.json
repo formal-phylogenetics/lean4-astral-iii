@@ -11,10 +11,16 @@
     "AstralIIIChallenge.theorem1_astral3",
     "AstralIIIChallenge.U_bound",
     "AstralIIIChallenge.not_le_alpha_valpha",
+    "AstralIIIChallenge.not_ualpha_ge",
+    "AstralIIIChallenge.alpha_prune_wrong",
     "AstralIIIChallenge.eq4_not_twice",
     "AstralIIIChallenge.polytree_edges_gt"
   ],
   "definition_names": [],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
   "enable_nanoda": true
 }

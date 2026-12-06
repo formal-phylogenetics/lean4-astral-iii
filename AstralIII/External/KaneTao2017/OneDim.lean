@@ -191,13 +191,19 @@ theorem one_dim {a b c : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1
     linarith
   exact kt_one_dim_interior ha0 ha1' hb0 hb1' hc0 hc1'
 
-/-- Equality at `(2/3, 2/3, 2/3)` (`kanetao:abc`, Kane, Tao 2017, after inequality (4)): it fails
-for any exponent `q > p` in place of `p`. -/
+/-- Equality at `(2/3, 2/3, 2/3)` (`kanetao:abc`, Kane, Tao 2017, after inequality (4)). -/
 theorem one_dim_eq : 3 * ((2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3)) ^ (1 / p) = 1 := by
   have h : (2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3) = ((3 : ℝ) ^ p)⁻¹ := by
     rw [kt_three_rpow_p]; norm_num
   rw [h, inv_rpow (by positivity), ← rpow_mul (by norm_num), mul_one_div_cancel kt_p_pos.ne',
     rpow_one]
   norm_num
+
+/-- **The exponent of the inequality is the best** (`kanetao:abc:sharp`, Kane, Tao 2017, after
+inequality (4): "the final case `(a,b,c) = (2/3,2/3,2/3)` also reveals that the inequality fails if `p`
+is replaced by any quantity larger than `log₃(27/4)`"). -/
+theorem one_dim_fails {q : ℝ} (hq : p < q) :
+    1 < 3 * ((2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3)) ^ (1 / q) := by
+  sorry
 
 end External.KaneTao2017

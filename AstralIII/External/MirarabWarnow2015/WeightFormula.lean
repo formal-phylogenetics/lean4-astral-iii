@@ -39,8 +39,7 @@ def WeightFormula (L : Type*) [Fintype L] [DecidableEq L] : Prop :=
       tripartitionWeight (Astral.geneWeight 𝒯) A₁ A₂ A₃ =
         ∑ i, ∑ P ∈ Astral.vertices (𝒯 i), (Astral.qiNode A₁ A₂ A₃ P : ℝ)
 
-/-- For binary gene trees the formula is ASTRAL's, proved in lean4-astral (`astral:supp:W`):
-`WeightFormula` extends a theorem, and is not vacuous. -/
+/-- For binary gene trees the formula is ASTRAL's, proved in lean4-astral (`astral:supp:W`). -/
 theorem weightFormula_of_binary {L : Type*} [Fintype L] [DecidableEq L] {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {A₁ A₂ A₃ : Finset L}
     (h₁₂ : Disjoint A₁ A₂) (h₁₃ : Disjoint A₁ A₃) (h₂₃ : Disjoint A₂ A₃) :

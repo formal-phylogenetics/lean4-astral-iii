@@ -10,7 +10,8 @@ The definitions that the Challenge states its theorems with, between the markers
 (formalize-math-paper, `references/palomar.md`, Section 2): unrooted trees, their nodes and quartet
 trees; the notation of ASTRAL-III (`Y`, `E`, `D`, Eqs. 3, 4 and 6, the recursion `V` and the bound
 `U`); ASTRAL-II's weight formula with polytomies, as a hypothesis; the counts of operations of
-Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; and `V_α`. They are in the
+Lemma 2 and Theorem 1; the outputs of the heuristics that build `X`; `V_α`, `U_α` and the second stage
+of the α-trimming; and the instances of the counterexamples. They are in the
 namespace `AstralIIIChallenge`, with the Challenge's theorems.
 
 This module imports exactly what the Challenge imports: Lean, Mathlib, and nothing from this
@@ -355,6 +356,47 @@ def Valpha {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)
     (ord : Finset L → List (Finset L)) (A : Finset L) : ℝ :=
   valpha (w 𝒯) X α ord A
 
+/-- `V(A, A') = V(A') + V(A - A') + w(A'|A - A'|L - A)`. -/
+def Vsplit {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A A' : Finset L) :
+    WithBot ℝ :=
+  V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)
+
+/-- `U(A, A') = U(A') + U(A - A') + w(A'|A - A'|L - A)`. -/
+def Usplit {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A A' : Finset L) : ℝ :=
+  U 𝒯 A' + U 𝒯 (A \ A') + w 𝒯 A' (A \ A') Aᶜ
+
+/-- `U_α(A, A_j) = min(U(A_j), α V_α(A_j)) + min(U(A - A_j), α V_α(A - A_j)) + w(A_j|A - A_j|L - A)`. -/
+def Ualpha {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ord : Finset L → List (Finset L)) (A Aj : Finset L) : ℝ :=
+  min (U 𝒯 Aj) (α * Valpha 𝒯 X α ord Aj) + min (U 𝒯 (A \ Aj)) (α * Valpha 𝒯 X α ord (A \ Aj)) +
+    w 𝒯 Aj (A \ Aj) Aᶜ
+
+/-- The resolutions of each cluster in the decreasing order of `U(A, Aᵢ)`. -/
+def IsUOrdering {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L))
+    (ord : Finset L → List (Finset L)) : Prop :=
+  IsOrdering X ord ∧ ∀ A, (ord A).Pairwise fun a b => Usplit 𝒯 A b ≤ Usplit 𝒯 A a
+
+/-- The second stage of the α-trimming: the recursion for `V` that skips `A_j` when the best value so
+far is above `U_α(A, A_j)`, or at least `U(A, A_j)`. -/
+def prunedValue {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ordα ordV : Finset L → List (Finset L)) (A : Finset L) : WithBot ℝ :=
+  if #A = 1 then 0 else
+    ((ordV A).filter (· ∈ astralSplits X A)).attach.foldl (fun best A' =>
+      if best ≠ ⊥ ∧ (((Ualpha 𝒯 X α ordα A A'.1 : ℝ) : WithBot ℝ) < best ∨
+          ((Usplit 𝒯 A A'.1 : ℝ) : WithBot ℝ) ≤ best)
+      then best
+      else max best (prunedValue 𝒯 X α ordα ordV A'.1 + prunedValue 𝒯 X α ordα ordV (A \ A'.1) +
+        ((w 𝒯 A'.1 (A \ A'.1) Aᶜ : ℝ) : WithBot ℝ))) ⊥
+termination_by #A
+decreasing_by
+  all_goals
+    have h := (List.mem_filter.1 A'.2).2
+    simp only [decide_eq_true_eq] at h
+    first
+      | exact card_lt_card (mem_filter.1 h).2.2.1
+      | obtain ⟨-, hne, hAC, -⟩ := mem_filter.1 h
+        exact card_lt_card (sdiff_ssubset hAC.subset hne)
+
 end AlphaTrimming
 
 /-- The gene trees of the counterexample, on the species `0, …, 4`. -/
@@ -368,6 +410,25 @@ def cexGenes : Fin 2 → Finset (Finset (Fin 5)) :=
 def cexX : Finset (Finset (Fin 5)) :=
   {{0}, {0, 1}, {0, 1, 2}, {0, 1, 2, 3}, {0, 1, 2, 4}, {0, 1, 3}, {0, 1, 3, 4}, {0, 2, 3, 4},
     {0, 2, 4}, {1}, {1, 2, 3, 4}, {1, 3}, {2}, {2, 3, 4}, {2, 4}, {3}, {3, 4}, {4}}
+
+/-- The gene trees of the six-species counterexample, each given twice. -/
+def cex6Genes : Fin 4 → Finset (Finset (Fin 6)) :=
+  let g₁ : Finset (Finset (Fin 6)) :=
+    {{0, 1}, {2, 3, 4, 5}, {0, 1, 2, 5}, {3, 4}, {0, 1, 3, 4}, {2, 5}, {0}, {1, 2, 3, 4, 5}, {1},
+      {0, 2, 3, 4, 5}, {2}, {0, 1, 3, 4, 5}, {3}, {0, 1, 2, 4, 5}, {4}, {0, 1, 2, 3, 5}, {5},
+      {0, 1, 2, 3, 4}}
+  let g₂ : Finset (Finset (Fin 6)) :=
+    {{0, 1, 4}, {2, 3, 5}, {0, 1, 4, 5}, {2, 3}, {1, 4}, {0, 2, 3, 5}, {0}, {1, 2, 3, 4, 5}, {1},
+      {0, 2, 3, 4, 5}, {2}, {0, 1, 3, 4, 5}, {3}, {0, 1, 2, 4, 5}, {4}, {0, 1, 2, 3, 5}, {5},
+      {0, 1, 2, 3, 4}}
+  ![g₁, g₁, g₂, g₂]
+
+/-- The constraint set of the six-species counterexample. -/
+def cex6X : Finset (Finset (Fin 6)) :=
+  {{0}, {0, 1}, {0, 1, 2, 3}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3},
+    {0, 1, 3, 4, 5}, {0, 1, 3, 5}, {0, 1, 5}, {0, 2}, {0, 2, 3, 4}, {0, 2, 3, 4, 5}, {0, 2, 4}, {1},
+    {1, 2, 3, 4, 5}, {1, 3, 4, 5}, {1, 3, 5}, {1, 5}, {2}, {2, 3, 4}, {2, 3, 4, 5}, {2, 4},
+    {2, 4, 5}, {3}, {4}, {4, 5}, {5}}
 
 end AstralIIIChallenge
 -- END SHARED DEFINITIONS
