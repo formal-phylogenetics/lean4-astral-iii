@@ -68,6 +68,77 @@ theorem alpha_prune_wrong :
 
 variable {L : Type*} [Fintype L] [DecidableEq L]
 
+/-! ### The fold of `V_α` for `α ≥ 1` -/
+
+/-- For `α ≥ 1`, the fold of `V_α` never goes below a nonnegative starting value. -/
+theorem al_le_foldl {β : Type*} {α : ℝ} (hα : 1 ≤ α) (g : β → ℝ) (l : List β) {c : ℝ}
+    (hc : 0 ≤ c) : c ≤ l.foldl (fun cur x => if α * cur < g x then g x else cur) c := by
+  induction l generalizing c with
+  | nil => exact le_rfl
+  | cons x l ih =>
+    simp only [List.foldl_cons]
+    have h1 : c ≤ if α * c < g x then g x else c := by
+      split_ifs with h
+      · nlinarith
+      · exact le_rfl
+    exact h1.trans (ih (hc.trans h1))
+
+/-- For `α ≥ 1`, every value met by the fold of `V_α` is at most `α` times its result: an accepted
+value is at most the result, and a rejected one at most `α` times the value at that point. -/
+theorem al_le_alpha_mul_foldl {β : Type*} {α : ℝ} (hα : 1 ≤ α) (g : β → ℝ) (l : List β) {c : ℝ}
+    (hc : 0 ≤ c) :
+    ∀ x ∈ l, g x ≤ α * l.foldl (fun cur x => if α * cur < g x then g x else cur) c := by
+  induction l generalizing c with
+  | nil => simp
+  | cons x l ih =>
+    intro y hy
+    simp only [List.foldl_cons]
+    have h1 : c ≤ if α * c < g x then g x else c := by
+      split_ifs with h
+      · nlinarith
+      · exact le_rfl
+    have hx : g x ≤ α * if α * c < g x then g x else c := by
+      split_ifs with h
+      · have hg : 0 ≤ g x := (mul_nonneg (by linarith) hc).trans h.le
+        nlinarith [mul_le_mul_of_nonneg_right hα hg]
+      · exact not_lt.1 h
+    generalize (if α * c < g x then g x else c) = c' at h1 hx ⊢
+    have h0 : 0 ≤ c' := hc.trans h1
+    have hf := al_le_foldl hα g l h0
+    rcases List.mem_cons.1 hy with rfl | hy
+    · exact hx.trans (mul_le_mul_of_nonneg_left hf (by linarith))
+    · exact ih h0 y hy
+
+/-- For `α ≥ 1`, `V_α ≥ 0`. -/
+theorem al_valpha_nonneg (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
+    {α : ℝ} (hα : 1 ≤ α) (ord : Finset L → List (Finset L)) (A : Finset L) :
+    0 ≤ valpha wt X α ord A := by
+  by_cases h1 : #A = 1
+  · rw [al_valpha_of_card_eq_one _ _ _ _ h1]
+  · rw [al_valpha_of_card_ne_one _ _ _ _ h1]
+    exact al_le_foldl hα (fun A' => valpha wt X α ord A' + valpha wt X α ord (A \ A') +
+      wt A' (A \ A') Aᶜ) _ le_rfl
+
+/-- For `α ≥ 1`, `V_α(A, A') ≤ α V_α(A)` for every resolution `A'` of `A`. -/
+theorem al_valphaSplit_le {wt : Finset L → Finset L → Finset L → ℝ} {X : Finset (Finset L)}
+    {α : ℝ} (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord)
+    {A A' : Finset L} (hs : A' ∈ astralSplits X A) :
+    valpha wt X α ord A' + valpha wt X α ord (A \ A') + wt A' (A \ A') Aᶜ ≤
+      α * valpha wt X α ord A := by
+  have h1 : #A ≠ 1 := by
+    have := card_lt_of_mem_astralSplits hs
+    have := card_pos.2 (mem_filter.1 hs).2.1
+    omega
+  rw [al_valpha_of_card_ne_one wt X α ord h1, al_filter_ord hord]
+  exact al_le_alpha_mul_foldl hα (fun A' => valpha wt X α ord A' + valpha wt X α ord (A \ A') +
+    wt A' (A \ A') Aᶜ) (ord A) le_rfl A' (((hord A).2 A').2 hs)
+
+/-- A value of the recursion at least `0` is a real number. -/
+theorem al_exists_coe_of_nonneg {x : WithBot ℝ} (h : 0 ≤ x) : ∃ a : ℝ, (a : WithBot ℝ) = x := by
+  refine WithBot.ne_bot_iff_exists.1 fun hb => ?_
+  rw [hb] at h
+  exact absurd h (not_le.2 (WithBot.bot_lt_coe 0))
+
 /-- **The bound with the compounded factor** (`Valpha:bounds:corrected`). For `α ≥ 1`, any ordering, and
 a cluster with a tree when every cluster of `X` has one, `V(A) ≤ α^{|A| - 1} V_α(A)`: the factor `α` is
 lost at most once per level of the recursion. -/
@@ -75,7 +146,55 @@ theorem v_le_pow_valpha {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Fins
     (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) (hX : IsResolvable X)
     {A : Finset L} (hA : ∃ R, IsBinaryClusterTree X A R) :
     V 𝒯 X A ≤ ((α ^ (#A - 1) * Valpha 𝒯 X α ord A : ℝ) : WithBot ℝ) := by
-  sorry
+  induction hn : #A using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+  subst hn
+  by_cases h1 : #A = 1
+  · rw [V, recValue_of_card_eq_one _ _ h1, Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, mul_zero,
+      WithBot.coe_zero]
+  rw [V, recValue_of_card_ne_one _ _ h1]
+  refine Finset.sup_le fun A' hs => ?_
+  obtain ⟨hAX, hne, hsub, hcX⟩ := mem_filter.1 hs
+  have hc1 := card_lt_of_mem_astralSplits hs
+  have hc2 := card_sdiff_lt_of_mem_astralSplits hs
+  have hp1 := card_pos.2 hne
+  have hp2 : 0 < #(A \ A') := card_pos.2 (sdiff_nonempty.2 fun h => hsub.2 h)
+  obtain ⟨R₁, hR₁⟩ := hX A' hAX
+  obtain ⟨R₂, hR₂⟩ := hX _ hcX
+  have e1 := ih _ hc1 ⟨R₁, hR₁⟩ rfl
+  have e2 := ih _ hc2 ⟨R₂, hR₂⟩ rfl
+  rw [V] at e1 e2
+  obtain ⟨v₁, hv₁⟩ := al_exists_coe_of_nonneg (al_recValue_nonneg (al_w_nonneg 𝒯) hR₁)
+  obtain ⟨v₂, hv₂⟩ := al_exists_coe_of_nonneg (al_recValue_nonneg (al_w_nonneg 𝒯) hR₂)
+  rw [← hv₁] at e1 ⊢
+  rw [← hv₂] at e2 ⊢
+  rw [WithBot.coe_le_coe] at e1 e2
+  norm_cast
+  have hfold := al_valphaSplit_le (wt := w 𝒯) hα hord hs
+  have va₁ := al_valpha_nonneg (w 𝒯) X hα ord A'
+  have va₂ := al_valpha_nonneg (w 𝒯) X hα ord (A \ A')
+  have hw := al_w_nonneg 𝒯 A' (A \ A') Aᶜ
+  have k1 : α ^ (#A' - 1) ≤ α ^ (#A - 2) := pow_le_pow_right₀ hα (by omega)
+  have k2 : α ^ (#(A \ A') - 1) ≤ α ^ (#A - 2) := pow_le_pow_right₀ hα (by omega)
+  have k0 : 1 ≤ α ^ (#A - 2) := one_le_pow₀ hα
+  have hpow : α ^ (#A - 1) = α ^ (#A - 2) * α := by
+    rw [← pow_succ]
+    congr 1
+    omega
+  simp only [Valpha] at e1 e2 ⊢
+  rw [hpow]
+  calc v₁ + v₂ + w 𝒯 A' (A \ A') Aᶜ
+      ≤ α ^ (#A - 2) * valpha (w 𝒯) X α ord A' + α ^ (#A - 2) * valpha (w 𝒯) X α ord (A \ A') +
+          α ^ (#A - 2) * w 𝒯 A' (A \ A') Aᶜ := by
+        have := mul_le_mul_of_nonneg_right k1 va₁
+        have := mul_le_mul_of_nonneg_right k2 va₂
+        have := le_mul_of_one_le_left hw k0
+        linarith
+    _ = α ^ (#A - 2) * (valpha (w 𝒯) X α ord A' + valpha (w 𝒯) X α ord (A \ A') +
+          w 𝒯 A' (A \ A') Aᶜ) := by ring
+    _ ≤ α ^ (#A - 2) * (α * valpha (w 𝒯) X α ord A) :=
+        mul_le_mul_of_nonneg_left hfold (by positivity)
+    _ = α ^ (#A - 2) * α * valpha (w 𝒯) X α ord A := by ring
 
 /-- `U_α` with the compounded factor: `min(U(A_j), α^{|A_j| - 1} V_α(A_j)) + min(U(A - A_j),
 α^{|A - A_j| - 1} V_α(A - A_j)) + w(A_j|A - A_j|L - A)`. -/
@@ -92,7 +211,16 @@ theorem ualphaPow_ge (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     {α : ℝ} (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord)
     (hX : IsResolvable X) {A Aj : Finset L} (hj : Aj ∈ astralSplits X A) :
     Vsplit 𝒯 X A Aj ≤ ((UalphaPow 𝒯 X α ord A Aj : ℝ) : WithBot ℝ) := by
-  sorry
+  obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hj
+  have h1 : V 𝒯 X Aj ≤ ((min (U 𝒯 Aj) (α ^ (#Aj - 1) * Valpha 𝒯 X α ord Aj) : ℝ) : WithBot ℝ) := by
+    rw [WithBot.coe_min]
+    exact le_min (U_bound hW 𝒯 h𝒯 X Aj) (v_le_pow_valpha 𝒯 hα hord hX (hX Aj hAX))
+  have h2 : V 𝒯 X (A \ Aj) ≤ ((min (U 𝒯 (A \ Aj))
+      (α ^ (#(A \ Aj) - 1) * Valpha 𝒯 X α ord (A \ Aj)) : ℝ) : WithBot ℝ) := by
+    rw [WithBot.coe_min]
+    exact le_min (U_bound hW 𝒯 h𝒯 X _) (v_le_pow_valpha 𝒯 hα hord hX (hX _ hcX))
+  rw [Vsplit, UalphaPow, WithBot.coe_add, WithBot.coe_add]
+  exact add_le_add (add_le_add h1 h2) le_rfl
 
 /-- The gene tree of the counterexample without resolvability: the binary tree on five species with
 the splits `02|134` and `024|13`. -/
@@ -136,6 +264,28 @@ decreasing_by
   · exact card_lt_of_mem_astralSplits h.2
   · exact card_sdiff_lt_of_mem_astralSplits h.2
 
+/-- `g(A) ≤ V(A)` on a cluster with a tree, when every cluster of `X` has one: `g` is the weight of
+one tree built from resolutions. -/
+theorem al_gHeur_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Finset L)}
+    (hX : IsResolvable X) (choose : Finset L → Finset L) {A : Finset L}
+    (hA : ∃ R, IsBinaryClusterTree X A R) :
+    ((gHeur 𝒯 X choose A : ℝ) : WithBot ℝ) ≤ V 𝒯 X A := by
+  induction hn : #A using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+  by_cases h : #A ≠ 1 ∧ choose A ∈ astralSplits X A
+  · rw [gHeur, dite_eq_left h]
+    obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 h.2
+    have e1 := ih _ (hn ▸ card_lt_of_mem_astralSplits h.2) (hX _ hAX) rfl
+    have e2 := ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits h.2) (hX _ hcX) rfl
+    rw [V, recValue_of_card_ne_one _ _ h.1]
+    refine le_trans ?_ (le_sup h.2)
+    rw [V] at e1 e2
+    push_cast
+    exact add_le_add (add_le_add e1 e2) le_rfl
+  · rw [gHeur, dite_eq_right h, WithBot.coe_zero]
+    obtain ⟨R, hR⟩ := hA
+    exact al_recValue_nonneg (al_w_nonneg 𝒯) hR
+
 /-- **The heuristic `α` is at least `1`** (`alpha:heuristic`: "While any choice of `α ≥ 1` would
 guarantee ..., we have empirically selected a heuristic to choose `α`. We set `α = U(L)/g(L)`"). When
 every cluster of `X` and `L` have trees, `g(L) ≤ V(L) ≤ U(L)`, so `α = U(L)/g(L) ≥ 1` when `g(L) > 0`
@@ -146,7 +296,11 @@ theorem alpha_heuristic (hW : External.MirarabWarnow2015.WeightFormula L) {k : �
     (hchoose : IsUChoice 𝒯 X choose) :
     ((gHeur 𝒯 X choose univ : ℝ) : WithBot ℝ) ≤ V 𝒯 X univ ∧ V 𝒯 X univ ≤ ((U 𝒯 univ : ℝ) : WithBot ℝ) ∧
       (0 < gHeur 𝒯 X choose univ → 1 ≤ U 𝒯 univ / gHeur 𝒯 X choose univ) := by
-  sorry
+  have hg := al_gHeur_le 𝒯 hX choose hL
+  have hV := U_bound hW 𝒯 h𝒯 X univ
+  refine ⟨hg, hV, fun hpos => ?_⟩
+  rw [le_div_iff₀ hpos, one_mul]
+  exact WithBot.coe_le_coe.1 (hg.trans hV)
 
 end AstralIII
 
