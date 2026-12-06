@@ -31,8 +31,8 @@ Status of the formalization:
 - The Challenge, `palomar/AstralIII/Challenge.lean`, restates the main results; Comparator accepts the
   Solution.
 - No statement of the paper had to change but the obvious misprints of E4, E6 and E8, formalized in
-  their intended reading, and the claims shown false (E2, E12-E14), which are formalized as
-  counterexamples with their correct versions.
+  their intended reading, and the claims shown false (E2, E12-E14, E15), which are formalized as
+  counterexamples, with their correct versions.
 - Every proof follows the paper's argument (Section 7).
 
 ## 1. Summary
@@ -41,7 +41,7 @@ Status of the formalization:
 | --- | --- |
 | Errors | E2: `QI(T, M)` is not twice the number of quartet trees shared by trees that include only `T` and only `M`. E8: Eq. 7 lacks the factor `1/2` of Eq. 3. E12: `V(A) ≤ α V_α(A)` is false. E13: `U_α(A, A_j) ≥ V(A, A_j)` is false. E14: the second stage of the α-trimming can skip the optimal resolution, so "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. |
 | Gaps | E9: the polytree has at most `D` edges only when the gene trees are rooted at one species. E10: Theorem 1's proof does not count the search for the tripartitions of `Y`. E11: Appendix B.2's "Clearly, `V(Z) ≤ U(Z)`", and its last equation, which uses another scale for `w`. E15: the reason given for the FN rate equalling the normalized RF distance. |
-| Missing hypotheses | E12: `V_α(A) ≤ V(A)` needs every cluster of `X` to have a tree in `X` (Section 4). |
+| Missing hypotheses | E12: `V_α(A) ≤ V(A)`, and "`α = 1` reproduces the recursion", need every cluster of `X` to have a tree in `X` (Section 4). |
 | Redundant hypotheses | None found among the paper's statements. |
 | Use of cited results | E3: reference [27] does not state the four-taxon fact it is cited for. Kane and Tao [28], ASTRAL [21], ASTRAL-II [22] and Lafond and Scornavacca [26] are applied correctly. |
 | Misprints and typos | E1: the root tripartitions are not in `Y` as defined. E4: Corollary 1's two cases are swapped. E6: "smallest threshold" for "largest". E5, E7, E16: other slips. |
@@ -88,6 +88,12 @@ other result, the running times and the counterexamples included, holds without 
 
 The other citations (the empirical literature, simulation and inference software, data) give context
 and are not used in proofs.
+
+Kane and Tao's paper has slips that do not affect its theorem or the formalization, which proves its
+one-dimensional inequality by another argument: the equality cases of (4) list `(0,1,1)` twice for
+`(1,1,0)`; "`|S|`" stands for `|X|` in the sharpness computation; `x ↦ x + x^{1-p}` decreases then
+increases, the reverse of what is said, with the same conclusion; the bounds of the region of
+`(x, y, z)` should have the exponent `1/p`; `u ↦ 1 + (u/2)^{1/(p-1)}` is `1` at `u = 0`, not `0`.
 
 ## 3. Errors and gaps in the paper
 
@@ -141,9 +147,14 @@ as a parameter, and the defaults of Algorithm S1 in [`card_X_le_default`](../../
 ### E6. "New search space": the threshold
 
 "We find the smallest threshold `q` such that `∑_{i=1}^q dᵢ² ≤ cn`" (also in Appendix A.3): the
-smallest such `q` is `0` ([`smallest_threshold`](../../AstralIII/SearchSpace.lean)), for which no
-polytomy is resolved by caterpillars. The largest is meant; the bound
-[`card_X_le`](../../AstralIII/SearchSpace.lean) holds for every set of polytomies whose squared degrees
+partial sums increase with `q`, so the smallest such `q` is `0`
+([`smallest_threshold`](../../AstralIII/SearchSpace.lean)), for which no polytomy is resolved by
+caterpillars. The largest is meant; the bound [`card_X_le`](../../AstralIII/SearchSpace.lean) holds for
+every set of polytomies whose squared degrees add up to at most `cn`. In the same paragraph, "To have
+`|X| = O(n)`" means `O(n)` per consensus tree and round, and "no more than `O(d) = O(n)` bipartitions"
+comes from `∑ dᵢ² ≤ cn`, not from one polytomy's degree. Algorithm S1 selects the polytomies by
+"degree ≥ POLYLIMIT", a constant it does not list; with ties among the degrees this can select another
+set than `d₁ … d_q`, which the bound covers as long as the squared degrees of the selected polytomies
 add up to at most `cn`.
 
 ### E7. "Efficient handling of Polytomies": the sum of degrees
@@ -165,7 +176,9 @@ partitions ([`eq7`](../../AstralIII/Polytree.lean)). Lemma 2's cost is unaffecte
 "The polytree will include no more than `D` edges." The clusters of an unrooted gene tree are those of
 a rooting of it, and ASTRAL-II roots the gene trees "arbitrarily". With gene trees rooted at different
 species the bound fails: two copies of `01|23`, rooted at `0` and at `3`, give a polytree with `8`
-edges, and `D = 6` ([`polytree_edges_gt`](../../AstralIII/Polytree.lean)). With every gene tree rooted at
+edges, and `D = 6` ([`polytree_edges_gt`](../../AstralIII/Polytree.lean)); `n` copies of the star tree on
+`n` species, rooted at the `n` species, give `D = n` and `n(n - 1)` edges, so that no bound in `D` holds
+([`polytree_edges_star`](../../AstralIII/Polytree.lean)). With every gene tree rooted at
 one species `r`, a cluster with children determines the node of its gene tree whose other sides are
 its children, and the bound holds ([`polytree_edges_le`](../../AstralIII/Polytree.lean)); so does
 Lemma 2 ([`lemma2`](../../AstralIII/Polytree.lean), between `D` and `13D` operations), which the
@@ -197,7 +210,9 @@ holds in its own scale ([`appB_scale`](../../AstralIII/Trimming.lean), [`U_bound
 ### E12. Two-staged α-trimming: `V_α(A) ≤ V(A) ≤ α V_α(A)`
 
 "Observe that `V_α(A) ≤ V(A) ≤ α V_α(A)`." The first inequality holds when every cluster of `X` has a
-tree in `X` ([`valpha_le`](../../AstralIII/AlphaTrimming.lean); Section 4). The second is false: a
+tree in `X` ([`valpha_le`](../../AstralIII/AlphaTrimming.lean)), and so does "`α = 1` simply reproduces
+our existing dynamic programming" ([`valpha_one`](../../AstralIII/AlphaTrimming.lean)); without it both
+fail (Section 4). The second is false: a
 resolution rejected at one level can lose its factor `α` again where its parent's resolution is
 rejected. With two binary gene trees on five species, eighteen clusters in `X`, `α = 2` and an
 ordering, `V({0,1,2,3}) = 3` and `V_α({0,1,2,3}) = 1`
@@ -205,6 +220,15 @@ ordering, `V({0,1,2,3}) = 3` and `V_α({0,1,2,3}) = 1`
 decreasing `U(A, Aᵢ)` too: on seven species with fifteen gene trees and `α = 11/10`, `V = 143` and
 `V_α = 129` at a cluster of six species (found numerically, not formalized). The correct bound is
 `V(A) ≤ α^{|A|-1} V_α(A)` ([`v_le_pow_valpha`](../../AstralIII/AlphaPruning.lean)).
+
+The first stage has a gap of its own: "When computing `V_α(A)`, for any `i < j`, if `α V_α(A, Aᵢ) ≥
+U(A, A_j)`, then it is guaranteed that `α V_α(A, Aᵢ) ≥ V_α(A, A_j)`, and thus we no longer need to
+recursively compute `V_α(A_j)`". The inequality holds ([`valpha_prune`](../../AstralIII/AlphaTrimming.lean)),
+but skipping `A_j` leaves `V_α(A)` unchanged only when `Aᵢ` was accepted: if `Aᵢ` was rejected, the
+running value can be below `V_α(A, Aᵢ)/α`, and `A_j` could have been accepted (with `α = 2`, values
+`1`, `1.9`, `2.5` and `U(A, A₃) ≤ 3.8`: the third is skipped, and the definition accepts it). The pruned
+first stage then computes another quantity than `V_α`, of which nothing is claimed; the formalization
+states the inequality, and the second stage with `V_α` as defined.
 
 ### E13. `U_α(A, A_j) ≥ V(A, A_j)`
 
@@ -224,21 +248,29 @@ recursion skips `{2}` and returns `24` where `V = 26`
 ([`alpha_prune_wrong`](../../AstralIII/AlphaPruning.lean)). In searches over random instances the value
 at the root, and so the returned tree, was always right: a root split of an optimal tree is rarely
 skipped, since every split of that tree reaches the optimum. With the paper's ordering in both stages,
-wrong values at clusters of seven species appeared with eight species and thirty gene trees (`α =
-11/10`), never at the root. Whether the trimmed recursion can return a suboptimal tree is not settled
-here.
+wrong values at clusters of seven species appeared with eight species and thirty gene trees with
+polytomies (`α = 11/10`: `585` for `588`; and with sixty gene trees and `α = 21/20`: `1017` for `1019`),
+never at the root, and none on five or six species. So the claims fail for an ordering of the first
+stage that the definition allows (formalized), and with the paper's ordering in both stages too
+(numerically, not formalized). Whether the trimmed recursion can return a suboptimal tree is not
+settled here. With the factor `α^{|A_j| - 1}` in place of `α` in `U_α`, the second stage is safe
+([`ualphaPow_ge`](../../AstralIII/AlphaPruning.lean)).
+
+The heuristic `α = U(L)/g(L)` is at least `1` because `g(L) ≤ V(L) ≤ U(L)`, which the paper does not say
+([`alpha_heuristic`](../../AstralIII/AlphaPruning.lean)); it is undefined when `g(L) = 0`.
 
 ### E15. Results: FN rate and normalized RF distance
 
 "FN rate is equivalent to normalized Robinson–Foulds (RF) metric because the ASTRAL species trees are
-fully resolved." The equality needs both trees binary ([`fn_eq_nrf`](../../AstralIII/Evaluation.lean));
-against a reference tree with a polytomy the two differ (against the star tree on four species, the
-binary tree `01|23` has FN rate `0` and normalized RF distance `1`,
-[`fn_ne_nrf`](../../AstralIII/Evaluation.lean)). The simulated species trees are binary, so the claim
+fully resolved." The equality holds when both trees are binary ([`fn_eq_nrf`](../../AstralIII/Evaluation.lean));
+against a reference tree with a polytomy the two can differ (on five species, against the tree with the
+one split `01|234`, the binary tree with the splits `01|234` and `34|012` has FN rate `0` and normalized
+RF distance `1/3`, [`fn_ne_nrf`](../../AstralIII/Evaluation.lean)). The simulated species trees are binary, so the claim
 holds for the paper's simulations.
 
 ### E16. Typos
 
+"for any `(A′|A−A′|L−A′) ∈ Y` and `(A″|A−A″|L−A″) ∈ Y`" (trimming): the third parts are `L − A`;
 "ATRAL-II" (four times) and "ATRAL-III" for ASTRAL; "two or leaves in `Z`" for "two or more leaves"
 (Appendix B.2); "simulateds" (Fig. 7) and "gens" (Fig. 5).
 
@@ -246,7 +278,7 @@ holds for the paper's simulations.
 
 | Where | Missing hypothesis | Counterexample without it | In the formalization |
 | --- | --- | --- | --- |
-| `V_α(A) ≤ V(A)` (E12) | Every cluster of `X` has a binary tree with clusters in `X` | A cluster whose resolution has a child with no tree: `V(A, Aᵢ) = ⊥`, while `V_α(A, Aᵢ)` counts that child as `0` | [`IsResolvable`](../../AstralIII/AlphaTrimming.lean), a hypothesis of `valpha_le`, `valpha_one`, `valpha_prune`, `v_le_pow_valpha` |
+| `V_α(A) ≤ V(A)`, and `α = 1` reproduces the recursion (E12) | Every cluster of `X` has a binary tree with clusters in `X` | One binary gene tree on five species, sixteen clusters, in which `{0,2,4}` has no tree: `V({0,2,3,4}) = 1` and `V_α({0,2,3,4}) = 3/2` for `α = 1`, since `V_α` counts `{0,2,4}` as `0` ([`valpha_gt_of_not_resolvable`](../../AstralIII/AlphaPruning.lean)) | [`IsResolvable`](../../AstralIII/AlphaTrimming.lean), a hypothesis of `valpha_le`, `valpha_one`, `valpha_prune`, `v_le_pow_valpha` |
 | Lemma 2 (E9) | The gene trees are rooted at one species | `polytree_edges_gt` | Lemma 2 is stated for that rooting |
 
 ## 5. Redundant hypotheses
