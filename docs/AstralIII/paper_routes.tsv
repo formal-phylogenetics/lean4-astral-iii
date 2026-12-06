@@ -32,16 +32,17 @@ feature1	claim	0	cor1,X:linear
 feature3	claim	0	lemma1,cor2,cor1,X:linear
 X:resolution	claim	0
 X:upgma	claim	0	X:resolution
+X:greedy	claim	0	X:resolution
 X:threshold	claim	0
 X:caterpillar	claim	0	X:resolution
-X:linear	claim	1	X:upgma,X:caterpillar,X:threshold,degree-sum
-X:polytomies	claim	1	X:resolution,degree-sum
+X:linear	claim	1	X:upgma,X:caterpillar,X:threshold
+X:polytomies	claim	1	X:resolution
 eq5	definition	0
 appB:1	claim	1
 appB:2	claim	1
 eq6	claim	1	appB:1,appB:2
 lemma1	lemma	1	eq6,astral2:polytomies
-lemma1:speedup	claim	1	eq6
+lemma1:speedup	claim	1	eq6,lemma1
 degree-sum	claim	1
 degree-sum:counterexample	claim	0
 cor2	corollary	1	lemma1,degree-sum
@@ -52,7 +53,7 @@ eq8	claim	0
 polytree:edges	claim	0
 polytree:edges:counterexample	claim	0
 lemma2	lemma	1	eq7,eq8,polytree:edges,lemma1
-thm1	theorem	1	kane-tao,lemma2,X:linear
+thm1	theorem	1	kane-tao,lemma2,X:linear,astral2:dominated
 thm1:nk	claim	0	thm1,D:linear
 thm1:enumeration	claim	0	thm1
 feature5	claim	0	thm1,lemma2
@@ -62,7 +63,8 @@ U:split	definition	0
 appB:Q	claim	0
 appB:U	definition	0
 appB:4	claim	1
-appB:6	claim	1	appB:4
+appB:5	claim	1
+appB:6	claim	1	appB:4,appB:5
 appB:clearly	claim	0	astral2:polytomies,astral:C-meaning
 U:bound	claim	1	appB:clearly,appB:6
 appB:equality	claim	0	appB:clearly
@@ -96,6 +98,7 @@ kanetao:thm1	theorem	1	kanetao:thm2
 kanetao:exponent	claim	0
 kanetao:sharp	claim	1
 astral2:polytomies	claim	0
+astral2:dominated	claim	0
 astral:thm1	theorem	0
 astral:exact-version	claim	0
 astral:thm2	theorem	0

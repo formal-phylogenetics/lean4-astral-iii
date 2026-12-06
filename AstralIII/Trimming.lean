@@ -637,7 +637,7 @@ theorem appB_five (Z : Finset L) (M : Finset (Finset L)) {d : ℕ} (e : Fin d �
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   ring
 
-/-- **Appendix B.2, (4)-(5)** (`appB:4`, `appB:5`). For a node `M` with pairwise disjoint parts,
+/-- **Appendix B.2, (4) and (5) together.** For a node `M` with pairwise disjoint parts,
 `∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`: with the blocks of `M` numbered, (4)
 (`appB_four`) and (5) (`appB_five`) give the same sum over the ordered triples of distinct blocks. -/
 theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
