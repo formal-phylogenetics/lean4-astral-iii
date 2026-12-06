@@ -3,6 +3,7 @@ module
 public import AstralIII.Defs
 public import AstralIII.AlphaTrimming
 public import AstralIII.Evaluation
+public import AstralIII.AlphaPruning
 
 /-!
 # The Challenge's definitions agree with those of the library
@@ -27,8 +28,9 @@ theorems to the Challenge's statements.
 * The search space: `isResolutionAt_iff`; `Additions.toAstralIII`, the outputs of the heuristics as
   the library's structure, with the same constraint set (`Additions.X_toAstralIII`) and the same
   guarantees (`Additions.isValid_toAstralIII`).
-* The α-trimming: `isOrdering_iff`, `isResolvable_iff`, `valpha_eq`, `Valpha_eq`, and the instance
-  of the counterexample, `cexGenes_eq`, `cexX_eq`.
+* The α-trimming: `isOrdering_iff`, `isResolvable_iff`, `valpha_eq`, `Valpha_eq`; `Vsplit_eq`,
+  `Usplit_eq`, `Ualpha_eq`, `isUOrdering_iff`; the second stage, `prunedValue_eq`; and the instances
+  of the counterexamples, `cexGenes_eq`, `cexX_eq`, `cex6Genes_eq`, `cex6X_eq`.
 -/
 
 @[expose] public noncomputable section
@@ -321,8 +323,52 @@ theorem Valpha_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Fi
   unfold Valpha AstralIII.Valpha
   rw [valpha_eq, w_eq]
 
+theorem Vsplit_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L))
+    (A A' : Finset L) : Vsplit 𝒯 X A A' = AstralIII.Vsplit 𝒯 X A A' := by
+  unfold Vsplit AstralIII.Vsplit
+  rw [V_eq, V_eq, w_eq]
+
+theorem Usplit_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A A' : Finset L) :
+    Usplit 𝒯 A A' = AstralIII.Usplit 𝒯 A A' := by
+  unfold Usplit AstralIII.Usplit
+  rw [U_eq, U_eq, w_eq]
+
+theorem Ualpha_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ord : Finset L → List (Finset L)) (A Aj : Finset L) :
+    Ualpha 𝒯 X α ord A Aj = AstralIII.Ualpha 𝒯 X α ord A Aj := by
+  unfold Ualpha AstralIII.Ualpha
+  rw [U_eq, U_eq, Valpha_eq, Valpha_eq, w_eq]
+
+theorem isUOrdering_iff {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L))
+    (ord : Finset L → List (Finset L)) : IsUOrdering 𝒯 X ord ↔ AstralIII.IsUOrdering 𝒯 X ord := by
+  unfold IsUOrdering AstralIII.IsUOrdering
+  simp only [Usplit_eq]
+  rfl
+
+/-- The second stage of the α-trimming in the Challenge is that of the library. -/
+theorem prunedValue_eq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ordα ordV : Finset L → List (Finset L)) (A : Finset L) :
+    prunedValue 𝒯 X α ordα ordV A = AstralIII.prunedValue 𝒯 X α ordα ordV A := by
+  induction h : #A using Nat.strong_induction_on generalizing A with
+  | _ n ih =>
+    rw [prunedValue, AstralIII.prunedValue]
+    by_cases h1 : #A = 1
+    · rw [ite_eq_left h1, ite_eq_left h1]
+    · rw [ite_eq_right h1, ite_eq_right h1, astralSplits_eq]
+      congr 1
+      funext best A'
+      have hm := (List.mem_filter.1 A'.2).2
+      simp only [decide_eq_true_eq] at hm
+      rw [ih _ (h ▸ Phylogenetics.card_lt_of_mem_astralSplits hm) _ rfl,
+        ih _ (h ▸ Phylogenetics.card_sdiff_lt_of_mem_astralSplits hm) _ rfl,
+        Ualpha_eq, Usplit_eq, w_eq]
+
 theorem cexGenes_eq : cexGenes = AstralIII.cexGenes := rfl
 
 theorem cexX_eq : cexX = AstralIII.cexX := rfl
+
+theorem cex6Genes_eq : cex6Genes = AstralIII.cex6Genes := rfl
+
+theorem cex6X_eq : cex6X = AstralIII.cex6X := rfl
 
 end AstralIIIChallenge
