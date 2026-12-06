@@ -333,8 +333,129 @@ algorithms: the bound on `|X|` holds for all their outputs.
 
 ## 10. The paper in the literature
 
-<Written from the paper's account and a dated search.>
+From the paper's own account and a search made on 2026-12-06 (web search; Crossref, Semantic Scholar
+and arXiv; the GitHub repositories of ASTRAL and ASTER; the papers' texts).
+
+### Before the paper
+
+- **ASTRAL** (Mirarab et al., Bioinformatics 30 (2014) i541,
+  [doi](https://doi.org/10.1093/bioinformatics/btu462)): the dynamic program over clusters for the
+  constrained problem, `O(n²|X|²k)`, and statistical consistency; formalized in
+  [lean4-astral](https://github.com/formal-phylogenetics/lean4-astral). **ASTRAL-II** (Mirarab, Warnow,
+  Bioinformatics 31 (2015) i44, [doi](https://doi.org/10.1093/bioinformatics/btv234)): `O(nk|X|²)`
+  for binary gene trees, polytomies scored in time cubic in their degree (Eq. (3)), heuristics that
+  enlarge `X`.
+- **Kane and Tao** (Electron. J. Combin. 24 (2017) P2.31, [doi](https://doi.org/10.37236/6797),
+  [arXiv:1702.00912](https://arxiv.org/abs/1702.00912)), motivated by ASTRAL: the bound `|X|^{3/p}` on the
+  triples `A = A₁ ⊎ A₂`, sharp; Section 2.
+- **Bryant and Steel**, "Constructing optimal trees from quartets", J. Algorithms 38 (2001) 237
+  ([doi](https://doi.org/10.1006/jagm.2000.1133)): the split-constrained quartet optimization that ASTRAL
+  solves, by a dynamic program, polynomial for bounded degree. ASTRAL-III does not cite it.
+- **Lafond and Scornavacca** ([arXiv:1610.00505](https://arxiv.org/abs/1610.00505); Theoret. Comput.
+  Sci. 769 (2019) 1, [doi](https://doi.org/10.1016/j.tcs.2018.10.005)): the NP-hardness, and ASTRAL with
+  the gene trees' bipartitions as a factor-2 approximation of the minimization version.
+- **ASTRAL-III-beta** (Zhang, Sayyari, Mirarab, RECOMB-CG 2017, LNCS 10562, 53-75,
+  [doi](https://doi.org/10.1007/978-3-319-67979-2_4)): features 3-5 (Lemma 1, the polytree, the first
+  trimming), without the bound on `|X|` and without the α-trimming.
+- The quartet distance between trees of arbitrary degree has earlier algorithms for polytomies
+  (Christiansen et al., Algorithms Mol. Biol. 1 (2006) 16, [doi](https://doi.org/10.1186/1748-7188-1-16);
+  Brodal et al., SODA 2013, [doi](https://doi.org/10.1137/1.9781611973105.130)); Lemma 1 is an
+  inclusion-exclusion formula of its own, for one tripartition against one node.
+
+### Concurrent work
+
+Independent work of 2017-2018 on the same problem used the trivial pair bound: SIESTA (Vachaspati,
+Warnow, BMC Genomics 19 (2018) 252, [doi](https://doi.org/10.1186/s12864-018-4621-1)), which represents
+all optimal trees of these constrained dynamic programs, and SVDquest (Mol. Phylogenet. Evol. 124
+(2018) 122, [doi](https://doi.org/10.1016/j.ympev.2018.03.006)), which runs Bryant and Steel's program
+with other quartet weights. Ivanisvili (Electron. J. Combin. 24 (2017) P2.43,
+[doi](https://doi.org/10.37236/7042)) extended Kane and Tao's bound to partitions into more parts.
+
+### Since the paper
+
+- **The running time.** No later work improves the exponent `1.726`, which is sharp for arbitrary `X`
+  (`External.KaneTao2017.sharp`). ASTRAL-MP (Yin, Zhang, Mirarab, Bioinformatics 35 (2019) 3961,
+  [doi](https://doi.org/10.1093/bioinformatics/btz211)) restates `O((nk)^{1.73} D)` and replaces the
+  construction of `Y` by a randomized test over the `O(|X|²)` pairs, which bears on E10. ASTRAL-Pro
+  (Mol. Biol. Evol. 37 (2020) 3292, [doi](https://doi.org/10.1093/molbev/msaa139)) proves `O(D|X|^{1.73})`
+  by the same argument and calls it "not tight"; FASTRAL (Bioinformatics 37 (2021) 2317,
+  [doi](https://doi.org/10.1093/bioinformatics/btab093)) applies it to its own `X`; Mirarab's chapter
+  ([arXiv:1904.03826](https://arxiv.org/abs/1904.03826); Princeton University Press 2023) states that the
+  program solves the constrained problem optimally in `O(D|X|^{1.726})`. Other clade-constrained programs
+  use the bound (Dollo-CDP, Algorithms Mol. Biol. 19 (2024) 2, [doi](https://doi.org/10.1186/s13015-023-00249-9)).
+- **The trimming.** No work found says that the α-trimming's bounds fail (E12-E14), and none restates
+  them. The trimming is in ASTRAL's code (repository `smirarab/ASTRAL`, `AbstractComputeMinCostTask.java`,
+  version 5.7.8): a greedy descent gives `g(L)`, a first stage computes `V_α` with `α = U(L)/g(L)`, and
+  the exact stage prunes with `min(U, α V_α)`, the paper's `U_α`; the exact mode (`-x`) and ASTRAL-multi
+  run through it. The later implementations do not trim: ASTRAL-MP and ASTRAL-Pro maximize over all
+  resolutions, and ASTER (Zhang, Nielsen, Mirarab, Mol. Biol. Evol. 42 (2025) msaf172,
+  [doi](https://doi.org/10.1093/molbev/msaf172)), ASTRAL-IV and wASTRAL use other algorithms. The authors'
+  conference slides of 2017 say that the refined trimming "improves speed only empirically and slightly".
+- **Contracting low-support branches.** The paper's open question, whether ASTRAL stays consistent
+  with contracted gene trees, has no published answer found; weighted ASTRAL (Zhang, Mirarab, Mol. Biol.
+  Evol. 39 (2022) msac215, [doi](https://doi.org/10.1093/molbev/msac215)) proves consistency for support
+  weighting, as a replacement for contraction.
+- **Corrections.** None of ASTRAL-III or its beta version (Crossref; the corresponding author's page of
+  corrigenda).
+
+### Formalizations
+
+None of ASTRAL-III, of quartet-based species tree programs or of Kane and Tao's bound outside this
+collection (searches of GitHub, the Lean Zulip archive and the Archive of Formal Proofs). In the
+collection, lean4-astral formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii is
+formalizing ASTRAL-II.
 
 ## 11. What's next
 
-<Open directions, simpler proofs, the formalization.>
+### Open directions
+
+- **Is the trimmed recursion exact?** The guarantees that the paper gives for the α-trimming are false
+  (E12-E14), and the trimming is in ASTRAL's code, in its exact mode too (Section 10). In all the
+  searches made here the value at the root, and so the returned tree, was optimal, while values at
+  inner clusters were wrong, with the paper's ordering in both stages and fixed `α`. Two questions follow:
+  whether some instance makes the implemented algorithm, with `α = U(L)/g(L)`, return a suboptimal tree;
+  and which trimming is both safe and effective. The factor `α^{|A|-1}` makes the second stage safe
+  (`ualphaPow_ge`) but prunes little on large clusters; a bound that tracks the losses of the first stage
+  cluster by cluster would keep more of the pruning.
+- **`|Y|` for the constraint sets that ASTRAL builds.** Kane and Tao's exponent is sharp for arbitrary
+  families, through all the sets of size `n/3` and `2n/3`; the sets that ASTRAL builds are the clusters of
+  `O(1)` trees per gene tree, and the paper observes `|Y|` near `|X|^{1.11}`. A bound on `|Y|` in terms of
+  `n`, `k` and the number of trees that `X` comes from would sharpen Theorem 1; ASTRAL-Pro calls its
+  analysis "not tight".
+- **Finding `Y`.** Theorem 1 needs the tripartitions of `Y` found in `O(D|Y|)` (E10). An output-sensitive
+  enumeration of the pairs `A' ⊂ A` with `A', A - A' ∈ X`, or a lower bound for it, would settle the
+  running time; ASTRAL-MP's randomized test still examines `O(|X|²)` pairs.
+- **Consistency with contracted gene trees**, the paper's open question (Discussion), is open; the
+  catalogue of open questions of the collection records it, with a draft partial answer.
+
+### Simpler proofs
+
+- **Kane and Tao's inequality (4).** Their proof finds the critical points of a function of three
+  variables on a compact region and evaluates one of them numerically. Gibbs' inequality reduces (4) to
+  the entropy inequality `∑ₘ h(qₘ) ≥ p H(q)` on the simplex, which is separable; its summand is convex then
+  concave, which reduces it to one variable, where the derivative has a factor linear in the variable.
+  The proof needs no numerical evaluation beyond `log₃(3/2)`-type constants, and is checked in Lean
+  ([`Entropy.lean`](../../AstralIII/External/KaneTao2017/Entropy.lean)). It also shows where the exponent
+  `p` comes from: the equality of the entropy inequality at the uniform distribution.
+- **Sharpness.** Elementary bounds on binomial coefficients replace Stirling's formula
+  ([`Sharpness.lean`](../../AstralIII/External/KaneTao2017/Sharpness.lean)).
+- **`V(Z) ≤ U(Z)`.** Appendix B.2's "Clearly" is an injection: each node of a rooted tree on `Z` to which
+  a quartet tree maps gives a tripartition of `Q(Z)` with that quartet tree, the one whose pair is the
+  cherry that the node does not split ([`appB_clearly`](../../AstralIII/Trimming.lean)).
+
+### The formalization
+
+- The hypothesis `WeightFormula` (Section 2) goes once lean4-astral-ii is published: this repository will
+  require it and prove `WeightFormula` from its theorem. lean4-astral's proof of `supp_W` uses the
+  binarity of the gene trees only through `IsUnrootedTree`, so the formula for unrooted gene trees follows
+  by its argument.
+- General facts proved here belong higher in the collection: the nodes of a tree through its sides and
+  the degree sum ([`Trees.lean`](../../AstralIII/Trees.lean), [`degree_sum_le`](../../AstralIII/Polytomies.lean)),
+  the bound `#T ≤ 4n`, and the sides that a resolution adds
+  ([`card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean)), in lean4-phylogenetics; Kane and
+  Tao's bound, in the hub of combinatorics or in Mathlib, which has additive energy but no bound on the
+  cube.
+- The heuristics of Appendix A (UPGMA, greedy consensus, the sampling) are recorded by their outputs;
+  formalizing them as algorithms would give the bound on `|X|` for ASTRAL-III's actual `X`.
+- The eight-species instances where the paper's ordering in both stages gives wrong values at inner
+  clusters (E14) are not formalized; a certified computation would need the recursion over 254 clusters.
