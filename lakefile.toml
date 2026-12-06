@@ -21,6 +21,12 @@ name = "PhyloSpeciesTree"
 git = "https://github.com/formal-phylogenetics/lean4-phylo-species-tree"
 rev = "c32a1e4224166fe645dc0f034291169ad5df224b"
 
+# ASTRAL (Mirarab et al. 2014), which this paper builds on.
+[[require]]
+name = "Astral"
+git = "https://github.com/formal-phylogenetics/lean4-astral"
+rev = "c11115348625d6d5ef6ddac4ccaf24526cc93424"
+
 # Allman, Degnan, Rhodes 2011, which this paper builds on.
 [[require]]
 name = "Allman2011"
