@@ -13,7 +13,12 @@ in Additional file 1, Appendix B.2.
 * `Q1`, `Q2`: the sets of Appendix B.2, of unordered tripartitions `{{v, w}, {x}, {y}}`, and
   `appB_disjoint`: `Q1(Z) ∩ Q2(Z) = ∅`; `QIset`: `QI` of an unordered tripartition; `Uapp`: the
   appendix's `U(Z) = ∑_g ∑_{M ∈ N(g)} ∑_{T ∈ Q(Z)} QI(T, M)`;
-* `appB_identity` (Appendix B.2, (4)-(5)): `∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`;
+* `appB_identity` (Appendix B.2, (4)-(5)): `∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`,
+  by the appendix's computation over the numbered blocks of `M`: the lines of (4), `appB_split_Q`,
+  `appB_sum_Q1`, `appB_sum_Q2` (sums over `i` and the pairs `{j, k}`), `appB_pairs_half` (to the ordered
+  triples) and `appB_symmetrize`, with `appB_four` their chain, and (5), `appB_five`;
+  `appB_identity_of_count`: the same identity by a direct double count, not used by the paper's
+  results;
   `appB_scale` ((6)): `Uapp(Z) = 2 U(Z)`: the appendix's last step writes `w` for `∑_g ∑_M QI`, which
   is `2w` with Eq. 3; the inequality is unchanged, since `V` scales with `w`;
 * `appB_clearly`: `V(Z) ≤ U(Z)` in the appendix's terms, by the contribution of each quartet tree;
@@ -98,6 +103,18 @@ theorem appB_disjoint (Z : Finset L) : Disjoint (Q1 Z) (Q2 Z) := by
   obtain ⟨-, e | e⟩ := tm_triple_eq hQ' ht.1 hxy' he
   · exact hy' (e.2 ▸ ht.2.2.2.1)
   · exact hy' (e.2 ▸ ht.2.2.1)
+
+private theorem tm_mem_Q1 {Z Q : Finset L} {x y : L} (hQ : #Q = 2) (hxy : x ≠ y) (hx : x ∈ Z)
+    (hy : y ∈ Z) (hxQ : x ∉ Q) (hyQ : y ∉ Q) : {Q, {x}, {y}} ∈ Q1 Z := by
+  refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨hQ, hxy, hx, hy, hxQ, hyQ⟩
+
+private theorem tm_mem_Q2 {Z Q : Finset L} {x y : L} (hQ : #Q = 2) (hQZ : Q ⊆ Z) (hx : x ∈ Z)
+    (hxQ : x ∉ Q) (hy : y ∉ Z) : {Q, {x}, {y}} ∈ Q2 Z := by
+  refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨hQ, hQZ, hx, hxQ, hy⟩
 
 /-- `QI(T, M)` of an unordered tripartition `T`, the average over its numberings (`QI` does not
 depend on the order of the parts of `T`). -/
@@ -218,6 +235,424 @@ private theorem tm_qiNode_pair {Q : Finset L} (hQ : #Q = 2) (x y : L) (M : Finse
       ∑ t ∈ Astral.orderings M, if Q ⊆ t.1 ∧ x ∈ t.2.1 ∧ y ∈ t.2.2 then 1 else 0 :=
   sum_congr rfl fun _ _ => tm_F_pair hQ x y _ _ _
 
+/-- From Eq. 4: `QI((Z|Z|L), M) = 2 ∑ C(zᵢ, 2) zⱼ lₖ + ∑ C(lᵢ, 2) zⱼ zₖ`, by the symmetry of the sum
+over the ordered triples of distinct blocks. -/
+private theorem tm_qiNode_ZZL (Z : Finset L) (M : Finset (Finset L)) :
+    Astral.qiNode Z Z univ M =
+      2 * ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #t.2.2 +
+        ∑ t ∈ Astral.orderings M, (#t.1).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
+  have h2 := tm_sum_orderings_swap M fun a b c => #(Z ∩ a) * (#(Z ∩ b)).choose 2 * #c
+  have h3 := tm_sum_orderings_rotate M fun a b c => (#c).choose 2 * #(Z ∩ a) * #(Z ∩ b)
+  have e1 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * (#(Z ∩ t.2.1)).choose 2 * #t.2.2 =
+      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #t.2.2 := by
+    rw [h2]
+    exact sum_congr rfl fun t _ => by ring
+  have e2 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * #(Z ∩ t.2.1) * (#t.2.2).choose 2 =
+      ∑ t ∈ Astral.orderings M, (#t.1).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
+    rw [← h3]
+    exact sum_congr rfl fun t _ => by ring
+  unfold Astral.qiNode Astral.F
+  simp only [univ_inter, sum_add_distrib]
+  rw [e1, e2]
+  ring
+
+omit [Fintype L] in
+/-- From Eq. 4: `QI((Z|Z|Z), M) = 3 ∑ C(zᵢ, 2) zⱼ zₖ`. -/
+private theorem tm_qiNode_ZZZ (Z : Finset L) (M : Finset (Finset L)) :
+    Astral.qiNode Z Z Z M =
+      3 * ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
+  have h2 := tm_sum_orderings_swap M fun a b c => #(Z ∩ a) * (#(Z ∩ b)).choose 2 * #(Z ∩ c)
+  have h3 := tm_sum_orderings_rotate M fun a b c => (#(Z ∩ c)).choose 2 * #(Z ∩ a) * #(Z ∩ b)
+  have e1 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * (#(Z ∩ t.2.1)).choose 2 * #(Z ∩ t.2.2) =
+      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
+    rw [h2]
+    exact sum_congr rfl fun t _ => by ring
+  have e2 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * #(Z ∩ t.2.1) * (#(Z ∩ t.2.2)).choose 2 =
+      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
+    rw [← h3]
+    exact sum_congr rfl fun t _ => by ring
+  unfold Astral.qiNode Astral.F
+  simp only [sum_add_distrib]
+  rw [e1, e2]
+  ring
+
+/-! ### Appendix B.2, (4) and (5): the appendix's computation
+
+The blocks of `M` are numbered `M₁, …, M_d` by `e`, with `zᵢ = |Z ∩ Mᵢ|` and `lᵢ = |Mᵢ|`. The sums over
+`i ∈ [d]`, `j ∈ [d] - {i}` and `k ∈ [d] - {i} - [j]` (`[j] = {1, …, j}`) run over `i` and the unordered
+pairs `{j, k}` of other indices, written with `j < k`. -/
+
+omit [Fintype L] in
+/-- A sum over the ordered triples of distinct blocks of `M` is the sum over the ordered triples of
+distinct indices of a numbering `e` of the blocks. -/
+private theorem tm_sum_orderings_eq {β : Type*} [AddCommMonoid β] (M : Finset (Finset L)) {d : ℕ}
+    (e : Fin d ≃ M) (g : Finset L → Finset L → Finset L → β) :
+    ∑ t ∈ Astral.orderings M, g t.1 t.2.1 t.2.2 =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j, g (e i).1 (e j).1 (e k).1 := by
+  have hv : ∀ {i j : Fin d}, i ≠ j → (e i).1 ≠ (e j).1 := fun h h' =>
+    h (e.injective (Subtype.ext h'))
+  rw [tr_sum_distinct]
+  symm
+  refine sum_bij (fun t _ => ((e t.1).1, (e t.2.1).1, (e t.2.2).1)) ?_ ?_ ?_ ?_
+  · intro t ht
+    obtain ⟨h1, h2, h3⟩ := (mem_filter.1 ht).2
+    exact mem_filter.2 ⟨mem_product.2 ⟨(e _).2, mem_product.2 ⟨(e _).2, (e _).2⟩⟩,
+      hv h1, hv h2, hv h3⟩
+  · rintro ⟨i, j, l⟩ - ⟨i', j', l'⟩ - h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨h1, h2, h3⟩ := h
+    rw [e.injective (Subtype.ext h1), e.injective (Subtype.ext h2), e.injective (Subtype.ext h3)]
+  · rintro ⟨u₁, u₂, u₃⟩ hu
+    simp only [Astral.orderings, mem_filter, mem_product] at hu
+    obtain ⟨⟨h1, h2, h3⟩, n12, n13, n23⟩ := hu
+    refine ⟨(e.symm ⟨u₁, h1⟩, e.symm ⟨u₂, h2⟩, e.symm ⟨u₃, h3⟩), ?_, ?_⟩
+    · refine mem_filter.2 ⟨mem_univ _, ?_, ?_, ?_⟩ <;> simp [n12, n13, n23]
+    · simp
+  · intro t _
+    rfl
+
+/-- A sum over the ordered pairs of distinct indices of `s` is the sum over the pairs `j < k`, each
+taken in both orders. -/
+private theorem tm_sum_erase_lt {d : ℕ} {β : Type*} [AddCommMonoid β] (s : Finset (Fin d))
+    (g : Fin d → Fin d → β) :
+    ∑ j ∈ s, ∑ k ∈ s.erase j, g j k = ∑ j ∈ s, ∑ k ∈ s.filter (j < ·), (g j k + g k j) := by
+  have hsplit : ∀ j, ∑ k ∈ s.erase j, g j k =
+      ∑ k ∈ s.filter (j < ·), g j k + ∑ k ∈ s.filter (· < j), g j k := by
+    intro j
+    rw [← sum_filter_add_sum_filter_not (s.erase j) (j < ·)]
+    congr 1
+    · congr 1
+      ext k
+      simp only [mem_filter, mem_erase]
+      exact ⟨fun h => ⟨h.1.2, h.2⟩, fun h => ⟨⟨h.2.ne', h.1⟩, h.2⟩⟩
+    · congr 1
+      ext k
+      simp only [mem_filter, mem_erase, not_lt]
+      exact ⟨fun h => ⟨h.1.2, lt_of_le_of_ne h.2 h.1.1⟩, fun h => ⟨⟨h.2.ne, h.1⟩, h.2.le⟩⟩
+  rw [sum_congr rfl fun j _ => hsplit j, sum_add_distrib]
+  simp only [sum_add_distrib]
+  congr 1
+  exact sum_comm' fun j k => by simp only [mem_filter]; tauto
+
+/-- Two placements that exclude each other: the sum of their indicators is the indicator of a set
+of tripartitions that holds exactly one of them. -/
+private theorem tm_ite_add {P₁ P₂ R : Prop} [Decidable P₁] [Decidable P₂] [Decidable R]
+    (hR : R ↔ P₁ ∨ P₂) (hne : ¬ (P₁ ∧ P₂)) :
+    ((if P₁ then 1 else 0) + (if P₂ then 1 else 0) : ℝ) = if R then 1 else 0 := by
+  by_cases h1 : P₁ <;> by_cases h2 : P₂ <;> simp_all
+
+omit [Fintype L] in
+/-- `QI((Q|{x}|{y}), M)` for a pair `Q` and `x ≠ y`, over a numbering `e` of the blocks of `M`: the
+number of indices `i` and pairs `j < k` of other indices with `Q ⊆ Mᵢ` and `x`, `y` in `Mⱼ` and
+`Mₖ`, in either order. -/
+private theorem tm_QIset_pairs {Q : Finset L} {x y : L} (hQ : #Q = 2) (hxy : x ≠ y)
+    (M : Finset (Finset L)) {d : ℕ} (e : Fin d ≃ M) :
+    QIset {Q, {x}, {y}} M = ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·),
+      ((if Q ⊆ (e i).1 ∧ x ∈ (e j).1 ∧ y ∈ (e k).1 then 1 else 0) +
+        (if Q ⊆ (e i).1 ∧ x ∈ (e k).1 ∧ y ∈ (e j).1 then 1 else 0) : ℝ) := by
+  rw [tm_QIset_pair hQ hxy, tm_qiNode_pair hQ, Nat.cast_sum]
+  refine (tm_sum_orderings_eq M e fun B₁ B₂ B₃ =>
+    (((if Q ⊆ B₁ ∧ x ∈ B₂ ∧ y ∈ B₃ then 1 else 0 : ℕ)) : ℝ)).trans ?_
+  refine sum_congr rfl fun i _ => ?_
+  rw [tm_sum_erase_lt]
+  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+
+/-- The tripartitions `{Q, {x}, {y}}` of `Q₁(Z)` with `Q ⊆ B₁`, `x ∈ B₂` and `y ∈ B₃`. -/
+private def tm_Q1at (Z B₁ B₂ B₃ : Finset L) : Finset (Finset (Finset L)) :=
+  (B₁.powersetCard 2 ×ˢ ((Z ∩ B₂) ×ˢ (Z ∩ B₃))).image fun u => {u.1, {u.2.1}, {u.2.2}}
+
+/-- The tripartitions `{Q, {x}, {y}}` of `Q₂(Z)` with `Q ⊆ B₁`, and `x ∈ Z` and `y ∉ Z` one in `B₂` and
+the other in `B₃`. -/
+private def tm_Q2at (Z B₁ B₂ B₃ : Finset L) : Finset (Finset (Finset L)) :=
+  ((Z ∩ B₁).powersetCard 2 ×ˢ ((Z ∩ B₂) ×ˢ (B₃ \ Z) ∪ (Z ∩ B₃) ×ˢ (B₂ \ Z))).image
+    fun u => {u.1, {u.2.1}, {u.2.2}}
+
+omit [Fintype L] in
+private theorem tm_mem_Q1at {Z B₁ B₂ B₃ Q : Finset L} {x y : L} (hQ : #Q = 2) (hxy : x ≠ y)
+    (hx : x ∈ Z) (hy : y ∈ Z) :
+    {Q, {x}, {y}} ∈ tm_Q1at Z B₁ B₂ B₃ ↔
+      (Q ⊆ B₁ ∧ x ∈ B₂ ∧ y ∈ B₃) ∨ (Q ⊆ B₁ ∧ x ∈ B₃ ∧ y ∈ B₂) := by
+  constructor
+  · intro h
+    obtain ⟨⟨Q', x', y'⟩, hu, he⟩ := mem_image.1 h
+    simp only [mem_product, mem_powersetCard, mem_inter] at hu
+    obtain ⟨⟨hQ1, hQ'⟩, ⟨-, hx2⟩, ⟨-, hy3⟩⟩ := hu
+    obtain ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := tm_triple_eq hQ hQ' hxy he.symm
+    · exact Or.inl ⟨hQ1, hx2, hy3⟩
+    · exact Or.inr ⟨hQ1, hy3, hx2⟩
+  · rintro (⟨hQ1, hx2, hy3⟩ | ⟨hQ1, hx3, hy2⟩)
+    · refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
+      simp only [mem_product, mem_powersetCard, mem_inter]
+      exact ⟨⟨hQ1, hQ⟩, ⟨hx, hx2⟩, ⟨hy, hy3⟩⟩
+    · refine mem_image.2 ⟨(Q, y, x), ?_, by simp only; rw [pair_comm]⟩
+      simp only [mem_product, mem_powersetCard, mem_inter]
+      exact ⟨⟨hQ1, hQ⟩, ⟨hy, hy2⟩, ⟨hx, hx3⟩⟩
+
+omit [Fintype L] in
+private theorem tm_mem_Q2at {Z B₁ B₂ B₃ Q : Finset L} {x y : L} (hQ : #Q = 2) (hQZ : Q ⊆ Z)
+    (hx : x ∈ Z) (hy : y ∉ Z) :
+    {Q, {x}, {y}} ∈ tm_Q2at Z B₁ B₂ B₃ ↔
+      (Q ⊆ B₁ ∧ x ∈ B₂ ∧ y ∈ B₃) ∨ (Q ⊆ B₁ ∧ x ∈ B₃ ∧ y ∈ B₂) := by
+  have hxy : x ≠ y := fun h => hy (h ▸ hx)
+  constructor
+  · intro h
+    obtain ⟨⟨Q', x', y'⟩, hu, he⟩ := mem_image.1 h
+    simp only [mem_product, mem_union, mem_powersetCard, mem_inter, mem_sdiff,
+      subset_inter_iff] at hu
+    obtain ⟨⟨⟨-, hQ1⟩, hQ'⟩, hc⟩ := hu
+    obtain ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := tm_triple_eq hQ hQ' hxy he.symm
+    · rcases hc with ⟨⟨-, hx2⟩, hy3, -⟩ | ⟨⟨-, hx3⟩, hy2, -⟩
+      · exact Or.inl ⟨hQ1, hx2, hy3⟩
+      · exact Or.inr ⟨hQ1, hx3, hy2⟩
+    · rcases hc with ⟨-, -, hy'⟩ | ⟨-, -, hy'⟩
+      · exact absurd hx hy'
+      · exact absurd hx hy'
+  · rintro (⟨hQ1, hx2, hy3⟩ | ⟨hQ1, hx3, hy2⟩)
+    · refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
+      simp only [mem_product, mem_union, mem_powersetCard, mem_inter, mem_sdiff, subset_inter_iff]
+      exact ⟨⟨⟨hQZ, hQ1⟩, hQ⟩, Or.inl ⟨⟨hx, hx2⟩, hy3, hy⟩⟩
+    · refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
+      simp only [mem_product, mem_union, mem_powersetCard, mem_inter, mem_sdiff, subset_inter_iff]
+      exact ⟨⟨⟨hQZ, hQ1⟩, hQ⟩, Or.inr ⟨⟨hx, hx3⟩, hy2, hy⟩⟩
+
+private theorem tm_Q1at_subset {Z B₁ B₂ B₃ : Finset L} (h12 : Disjoint B₁ B₂)
+    (h13 : Disjoint B₁ B₃) (h23 : Disjoint B₂ B₃) : tm_Q1at Z B₁ B₂ B₃ ⊆ Q1 Z := by
+  intro T hT
+  obtain ⟨⟨Q, x, y⟩, hu, rfl⟩ := mem_image.1 hT
+  simp only [mem_product, mem_powersetCard, mem_inter] at hu
+  obtain ⟨⟨hQ1, hQ⟩, ⟨hx, hx2⟩, ⟨hy, hy3⟩⟩ := hu
+  exact tm_mem_Q1 hQ (fun h : x = y => disjoint_left.1 h23 hx2 (h ▸ hy3)) hx hy
+    (fun h => disjoint_left.1 h12 (hQ1 h) hx2) (fun h => disjoint_left.1 h13 (hQ1 h) hy3)
+
+private theorem tm_Q2at_subset {Z B₁ B₂ B₃ : Finset L} (h12 : Disjoint B₁ B₂)
+    (h13 : Disjoint B₁ B₃) : tm_Q2at Z B₁ B₂ B₃ ⊆ Q2 Z := by
+  intro T hT
+  obtain ⟨⟨Q, x, y⟩, hu, rfl⟩ := mem_image.1 hT
+  simp only [mem_product, mem_union, mem_powersetCard, mem_inter, mem_sdiff,
+    subset_inter_iff] at hu
+  obtain ⟨⟨⟨hQZ, hQ1⟩, hQ⟩, ⟨⟨hx, hx2⟩, -, hy⟩ | ⟨⟨hx, hx3⟩, -, hy⟩⟩ := hu
+  · exact tm_mem_Q2 hQ hQZ hx (fun h => disjoint_left.1 h12 (hQ1 h) hx2) hy
+  · exact tm_mem_Q2 hQ hQZ hx (fun h => disjoint_left.1 h13 (hQ1 h) hx3) hy
+
+omit [Fintype L] in
+/-- `C(|B₁|, 2) |Z ∩ B₂| |Z ∩ B₃|` tripartitions of `Q₁(Z)` sit at `B₁`, `B₂`, `B₃`. -/
+private theorem tm_card_Q1at {Z B₁ B₂ B₃ : Finset L} (h23 : Disjoint B₂ B₃) :
+    #(tm_Q1at Z B₁ B₂ B₃) = (#B₁).choose 2 * #(Z ∩ B₂) * #(Z ∩ B₃) := by
+  rw [tm_Q1at, card_image_of_injOn, card_product, card_product, card_powersetCard, mul_assoc]
+  rintro ⟨Q, x, y⟩ hu ⟨Q', x', y'⟩ hu' he
+  simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard, mem_inter] at hu hu'
+  have hxy : x ≠ y := fun h => disjoint_left.1 h23 hu.2.1.2 (h ▸ hu.2.2.2)
+  obtain ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := tm_triple_eq hu.1.2 hu'.1.2 hxy he
+  · rfl
+  · exact absurd hu'.2.2.2 (disjoint_left.1 h23 hu.2.1.2)
+
+omit [Fintype L] in
+/-- `C(|Z ∩ B₁|, 2) (|Z ∩ B₂| |B₃ - Z| + |Z ∩ B₃| |B₂ - Z|)` tripartitions of `Q₂(Z)` sit at `B₁` and
+`{B₂, B₃}`. -/
+private theorem tm_card_Q2at {Z B₁ B₂ B₃ : Finset L} (h23 : Disjoint B₂ B₃) :
+    #(tm_Q2at Z B₁ B₂ B₃) =
+      (#(Z ∩ B₁)).choose 2 * (#(Z ∩ B₂) * #(B₃ \ Z) + #(Z ∩ B₃) * #(B₂ \ Z)) := by
+  have hdisj : Disjoint ((Z ∩ B₂) ×ˢ (B₃ \ Z)) ((Z ∩ B₃) ×ˢ (B₂ \ Z)) :=
+    disjoint_product.2 (Or.inl (h23.mono inter_subset_right inter_subset_right))
+  rw [tm_Q2at, card_image_of_injOn, card_product, card_union_of_disjoint hdisj, card_product,
+    card_product, card_powersetCard]
+  rintro ⟨Q, x, y⟩ hu ⟨Q', x', y'⟩ hu' he
+  simp only [coe_product, coe_union, Set.mem_prod, Set.mem_union, mem_coe, mem_powersetCard,
+    mem_inter, mem_sdiff] at hu hu'
+  have hx : x ∈ Z := by rcases hu.2 with ⟨⟨h, -⟩, -⟩ | ⟨⟨h, -⟩, -⟩ <;> exact h
+  have hy : y ∉ Z := by rcases hu.2 with ⟨-, -, h⟩ | ⟨-, -, h⟩ <;> exact h
+  have hy' : y' ∉ Z := by rcases hu'.2 with ⟨-, -, h⟩ | ⟨-, -, h⟩ <;> exact h
+  have hxy : x ≠ y := fun h => hy (h ▸ hx)
+  obtain ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := tm_triple_eq hu.1.2 hu'.1.2 hxy he
+  · rfl
+  · exact absurd hx hy'
+
+/-- **Appendix B.2, (4), first line** (`appB:4`): the sum over `Q(Z) = Q₁(Z) ∪ Q₂(Z)` is the sum
+over `Q₁(Z)` and the sum over `Q₂(Z)`, which are disjoint (`appB_disjoint`). -/
+theorem appB_split_Q (Z : Finset L) (M : Finset (Finset L)) :
+    ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M = ∑ T ∈ Q1 Z, QIset T M + ∑ T ∈ Q2 Z, QIset T M :=
+  sum_union (appB_disjoint Z)
+
+/-- **Appendix B.2, (4), the sum over `Q₁(Z)`** (`appB:4`):
+`∑_{T ∈ Q₁(Z)} QI(T, M) = ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i} - [j]} C(lᵢ, 2) zⱼ zₖ`, for a node
+`M` with pairwise disjoint blocks numbered by `e`, `zᵢ = |Z ∩ Mᵢ|`, `lᵢ = |Mᵢ|`: a tripartition
+`{{v, w}, {x}, {y}}` of `Q₁(Z)` counts once at the block `i` holding `{v, w}` and the pair `{j, k}` of
+blocks holding `x` and `y`, and `C(lᵢ, 2) zⱼ zₖ` tripartitions of `Q₁(Z)` sit at `i` and `{j, k}`. -/
+theorem appB_sum_Q1 (Z : Finset L) {M : Finset (Finset L)}
+    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) {d : ℕ} (e : Fin d ≃ M) (z l : Fin d → ℕ)
+    (hz : ∀ i, z i = #(Z ∩ (e i).1)) (hl : ∀ i, l i = #(e i).1) :
+    ∑ T ∈ Q1 Z, QIset T M =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·),
+        ((l i).choose 2 : ℝ) * z j * z k := by
+  have hd : ∀ {i j : Fin d}, i ≠ j → Disjoint (e i).1 (e j).1 := fun h =>
+    hM _ (e _).2 _ (e _).2 fun h' => h (e.injective (Subtype.ext h'))
+  -- each tripartition counts once, at the blocks holding its pair and its singletons
+  have hT : ∀ T ∈ Q1 Z, QIset T M = ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·),
+      (if T ∈ tm_Q1at Z (e i).1 (e j).1 (e k).1 then 1 else 0 : ℝ) := by
+    intro T hT
+    obtain ⟨⟨Q, x, y⟩, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨hQ, hxy, hx, hy, -, -⟩ := ht
+    rw [tm_QIset_pairs hQ hxy M e]
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k hk => ?_
+    exact tm_ite_add (tm_mem_Q1at hQ hxy hx hy)
+      fun h => disjoint_left.1 (hd (mem_filter.1 hk).2.ne) h.1.2.1 h.2.2.1
+  rw [sum_congr rfl hT, sum_comm]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun j hj => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun k hk => ?_
+  obtain ⟨hki, -⟩ := mem_erase.1 (mem_filter.1 hk).1
+  have hjk : j ≠ k := (mem_filter.1 hk).2.ne
+  rw [sum_boole, filter_mem_eq_inter, inter_eq_right.2 (tm_Q1at_subset (hd (mem_erase.1 hj).1.symm)
+    (hd hki.symm) (hd hjk)), tm_card_Q1at (hd hjk), hz, hz, hl]
+  push_cast
+  ring
+
+/-- **Appendix B.2, (4), the sum over `Q₂(Z)`** (`appB:4`):
+`∑_{T ∈ Q₂(Z)} QI(T, M) = ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i} - [j]}
+C(zᵢ, 2) (zⱼ(lₖ - zₖ) + (lⱼ - zⱼ)zₖ)`, for a node `M` with pairwise disjoint blocks numbered by `e`: a
+tripartition `{{v, w}, {x}, {y}}` of `Q₂(Z)` counts once at the block `i` holding `{v, w} ⊆ Z` and the
+pair `{j, k}` of blocks holding `x ∈ Z` and `y ∉ Z`. -/
+theorem appB_sum_Q2 (Z : Finset L) {M : Finset (Finset L)}
+    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) {d : ℕ} (e : Fin d ≃ M) (z l : Fin d → ℕ)
+    (hz : ∀ i, z i = #(Z ∩ (e i).1)) (hl : ∀ i, l i = #(e i).1) :
+    ∑ T ∈ Q2 Z, QIset T M =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·),
+        ((z i).choose 2 : ℝ) * (z j * (l k - z k) + (l j - z j) * z k) := by
+  have hd : ∀ {i j : Fin d}, i ≠ j → Disjoint (e i).1 (e j).1 := fun h =>
+    hM _ (e _).2 _ (e _).2 fun h' => h (e.injective (Subtype.ext h'))
+  -- each tripartition counts once, at the blocks holding its pair and its singletons
+  have hT : ∀ T ∈ Q2 Z, QIset T M = ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·),
+      (if T ∈ tm_Q2at Z (e i).1 (e j).1 (e k).1 then 1 else 0 : ℝ) := by
+    intro T hT
+    obtain ⟨⟨Q, x, y⟩, ht, rfl⟩ := mem_image.1 hT
+    simp only [mem_filter, mem_univ, true_and] at ht
+    obtain ⟨hQ, hQZ, hx, -, hy⟩ := ht
+    rw [tm_QIset_pairs hQ (fun h : x = y => hy (h ▸ hx)) M e]
+    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k hk => ?_
+    exact tm_ite_add (tm_mem_Q2at hQ hQZ hx hy)
+      fun h => disjoint_left.1 (hd (mem_filter.1 hk).2.ne) h.1.2.1 h.2.2.1
+  -- `lₖ - zₖ = |Mₖ - Z|`
+  have hsd : ∀ k, (#((e k).1 \ Z) : ℝ) = l k - z k := fun k => by
+    have h := card_inter_add_card_sdiff (e k).1 Z
+    rw [inter_comm] at h
+    rw [hz, hl, ← h]
+    push_cast
+    ring
+  rw [sum_congr rfl hT, sum_comm]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun j hj => ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun k hk => ?_
+  obtain ⟨hki, -⟩ := mem_erase.1 (mem_filter.1 hk).1
+  have hjk : j ≠ k := (mem_filter.1 hk).2.ne
+  rw [sum_boole, filter_mem_eq_inter, inter_eq_right.2 (tm_Q2at_subset (hd (mem_erase.1 hj).1.symm)
+    (hd hki.symm)), tm_card_Q2at (hd hjk)]
+  push_cast
+  rw [hsd, hsd, hz, hz, hz]
+  ring
+
+/-- **Appendix B.2, (4), from the pairs to the ordered triples** (`appB:4`): for a summand symmetric
+in `j` and `k`, the sum over `k ∈ [d] - {i} - [j]` is half the sum over `k ∈ [d] - {i, j}`. -/
+theorem appB_pairs_half {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (hf : ∀ i j k, f i j k = f i k j) :
+    ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).filter (j < ·), f i j k =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j, f i j k / 2 := by
+  refine sum_congr rfl fun i _ => ?_
+  simp_rw [← sum_div]
+  rw [tm_sum_erase_lt (univ.erase i) (f i)]
+  have h2 : ∀ j k, f i j k + f i k j = 2 * f i j k := fun j k => by rw [← hf]; ring
+  simp only [h2, ← mul_sum]
+  ring
+
+/-- **Appendix B.2, (4), last line** (`appB:4`):
+`∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} C(zᵢ, 2) (zⱼ(lₖ - zₖ) + (lⱼ - zⱼ)zₖ)/2
+= ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} C(zᵢ, 2) zⱼ(lₖ - zₖ)`, by exchanging `j` and `k` in the
+second term. -/
+theorem appB_symmetrize {d : ℕ} (z l : Fin d → ℕ) :
+    ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+        ((z i).choose 2 : ℝ) * (z j * (l k - z k) + (l j - z j) * z k) / 2 =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+        ((z i).choose 2 : ℝ) * z j * (l k - z k) := by
+  refine sum_congr rfl fun i _ => ?_
+  have hswap : ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+      ((z i).choose 2 : ℝ) * ((l j - z j) * z k) =
+      ∑ k ∈ univ.erase i, ∑ j ∈ (univ.erase i).erase k,
+        ((z i).choose 2 : ℝ) * ((l j - z j) * z k) := by
+    refine sum_comm' fun j k => ?_
+    simp only [mem_erase, mem_univ, and_true]
+    exact ⟨fun h => ⟨⟨fun e => h.2.1 e.symm, h.1⟩, h.2.2⟩,
+      fun h => ⟨h.1.2, fun e => h.1.1 e.symm, h.2⟩⟩
+  have hsplit : ∀ j k, ((z i).choose 2 : ℝ) * (z j * (l k - z k) + (l j - z j) * z k) / 2 =
+      (((z i).choose 2 : ℝ) * (z j * (l k - z k)) +
+        ((z i).choose 2 : ℝ) * ((l j - z j) * z k)) / 2 := fun j k => by ring
+  simp only [hsplit, ← sum_div, sum_add_distrib, hswap]
+  rw [← sum_add_distrib, sum_div]
+  refine sum_congr rfl fun j _ => ?_
+  rw [← sum_add_distrib, sum_div]
+  refine sum_congr rfl fun k _ => ?_
+  ring
+
+/-- **Appendix B.2, (4)** (`appB:4`). For a node `M` with pairwise disjoint blocks numbered by `e`,
+`zᵢ = |Z ∩ Mᵢ|` and `lᵢ = |Mᵢ|`,
+`∑_{T ∈ Q(Z)} QI(T, M) = ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} C(lᵢ, 2) zⱼ zₖ/2
++ ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} C(zᵢ, 2) zⱼ(lₖ - zₖ)`: the sum splits over `Q₁(Z)` and
+`Q₂(Z)` (`appB_split_Q`), each is a sum over `i` and the pairs `{j, k}` (`appB_sum_Q1`, `appB_sum_Q2`),
+then over the ordered triples with the factor `1/2` (`appB_pairs_half`), and the second is
+symmetrized (`appB_symmetrize`). -/
+theorem appB_four (Z : Finset L) {M : Finset (Finset L)}
+    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) {d : ℕ} (e : Fin d ≃ M) (z l : Fin d → ℕ)
+    (hz : ∀ i, z i = #(Z ∩ (e i).1)) (hl : ∀ i, l i = #(e i).1) :
+    ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M =
+      ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j, ((l i).choose 2 : ℝ) * z j * z k / 2 +
+        ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+          ((z i).choose 2 : ℝ) * z j * (l k - z k) := by
+  rw [appB_split_Q, appB_sum_Q1 Z hM e z l hz hl, appB_sum_Q2 Z hM e z l hz hl,
+    appB_pairs_half (fun i j k => ((l i).choose 2 : ℝ) * z j * z k) fun i j k => by ring,
+    appB_pairs_half (fun i j k => ((z i).choose 2 : ℝ) * (z j * (l k - z k) + (l j - z j) * z k))
+      fun i j k => by ring, appB_symmetrize]
+
+/-- **Appendix B.2, (5)** (`appB:5`). For a node `M` with blocks numbered by `e`, `zᵢ = |Z ∩ Mᵢ|` and
+`lᵢ = |Mᵢ|`, `QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3 =
+(1/2) ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} (C(lᵢ, 2) zⱼ zₖ + 2 C(zᵢ, 2) zⱼ lₖ)
+- (1/3) ∑_{i ∈ [d]} ∑_{j ∈ [d] - {i}} ∑_{k ∈ [d] - {i,j}} 3 C(zᵢ, 2) zⱼ zₖ`: Eq. 4 for both, with its
+terms split by the part holding the pair and the sums reordered. -/
+theorem appB_five (Z : Finset L) (M : Finset (Finset L)) {d : ℕ} (e : Fin d ≃ M) (z l : Fin d → ℕ)
+    (hz : ∀ i, z i = #(Z ∩ (e i).1)) (hl : ∀ i, l i = #(e i).1) :
+    (QI Z Z univ M : ℝ) / 2 - (QI Z Z Z M : ℝ) / 3 =
+      1 / 2 * ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+          (((l i).choose 2 : ℝ) * z j * z k + 2 * ((z i).choose 2 : ℝ) * z j * l k) -
+        1 / 3 * ∑ i, ∑ j ∈ univ.erase i, ∑ k ∈ (univ.erase i).erase j,
+          3 * ((z i).choose 2 : ℝ) * z j * z k := by
+  obtain rfl : z = fun i => #(Z ∩ (e i).1) := funext hz
+  obtain rfl : l = fun i => #(e i).1 := funext hl
+  have c1 := tm_sum_orderings_eq M e fun B₁ B₂ B₃ => (#(Z ∩ B₁)).choose 2 * #(Z ∩ B₂) * #B₃
+  have c2 := tm_sum_orderings_eq M e fun B₁ B₂ B₃ => (#B₁).choose 2 * #(Z ∩ B₂) * #(Z ∩ B₃)
+  have c3 := tm_sum_orderings_eq M e fun B₁ B₂ B₃ => (#(Z ∩ B₁)).choose 2 * #(Z ∩ B₂) * #(Z ∩ B₃)
+  rw [QI, QI, tm_qiNode_ZZL, tm_qiNode_ZZZ, c1, c2, c3]
+  push_cast
+  simp only [mul_sum, sum_div, ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
+  ring
+
+/-- **Appendix B.2, (4)-(5)** (`appB:4`, `appB:5`). For a node `M` with pairwise disjoint parts,
+`∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`: with the blocks of `M` numbered, (4)
+(`appB_four`) and (5) (`appB_five`) give the same sum over the ordered triples of distinct blocks. -/
+theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
+    (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) :
+    ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M = (QI Z Z univ M : ℝ) / 2 - (QI Z Z Z M : ℝ) / 3 := by
+  rw [appB_four Z hM M.equivFin.symm _ _ (fun _ => rfl) (fun _ => rfl),
+    appB_five Z M M.equivFin.symm _ _ (fun _ => rfl) (fun _ => rfl)]
+  -- the last step of (5), term by term: `C(lᵢ, 2) zⱼ zₖ/2 + C(zᵢ, 2) zⱼ(lₖ - zₖ)` is
+  -- `(C(lᵢ, 2) zⱼ zₖ + 2 C(zᵢ, 2) zⱼ lₖ)/2 - 3 C(zᵢ, 2) zⱼ zₖ/3`
+  simp only [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
+  ring
+
+/-! ### Appendix B.2, (4)-(5) by a direct double count -/
+
 /-- The triples `(Q, x, y)` that give `Q₁(Z)`: distinct `x, y ∈ Z` and a pair `Q` avoiding them. -/
 private def tm_S1 (Z : Finset L) : Finset (Finset L × L × L) :=
   univ.filter fun t : Finset L × L × L =>
@@ -268,7 +703,7 @@ private theorem tm_sum_Q2 {β : Type*} [AddCommMonoid β] (Z : Finset L)
   · rfl
   · exact absurd hx hy'
 
-/-- Appendix B.2, (4), the sum over `Q₁(Z)` with each tripartition counted twice:
+/-- The sum over the triples of `tm_S1 Z`, which counts each tripartition of `Q₁(Z)` twice:
 `∑ C(lᵢ, 2) zⱼ zₖ` over the ordered triples of distinct blocks. -/
 private theorem tm_sum_S1_qiNode (Z : Finset L) {M : Finset (Finset L)}
     (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) :
@@ -291,8 +726,8 @@ private theorem tm_sum_S1_qiNode (Z : Finset L) {M : Finset (Finset L)}
         hQ1, hx2, hy3⟩
   rw [this, card_product, card_product, card_powersetCard, mul_assoc]
 
-/-- Appendix B.2, (4), the sum over `Q₂(Z)`: `∑ C(zᵢ, 2) zⱼ (lₖ - zₖ)` over the ordered triples of
-distinct blocks. -/
+/-- The sum over the triples of `tm_S2 Z`, which counts each tripartition of `Q₂(Z)` once:
+`∑ C(zᵢ, 2) zⱼ (lₖ - zₖ)` over the ordered triples of distinct blocks. -/
 private theorem tm_sum_S2_qiNode (Z : Finset L) {M : Finset (Finset L)}
     (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) :
     ∑ u ∈ tm_S2 Z, Astral.qiNode u.1 {u.2.1} {u.2.2} M =
@@ -313,50 +748,14 @@ private theorem tm_sum_S2_qiNode (Z : Finset L) {M : Finset (Finset L)}
       exact ⟨⟨hQ, hQZ, hx, fun h => disjoint_left.1 d12 (hQ1 h) hx2, hy⟩, hQ1, hx2, hy3⟩
   rw [this, card_product, card_product, card_powersetCard, mul_assoc]
 
-/-- From Eq. 4: `QI((Z|Z|L), M) = 2 ∑ C(zᵢ, 2) zⱼ lₖ + ∑ C(lᵢ, 2) zⱼ zₖ`, by the symmetry of the sum
-over the ordered triples of distinct blocks. -/
-private theorem tm_qiNode_ZZL (Z : Finset L) (M : Finset (Finset L)) :
-    Astral.qiNode Z Z univ M =
-      2 * ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #t.2.2 +
-        ∑ t ∈ Astral.orderings M, (#t.1).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
-  have h2 := tm_sum_orderings_swap M fun a b c => #(Z ∩ a) * (#(Z ∩ b)).choose 2 * #c
-  have h3 := tm_sum_orderings_rotate M fun a b c => (#c).choose 2 * #(Z ∩ a) * #(Z ∩ b)
-  have e1 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * (#(Z ∩ t.2.1)).choose 2 * #t.2.2 =
-      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #t.2.2 := by
-    rw [h2]
-    exact sum_congr rfl fun t _ => by ring
-  have e2 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * #(Z ∩ t.2.1) * (#t.2.2).choose 2 =
-      ∑ t ∈ Astral.orderings M, (#t.1).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
-    rw [← h3]
-    exact sum_congr rfl fun t _ => by ring
-  unfold Astral.qiNode Astral.F
-  simp only [univ_inter, sum_add_distrib]
-  rw [e1, e2]
-  ring
-
-omit [Fintype L] in
-/-- From Eq. 4: `QI((Z|Z|Z), M) = 3 ∑ C(zᵢ, 2) zⱼ zₖ`. -/
-private theorem tm_qiNode_ZZZ (Z : Finset L) (M : Finset (Finset L)) :
-    Astral.qiNode Z Z Z M =
-      3 * ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
-  have h2 := tm_sum_orderings_swap M fun a b c => #(Z ∩ a) * (#(Z ∩ b)).choose 2 * #(Z ∩ c)
-  have h3 := tm_sum_orderings_rotate M fun a b c => (#(Z ∩ c)).choose 2 * #(Z ∩ a) * #(Z ∩ b)
-  have e1 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * (#(Z ∩ t.2.1)).choose 2 * #(Z ∩ t.2.2) =
-      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
-    rw [h2]
-    exact sum_congr rfl fun t _ => by ring
-  have e2 : ∑ t ∈ Astral.orderings M, #(Z ∩ t.1) * #(Z ∩ t.2.1) * (#(Z ∩ t.2.2)).choose 2 =
-      ∑ t ∈ Astral.orderings M, (#(Z ∩ t.1)).choose 2 * #(Z ∩ t.2.1) * #(Z ∩ t.2.2) := by
-    rw [← h3]
-    exact sum_congr rfl fun t _ => by ring
-  unfold Astral.qiNode Astral.F
-  simp only [sum_add_distrib]
-  rw [e1, e2]
-  ring
-
-/-- **Appendix B.2, (4)-(5)** (`appB:4`, `appB:5`). For a node `M` with pairwise disjoint parts,
-`∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`. -/
-theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
+/-- **The identity of Appendix B.2, (4)-(5), by a direct double count**: another proof of
+`appB_identity`. For a node `M` with pairwise disjoint parts,
+`∑_{T ∈ Q(Z)} QI(T, M) = QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3`, by counting the tripartitions through
+the triples `(Q, x, y)` in place of the appendix's sums over `i` and the pairs `{j, k}`: each
+tripartition of `Q₁(Z)` comes from the two triples `(Q, x, y)` and `(Q, y, x)` with `x, y ∈ Z`, each of
+`Q₂(Z)` from the one triple with `x ∈ Z` and `y ∉ Z`, and the triples sitting at an ordered triple of
+distinct blocks are counted by a product. The paper's results do not use it. -/
+theorem appB_identity_of_count (Z : Finset L) {M : Finset (Finset L)}
     (hM : ∀ B ∈ M, ∀ C ∈ M, B ≠ C → Disjoint B C) :
     ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M = (QI Z Z univ M : ℝ) / 2 - (QI Z Z Z M : ℝ) / 3 := by
   -- (4), with `zᵢ = |Z ∩ Mᵢ|`, `lᵢ = |Mᵢ|` over the ordered triples of distinct blocks: the sum
@@ -380,8 +779,11 @@ theorem appB_identity (Z : Finset L) {M : Finset (Finset L)}
   push_cast at h1 h2 ⊢
   linarith
 
+
 /-- **Appendix B.2, (6)** (`appB:6`): `U(Z) = ∑_g ∑_M (QI((Z|Z|L), M)/2 - QI((Z|Z|Z), M)/3)`, which is
-`2 (w(Z|Z|L)/2 - w(Z|Z|Z)/3)` with the weights of Eq. 3. -/
+`2 (w(Z|Z|L)/2 - w(Z|Z|Z)/3)` with the weights of Eq. 3. Departure from the paper: the appendix ends
+(6) with `= w(Z|Z|L)/2 - w(Z|Z|Z)/3`, writing `w` for `∑_g ∑_M QI`; Eq. 3 has `w = ∑_g ∑_M QI/2`, so
+that this last equality is off by a factor 2, and the theorem states the factor (the report, E11). -/
 theorem appB_scale {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (Z : Finset L) :
     Uapp 𝒯 Z = 2 * U 𝒯 Z := by
   have h : ∀ i, ∀ M ∈ N (𝒯 i), ∑ T ∈ Q1 Z ∪ Q2 Z, QIset T M =
@@ -442,18 +844,6 @@ private theorem tm_anch_cherry {s : QuartetTree L} {a b : L} (hP : {a, b} ∈ s.
   obtain ⟨h1, h2, h3⟩ := tm_ne_of_pair hQ hab
   refine ⟨hQ, hab, by simp, by simp, (tm_anch_triple h1 h2 h3 s).2 ?_⟩
   exact Or.inr (Or.inl ⟨a, mem_singleton_self a, b, mem_singleton_self b, hP, Subset.rfl⟩)
-
-private theorem tm_mem_Q1 {Z Q : Finset L} {x y : L} (hQ : #Q = 2) (hxy : x ≠ y) (hx : x ∈ Z)
-    (hy : y ∈ Z) (hxQ : x ∉ Q) (hyQ : y ∉ Q) : {Q, {x}, {y}} ∈ Q1 Z := by
-  refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
-  simp only [mem_filter, mem_univ, true_and]
-  exact ⟨hQ, hxy, hx, hy, hxQ, hyQ⟩
-
-private theorem tm_mem_Q2 {Z Q : Finset L} {x y : L} (hQ : #Q = 2) (hQZ : Q ⊆ Z) (hx : x ∈ Z)
-    (hxQ : x ∉ Q) (hy : y ∉ Z) : {Q, {x}, {y}} ∈ Q2 Z := by
-  refine mem_image.2 ⟨(Q, x, y), ?_, rfl⟩
-  simp only [mem_filter, mem_univ, true_and]
-  exact ⟨hQ, hQZ, hx, hxQ, hy⟩
 
 /-- **The appendix's `U(Z)` by the quartet trees.** Under ASTRAL-II's weight formula, `U(Z)` counts
 each quartet tree of each gene tree once for each tripartition of `Q(Z)` it is associated with. -/
@@ -574,7 +964,12 @@ theorem appB_clearly (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
 
 /-- **The bound** (`U:bound`, "Trimming of the dynamic programming": "We now introduce an
 upper-bound: `V(A) ≤ U(A) = w(A|A|L)/2 - w(A|A|A)/3`"). For unrooted gene trees and any constraint set,
-`V(A) ≤ U(A)`. Under ASTRAL-II's weight formula. -/
+`V(A) ≤ U(A)`. Under ASTRAL-II's weight formula. Departure from the paper: Appendix B.2 obtains the
+bound from "Clearly, `V(Z) ≤ U(Z)`", with its `V` and `U` counted with the weights `∑_g ∑_M QI`, and
+from (6), whose last equality identifies its `U(Z)` with `w(Z|Z|L)/2 - w(Z|Z|Z)/3` and is off by a
+factor 2 (the report, E11); the proof compares in the appendix's scale, where the weights are `2w`,
+the value of the recursion is `2V(A)` and the bound is `2U(A)` (`appB_clearly`, `appB_scale`), and
+divides by 2. -/
 theorem U_bound (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) : V 𝒯 X A ≤ ((U 𝒯 A : ℝ) : WithBot ℝ) := by
