@@ -161,6 +161,10 @@ private theorem rt_allowed_eq_empty (hn : Fintype.card L = 0) (X : Finset (Finse
   rw [eq_empty_of_isEmpty p.1] at hss
   exact not_ssubset_empty _ hss
 
+/-- With no cluster there is no allowed tripartition. -/
+private theorem rt_allowed_empty : Astral.allowedTripartitions (∅ : Finset (Finset L)) = ∅ := by
+  simp [Astral.allowedTripartitions]
+
 /-- ASTRAL-II's operations (`astral2:time`). -/
 def astral2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) : ℕ :=
   #(Astral.allowedTripartitions X) * (∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) + 1)
@@ -302,9 +306,7 @@ theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i
   rcases X.eq_empty_or_nonempty with rfl | hX
   · -- `X = ∅`: no tripartition
     have h0 : astral2Operations 𝒯 (∅ : Finset (Finset L)) = 0 := by
-      have : Astral.allowedTripartitions (∅ : Finset (Finset L)) = ∅ := by
-        simp [Astral.allowedTripartitions]
-      rw [astral2Operations, this, card_empty, zero_mul]
+      rw [astral2Operations, rt_allowed_empty, card_empty, zero_mul]
     rw [h0, card_empty, Nat.cast_zero, Real.zero_rpow (by norm_num)]
     simp only [mul_zero, le_refl, implies_true, and_self]
   obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk X
@@ -521,15 +523,17 @@ def astral3Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (r : L) (pi
     (X : Finset (Finset L)) : ℕ :=
   #(Astral.allowedTripartitions X) * (lemma2Operations 𝒯 (fun _ => r) pick + 1)
 
-/-- From Lemma 2: with at least one gene tree on at least three species, `D ≥ 1` (the operations of
-Lemma 2 count the cluster `{r}` of the polytree, and are at most `13 D`), so that Lemma 2 and one
-step of the recursion take at most `14 D` operations. -/
+/-- From Lemma 2: with gene trees on at least three species, `D ≥ 1` (the operations of Lemma 2
+count the cluster `{r}` of the polytree, and are at most `13 D`), so that Lemma 2 and one step of the
+recursion take at most `14 D` operations. -/
 private theorem rt_lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) :
     1 ≤ D 𝒯 ∧ lemma2Operations 𝒯 (fun _ => r) pick ≤ 13 * D 𝒯 ∧
       lemma2Operations 𝒯 (fun _ => r) pick + 1 ≤ 14 * D 𝒯 := by
   obtain ⟨-, -, -, hub⟩ := lemma2 𝒯 h𝒯 hn r hpick ∅ ∅ ∅
+  -- `pick` takes values in `Fin k`, so that there is a gene tree
+  have hk : 0 < k := (pick ∅).pos
   have hr : ({r} : Finset L) ∈ polytreeClusters 𝒯 (fun _ => r) := by
     refine mem_erase.2 ⟨fun h => ?_, mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _,
       mem_rootedAt.2 (Or.inr (Or.inl rfl))⟩⟩
@@ -540,6 +544,51 @@ private theorem rt_lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 
     unfold lemma2Operations
     have := card_pos.2 ⟨_, hr⟩
     omega
+  omega
+
+/-- On at most two species, the operations of Lemma 2 are at most `n`: the gene trees have no node (a
+node has at least three nonempty disjoint blocks), and the vertices of the polytree are singletons,
+with no children. -/
+private theorem rt_lemma2Operations_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hn : Fintype.card L ≤ 2) (ρ : Fin k → L)
+    {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 ρ pick) :
+    lemma2Operations 𝒯 ρ pick ≤ Fintype.card L := by
+  -- no node
+  have hN : ∀ i, N (𝒯 i) = ∅ := by
+    intro i
+    refine eq_empty_of_forall_notMem fun P hP => ?_
+    have hV := (mem_filter.1 hP).2
+    have h3 := hV.three_le
+    have hsum : #(P.sup id) = ∑ B ∈ P, #B :=
+      TreeMetric.card_sup_eq_sum fun B hB C hC hBC => hV.pairwiseDisjoint B hB C hC hBC
+    have hle : #(P.sup id) ≤ Fintype.card L := card_le_univ _
+    have hge : #P ≤ ∑ B ∈ P, #B := by
+      rw [card_eq_sum_ones]
+      exact sum_le_sum fun B hB => ((h𝒯 i).nonempty_of_mem (hV.mem B hB)).card_pos
+    omega
+  have hE : E 𝒯 = ∅ := by
+    rw [E, image_eq_empty]
+    exact eq_empty_of_forall_notMem fun M hM => by simp [hN] at hM
+  -- the vertices of the polytree are proper nonempty subsets: singletons
+  have hsmall : ∀ W ∈ polytreeClusters 𝒯 ρ, #W = 1 := by
+    intro W hW
+    have hne := (tr_nonempty_of_mem_rootedAt (h𝒯 (pick W)) (hpick W hW)).card_pos
+    have hlt : #W < Fintype.card L := by
+      rw [← card_univ]
+      exact card_lt_card (ssubset_univ_iff.2 (mem_erase.1 hW).1)
+    omega
+  have hedges : polytreeEdges 𝒯 ρ pick = 0 := by
+    refine sum_eq_zero fun W hW => ?_
+    rw [polytreeChildren, tr_childClusters_eq_empty (h𝒯 _) (by rw [hsmall W hW]; omega),
+      card_empty]
+  have hPC : #(polytreeClusters 𝒯 ρ) ≤ Fintype.card L := by
+    calc #(polytreeClusters 𝒯 ρ) ≤ #(univ.image fun x : L => ({x} : Finset L)) := by
+          refine card_le_card fun W hW => ?_
+          obtain ⟨x, rfl⟩ := card_eq_one.1 (hsmall W hW)
+          exact mem_image_of_mem _ (mem_univ x)
+      _ ≤ Fintype.card L := card_image_le
+  unfold lemma2Operations
+  rw [hedges, hE, sum_empty]
   omega
 
 /-- For `x ≥ 2`, `5x/4 ≤ x^{1.726}`: `x^{0.726} ≥ x^{1/2} ≥ √2`. -/
@@ -556,26 +605,39 @@ private theorem rt_rpow_ge {x : ℝ} (hx : 2 ≤ x) : 5 / 4 * x ≤ x ^ (1.726 :
   nlinarith
 
 /-- **Theorem 1** (`thm1`, Zhang et al. 2018, Theorem 1: "The running time of ASTRAL-III grows as
-`O(D(nk)^{1.726})` for both binary and multifurcating gene trees"), and feature 4. For `k ≥ 1`
-unrooted gene trees on `n ≥ 3` species and a nonempty `X`, at most `28 D |X|^{1.726}` operations; with
-`|X| ≤ Cnk`, at most `28 C^{1.726} D (nk)^{1.726}`.
+`O(D(nk)^{1.726})` for both binary and multifurcating gene trees"), and feature 4. For unrooted gene
+trees on `n ≥ 3` species, at most `28 D |X|^{1.726}` operations; with `|X| ≤ Cnk`, at most
+`28 C^{1.726} D (nk)^{1.726}`. `n ≥ 3` is needed: on two species the gene trees have no node and
+`D = 0`, while the splits of the root, when `X` has them, take operations.
 
 Departure from the paper: the paper cites ASTRAL-II [22] for "The running time of ASTRAL is dominated
 by computing the weights"; in the count of operations defined here (`astral3Operations`) this is not
 a fact to cite, since the count includes the recursion's own steps, one per tripartition, and the
-proof shows that they are at most the cost of the weights, which needs `D ≥ 1`, from a gene tree on at
-least three species (`hk`, `hn`). Departure from the paper: the recursion tries `|Y| + |X|`
-tripartitions, the `|X|` splits of the root `L` included, which `Y` does not contain (the report,
-E1); the proof bounds them by `2|X|^{1.726}`. -/
+proof shows that they are at most the cost of the weights, which needs `D ≥ 1`, from a gene tree (the
+choice `pick` takes values in `Fin k`) on at least three species. Departure from the paper: the
+recursion tries `|Y| + |X|` tripartitions, the `|X|` splits of the root `L` included, which `Y` does
+not contain (the report, E1); the proof bounds them by `2|X|^{1.726}`. -/
 theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
-    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)} (hX : X.Nonempty) :
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (X : Finset (Finset L)) :
     (astral3Operations 𝒯 r pick X : ℝ) ≤ 28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ∀ C : ℝ, (#X : ℝ) ≤ C * Fintype.card L * k →
         (astral3Operations 𝒯 r pick X : ℝ) ≤
           28 * C ^ (1.726 : ℝ) * D 𝒯 * ((Fintype.card L * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
   set n := Fintype.card L
-  obtain ⟨-, -, hl⟩ := rt_lemma2 𝒯 h𝒯 hk hn r hpick
+  obtain ⟨-, -, hl⟩ := rt_lemma2 𝒯 h𝒯 hn r hpick
+  rcases X.eq_empty_or_nonempty with rfl | hX
+  · -- `X = ∅`: no tripartition, and `C ≥ 0` when `0 ≤ Cnk`
+    have h0 : astral3Operations 𝒯 r pick (∅ : Finset (Finset L)) = 0 := by
+      rw [astral3Operations, rt_allowed_empty, card_empty, zero_mul]
+    rw [h0, card_empty, Nat.cast_zero, Real.zero_rpow (by norm_num), mul_zero]
+    refine ⟨le_rfl, fun C hC => ?_⟩
+    have hnk : (0 : ℝ) < n * k := by
+      have : 0 < n * k := Nat.mul_pos (by omega) (pick ∅).pos
+      exact_mod_cast this
+    have hC0 : 0 ≤ C := by nlinarith
+    exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg hC0 _))
+      (Nat.cast_nonneg _)) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
   -- `|Y| + |X|` tripartitions (Kane and Tao), each scored by Lemma 2 in `O(D)`
   have hnat : astral3Operations 𝒯 r pick X ≤ (#(Y X) + #X) * (14 * D 𝒯) :=
     Nat.mul_le_mul (card_allowed_le X) hl
@@ -597,64 +659,104 @@ theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, 
     _ = 28 * C ^ (1.726 : ℝ) * D 𝒯 * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by push_cast; ring
 
 /-- **Theorem 1 for the constraint set of ASTRAL-III** (`thm1`): with `X` built by ASTRAL-III's
-heuristics with their defaults, at most `28 · 29344^{1.726} · D (nk)^{1.726}` operations. -/
+heuristics with their defaults, at most `28 · 29344^{1.726} · D (nk)^{1.726}` operations. `n ≥ 3` is
+needed, as in `theorem1`: `X` holds the sides of the gene trees, and on two species their splits of
+the root take operations while `D = 0`. The defaults (`hR`, `hM`, `hQ`) and the guarantees of
+Algorithm S1 (`ha`) are needed: without them the heuristics can put superpolynomially many clusters
+in `X` (every cluster, with unbounded `R` or `M`; the unions of the sides of a polytomy of degree
+about `5√n`, with unbounded `Q`), and the bound fails for large `n`. -/
 theorem theorem1_astral3 {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L)
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hn : 3 ≤ Fintype.card L) (r : L)
     {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {a : Additions 𝒯}
     (ha : a.IsValid 25) (hR : a.R ≤ 7) (hM : a.M ≤ 205) (hQ : a.Q ≤ 9) :
     (astral3Operations 𝒯 r pick a.X : ℝ) ≤
       28 * (29344 : ℝ) ^ (1.726 : ℝ) * D 𝒯 * ((Fintype.card L * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
-  -- `X` holds the sides of the gene trees, among them `{r}`
-  have hX : a.X.Nonempty := by
-    have hr : ({r} : Finset L) ∈ 𝒯 ⟨0, hk⟩ :=
-      ((h𝒯 ⟨0, hk⟩).isSplitFamily (by omega)).singleton_mem r
-    refine ⟨{r}, ?_⟩
-    unfold Additions.X
-    exact mem_union_left _ (mem_union_left _ (mem_union_left _ (mem_union_left _
-      (mem_union_left _ (mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _, hr⟩)))))
+  -- `pick` takes values in `Fin k`, so that there is a gene tree
   have hc : (#a.X : ℝ) ≤ 29344 * Fintype.card L * k := by
-    exact_mod_cast card_X_le_default h𝒯 hk ha hR hM hQ
-  exact (theorem1 𝒯 h𝒯 hk hn r hpick hX).2 29344 hc
+    exact_mod_cast card_X_le_default h𝒯 (pick ∅).pos ha hR hM hQ
+  exact (theorem1 𝒯 h𝒯 hn r hpick a.X).2 29344 hc
 
 /-- **Theorem 1 in `n` and `k`** (`thm1:nk`, feature 4: "reduces the overall running time from
 `O((nk)^{2.726})` to `O(D(nk)^{1.726})`"; Results: "the theoretical worst case, which is `O(k^{2.726})`").
-Since `D ≤ 4nk`, with `|X| ≤ Cnk` the operations are at most `112 C^{1.726} (nk)^{2.726}`. -/
+Since `D ≤ 4nk`, with `|X| ≤ Cnk` the operations are at most `112 C^{1.726} (nk)^{2.726}`. On at
+most two species, where Theorem 1 does not apply, Lemma 2 takes at most two operations, and the
+`|Y| + |X| ≤ 2|X|^{1.726}` tripartitions at most `6 C^{1.726} (nk)^{1.726}`. -/
 theorem theorem1_nk {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
-    (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)} (hX : X.Nonempty) {C : ℝ}
-    (hXC : (#X : ℝ) ≤ C * Fintype.card L * k) :
+    (r : L) {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 (fun _ => r) pick)
+    (X : Finset (Finset L)) {C : ℝ} (hXC : (#X : ℝ) ≤ C * Fintype.card L * k) :
     (astral3Operations 𝒯 r pick X : ℝ) ≤
       112 * C ^ (1.726 : ℝ) * ((Fintype.card L * k : ℕ) : ℝ) ^ (2.726 : ℝ) := by
   set n := Fintype.card L
-  have h1 := (theorem1 𝒯 h𝒯 hk hn r hpick hX).2 C hXC
+  -- `pick` takes values in `Fin k`, so that there is a gene tree
+  have hk : 0 < k := (pick ∅).pos
+  -- the bound is nonnegative: `0 ≤ |X| ≤ Cnk` gives `C ≥ 0` when `nk > 0`
+  have hRHS : 0 ≤ 112 * C ^ (1.726 : ℝ) * ((n * k : ℕ) : ℝ) ^ (2.726 : ℝ) := by
+    rcases Nat.eq_zero_or_pos n with hn0 | hn0
+    · rw [hn0, zero_mul, Nat.cast_zero, Real.zero_rpow (by norm_num), mul_zero]
+    · have hnk : (0 : ℝ) < n * k := by
+        have : 0 < n * k := Nat.mul_pos hn0 hk
+        exact_mod_cast this
+      have hC0 : 0 ≤ C := by nlinarith [Nat.cast_nonneg (α := ℝ) #X]
+      exact mul_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg hC0 _))
+        (Real.rpow_nonneg (Nat.cast_nonneg _) _)
+  -- without clusters, or without species, there is no tripartition
+  have hzero : Astral.allowedTripartitions X = ∅ → (astral3Operations 𝒯 r pick X : ℝ) ≤
+      112 * C ^ (1.726 : ℝ) * ((n * k : ℕ) : ℝ) ^ (2.726 : ℝ) := fun h => by
+    rw [astral3Operations, h, card_empty, zero_mul, Nat.cast_zero]
+    exact hRHS
+  rcases X.eq_empty_or_nonempty with rfl | hX
+  · exact hzero rt_allowed_empty
+  rcases Nat.eq_zero_or_pos n with hn0 | hn1
+  · exact hzero (rt_allowed_eq_empty hn0 X)
   have h1X : (1 : ℝ) ≤ #X := by exact_mod_cast hX.card_pos
   have hC : 0 ≤ C ^ (1.726 : ℝ) :=
     Real.rpow_nonneg (rt_nonneg_of_le h1X (Nat.cast_nonneg n) (Nat.cast_nonneg k) hXC) _
-  -- `D ≤ 4nk`
-  have hD : (D 𝒯 : ℝ) ≤ 4 * ((n * k : ℕ) : ℝ) := by exact_mod_cast (D_le 𝒯 h𝒯).trans_eq (by ring)
-  have hnk : (0 : ℝ) < ((n * k : ℕ) : ℝ) := by
-    have : 1 ≤ n * k := Nat.mul_le_mul (show 1 ≤ n by omega) hk
-    exact_mod_cast this
+  have hnk1 : (1 : ℝ) ≤ ((n * k : ℕ) : ℝ) := by exact_mod_cast Nat.mul_le_mul hn1 hk
+  have hnk : (0 : ℝ) < ((n * k : ℕ) : ℝ) := by linarith
   have e : ((n * k : ℕ) : ℝ) ^ (2.726 : ℝ) = ((n * k : ℕ) : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
     rw [show (2.726 : ℝ) = 1 + 1.726 by norm_num, rt_rpow_one_add hnk]
   rw [e]
-  refine h1.trans ?_
   have hp : 0 ≤ ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := Real.rpow_nonneg hnk.le _
-  calc 28 * C ^ (1.726 : ℝ) * D 𝒯 * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)
-      ≤ 28 * C ^ (1.726 : ℝ) * (4 * ((n * k : ℕ) : ℝ)) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
-        gcongr
-    _ = 112 * C ^ (1.726 : ℝ) * (((n * k : ℕ) : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)) := by ring
+  by_cases hn : 3 ≤ n
+  · have h1 := (theorem1 𝒯 h𝒯 hn r hpick X).2 C hXC
+    -- `D ≤ 4nk`
+    have hD : (D 𝒯 : ℝ) ≤ 4 * ((n * k : ℕ) : ℝ) := by
+      exact_mod_cast (D_le 𝒯 h𝒯).trans_eq (by ring)
+    refine h1.trans ?_
+    calc 28 * C ^ (1.726 : ℝ) * D 𝒯 * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)
+        ≤ 28 * C ^ (1.726 : ℝ) * (4 * ((n * k : ℕ) : ℝ)) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := by
+          gcongr
+      _ = 112 * C ^ (1.726 : ℝ) * (((n * k : ℕ) : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)) := by ring
+  · -- on at most two species, Lemma 2 takes at most two operations
+    have hl : lemma2Operations 𝒯 (fun _ => r) pick ≤ 2 :=
+      (rt_lemma2Operations_le 𝒯 h𝒯 (by omega) _ hpick).trans (by omega)
+    have hnat : astral3Operations 𝒯 r pick X ≤ (#(Y X) + #X) * 3 :=
+      Nat.mul_le_mul (card_allowed_le X) (by omega)
+    have hpX := rt_rpow_le_of_le h1X (Nat.cast_nonneg n) (Nat.cast_nonneg k) hXC (a := 1.726)
+      (by norm_num)
+    have hP : 0 ≤ C ^ (1.726 : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ) := mul_nonneg hC hp
+    calc (astral3Operations 𝒯 r pick X : ℝ) ≤ (((#(Y X) + #X) * 3 : ℕ) : ℝ) := by
+          exact_mod_cast hnat
+      _ = ((#(Y X) + #X : ℕ) : ℝ) * 3 := by push_cast; ring
+      _ ≤ (2 * (#X : ℝ) ^ (1.726 : ℝ)) * 3 := by
+          gcongr
+          exact rt_card_add_le hX
+      _ ≤ 6 * (C ^ (1.726 : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)) := by
+          push_cast
+          linarith
+      _ ≤ 112 * C ^ (1.726 : ℝ) * (((n * k : ℕ) : ℝ) * ((n * k : ℕ) : ℝ) ^ (1.726 : ℝ)) := by
+          nlinarith
 
 /-- **Theorem 1, with the search for the allowed tripartitions** (`thm1:enumeration`). Adding
 lean4-astral's count of the search (one operation for each pair `A' ⊂ A` of clusters of `X ∪ {L}`)
-adds at most `2|X|²`. -/
+adds at most `2|X|²`. `n ≥ 3` is the hypothesis of Theorem 1, which the proof applies; on at most
+two species `D = 0`, and the bound is `2|X|²` alone. -/
 theorem theorem1_with_enumeration {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
-    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L)
-    {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)}
-    (hX : X.Nonempty) :
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (hn : 3 ≤ Fintype.card L) (r : L)
+    {pick : Finset L → Fin k} (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (X : Finset (Finset L)) :
     ((astral3Operations 𝒯 r pick X + Astral.recursionOperations X : ℕ) : ℝ) ≤
       28 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) + 2 * (#X : ℝ) ^ 2 := by
-  have h1 := (theorem1 𝒯 h𝒯 hk hn r hpick hX).1
+  have h1 := (theorem1 𝒯 h𝒯 hn r hpick X).1
   -- the search: for each `A ∈ X ∪ {L}`, the `A' ∈ X` inside it
   have h2 : Astral.recursionOperations X ≤ 2 * #X ^ 2 := by
     unfold Astral.recursionOperations
@@ -662,9 +764,7 @@ theorem theorem1_with_enumeration {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
           sum_le_sum fun _ _ => card_filter_le _ _
       _ = #(insert univ X) * #X := by rw [sum_const, smul_eq_mul]
       _ ≤ (#X + 1) * #X := Nat.mul_le_mul_right _ (card_insert_le _ _)
-      _ ≤ 2 * #X ^ 2 := by
-          have := hX.card_pos
-          nlinarith
+      _ ≤ 2 * #X ^ 2 := by nlinarith [Nat.le_mul_self #X]
   have h2' : (Astral.recursionOperations X : ℝ) ≤ 2 * (#X : ℝ) ^ 2 := by exact_mod_cast h2
   push_cast
   linarith
@@ -682,14 +782,17 @@ def trimmedOperations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (r : L) (pi
 
 /-- **Features 5 and 6** (`feature5`, `feature6`: "The worst case asymptotic running time does not
 change due to this feature"; "The worst case asymptotic running time is not impacted"). Whatever
-tripartitions the trimming expands, the operations are at most `110 D |X|^{1.726}`. -/
+tripartitions the trimming expands, the operations are at most `110 D |X|^{1.726}`. `n ≥ 3` is
+needed: on two species `D = 0`, and the bounds `U` still take the operations of Lemma 2. `X`
+nonempty is needed: for `X = ∅` the bound is `0`, and the bound `U(L)` still takes the operations
+of Lemma 2. -/
 theorem features56 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)} (hX : X.Nonempty)
     {S₁ S₂ : Finset (Finset L × Finset L)} (h₁ : S₁ ⊆ Astral.allowedTripartitions X)
     (h₂ : S₂ ⊆ Astral.allowedTripartitions X) :
     (trimmedOperations 𝒯 r pick X S₁ S₂ : ℝ) ≤ 110 * D 𝒯 * (#X : ℝ) ^ (1.726 : ℝ) := by
-  obtain ⟨-, hl13, hl14⟩ := rt_lemma2 𝒯 h𝒯 hk hn r hpick
+  obtain ⟨-, hl13, hl14⟩ := rt_lemma2 𝒯 h𝒯 hn r hpick
   have hA := card_allowed_le X
   have hS : #S₁ + #S₂ ≤ 2 * (#(Y X) + #X) := by
     have := card_le_card h₁
