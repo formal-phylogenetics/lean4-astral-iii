@@ -110,7 +110,29 @@ theorem fn_ne_nrf :
       {{0, 1}, {2, 3, 4}, {3, 4}, {0, 1, 2}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
         {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}}
     IsUnrootedTree ref ∧ IsBinaryTree t ∧ fnRate ref t = 0 ∧ nrf ref t = 1 / 3 := by
-  sorry
+  intro ref t
+  have hr : internalSides ref = {{0, 1}, {2, 3, 4}} := by
+    unfold internalSides ref
+    decide
+  have ht : internalSides t = {{0, 1}, {2, 3, 4}, {3, 4}, {0, 1, 2}} := by
+    unfold internalSides t
+    decide
+  have hrt : ({{0, 1}, {2, 3, 4}} : Finset (Finset (Fin 5))) \ t = ∅ := by
+    decide
+  have htr : ({{0, 1}, {2, 3, 4}, {3, 4}, {0, 1, 2}} : Finset (Finset (Fin 5))) \ ref =
+      {{3, 4}, {0, 1, 2}} := by
+    decide
+  refine ⟨⟨{univ, {0, 1}, {0}, {1}, {2}, {3}, {4}}, by unfold IsHierarchy; decide, by decide⟩,
+    ⟨{univ, {0, 1}, {2, 3, 4}, {3, 4}, {0}, {1}, {2}, {3}, {4}}, by unfold IsHierarchy; decide,
+      by decide, by unfold childClusters; decide⟩, ?_, ?_⟩
+  · rw [fnRate, hr, hrt]
+    simp
+  · rw [nrf, hr, ht, hrt, htr]
+    have h2 : #({{0, 1}, {2, 3, 4}} : Finset (Finset (Fin 5))) = 2 := by decide
+    have h2' : #({{3, 4}, {0, 1, 2}} : Finset (Finset (Fin 5))) = 2 := by decide
+    have h4 : #({{0, 1}, {2, 3, 4}, {3, 4}, {0, 1, 2}} : Finset (Finset (Fin 5))) = 4 := by decide
+    rw [h2, h2', h4]
+    norm_num
 
 /-- **A smaller constraint set, a smaller optimum** (`qscore-monotone`, Results, "RQ3"): the value of
 the recursion does not decrease when clusters are added to the constraint set. -/
