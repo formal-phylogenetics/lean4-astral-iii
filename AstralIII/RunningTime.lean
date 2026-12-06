@@ -194,6 +194,34 @@ theorem astral2_time_sq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : 
           Nat.mul_le_mul_left _ hYX
       _ = 16 * Fintype.card L * k * #X ^ 2 := by ring
 
+/-- `|Y| + |X| ≤ 2|X|^{1.726}` for a nonempty `X`: `|Y| ≤ |X|^{3/p}` (Kane and Tao), `3/p < 1.726`, and
+`|X| ≤ |X|^{1.726}`. -/
+private theorem rt_card_add_le {X : Finset (Finset L)} (hX : X.Nonempty) :
+    ((#(Y X) + #X : ℕ) : ℝ) ≤ 2 * (#X : ℝ) ^ (1.726 : ℝ) := by
+  have h1 : (1 : ℝ) ≤ #X := by exact_mod_cast hX.card_pos
+  obtain ⟨-, hlt, -, -⟩ := External.KaneTao2017.three_div_p_bounds
+  have hY : (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) :=
+    (card_Y_le X).trans (Real.rpow_le_rpow_of_exponent_le h1 hlt.le)
+  have hXX : (#X : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) := Real.self_le_rpow_of_one_le h1 (by norm_num)
+  push_cast
+  linarith
+
+/-- With `1 ≤ x ≤ Cnk` and `n, k ≥ 0`, the constant `C` is nonnegative. -/
+private theorem rt_nonneg_of_le {x C n k : ℝ} (hx : 1 ≤ x) (hn : 0 ≤ n) (hk : 0 ≤ k)
+    (h : x ≤ C * n * k) : 0 ≤ C := by
+  by_contra hC
+  rw [not_le] at hC
+  nlinarith [mul_nonneg hn hk]
+
+/-- With `1 ≤ x ≤ Cnk`, `x^a ≤ C^a (nk)^a` for `a ≥ 0`. -/
+private theorem rt_rpow_le_of_le {x C n k a : ℝ} (hx : 1 ≤ x) (hn : 0 ≤ n) (hk : 0 ≤ k)
+    (h : x ≤ C * n * k) (ha : 0 ≤ a) : x ^ a ≤ C ^ a * (n * k) ^ a := by
+  rw [← Real.mul_rpow (rt_nonneg_of_le hx hn hk h) (mul_nonneg hn hk), ← mul_assoc]
+  exact Real.rpow_le_rpow (by linarith) h ha
+
+private theorem rt_rpow_one_add {x : ℝ} (hx : 0 < x) (a : ℝ) : x ^ (1 + a) = x * x ^ a := by
+  rw [Real.rpow_add hx, Real.rpow_one]
+
 /-- **Corollary 1** (`cor1`, Zhang et al. 2018, Corollary 1: "ASTRAL-II runs in `O(nk|X|^{1.726})` and
 `O(n³k|X|^{1.726})`, respectively, with and without polytomies in gene trees"; the two cases are
 swapped, an obvious misprint: the cubic bound is the one with polytomies, the report, E-item). For
@@ -204,7 +232,20 @@ theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i
     (astral2Operations 𝒯 X : ℝ) ≤ 140 * Fintype.card L ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         (astral2Operations 𝒯 X : ℝ) ≤ 16 * Fintype.card L * k * (#X : ℝ) ^ (1.726 : ℝ)) := by
-  sorry
+  set n := Fintype.card L
+  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk hn X
+  have hc := rt_card_add_le hX
+  refine ⟨?_, fun hb => ?_⟩
+  · calc (astral2Operations 𝒯 X : ℝ) ≤ ((70 * n ^ 3 * k * (#(Y X) + #X) : ℕ) : ℝ) := by
+          exact_mod_cast h1
+      _ = 70 * (n : ℝ) ^ 3 * k * ((#(Y X) + #X : ℕ) : ℝ) := by push_cast; ring
+      _ ≤ 70 * (n : ℝ) ^ 3 * k * (2 * (#X : ℝ) ^ (1.726 : ℝ)) := by gcongr
+      _ = 140 * (n : ℝ) ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ) := by ring
+  · calc (astral2Operations 𝒯 X : ℝ) ≤ ((8 * n * k * (#(Y X) + #X) : ℕ) : ℝ) := by
+          exact_mod_cast h2 hb
+      _ = 8 * (n : ℝ) * k * ((#(Y X) + #X : ℕ) : ℝ) := by push_cast; ring
+      _ ≤ 8 * (n : ℝ) * k * (2 * (#X : ℝ) ^ (1.726 : ℝ)) := by gcongr
+      _ = 16 * (n : ℝ) * k * (#X : ℝ) ^ (1.726 : ℝ) := by ring
 
 /-- **Feature 1** (`feature1`, "ASTRAL-III" item 1: "This step alone ... guarantees the overall
 running time is `O((nk)^{2.726})` for binary gene trees and `O(n^{4.726}k^{2.726})` for polytomies").
@@ -217,7 +258,31 @@ theorem feature1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, 
         140 * C ^ (1.726 : ℝ) * (Fintype.card L : ℝ) ^ (4.726 : ℝ) * (k : ℝ) ^ (2.726 : ℝ) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         (astral2Operations 𝒯 X : ℝ) ≤ 16 * C ^ (1.726 : ℝ) * ((Fintype.card L * k : ℕ) : ℝ) ^ (2.726 : ℝ)) := by
-  sorry
+  set n := Fintype.card L
+  have h1X : (1 : ℝ) ≤ #X := by exact_mod_cast hX.card_pos
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hp := rt_rpow_le_of_le h1X hn'.le hk'.le hXC (a := 1.726) (by norm_num)
+  obtain ⟨c1, c2⟩ := corollary1 𝒯 h𝒯 hk hn hX
+  refine ⟨c1.trans ?_, fun hb => (c2 hb).trans ?_⟩
+  · -- `n³ · n^{1.726} = n^{4.726}` and `k · k^{1.726} = k^{2.726}`
+    have e1 : (n : ℝ) ^ (4.726 : ℝ) = (n : ℝ) ^ 3 * (n : ℝ) ^ (1.726 : ℝ) := by
+      rw [show (4.726 : ℝ) = (3 : ℕ) + 1.726 by norm_num, Real.rpow_add hn', Real.rpow_natCast]
+    have e2 : (k : ℝ) ^ (2.726 : ℝ) = k * (k : ℝ) ^ (1.726 : ℝ) := by
+      rw [show (2.726 : ℝ) = 1 + 1.726 by norm_num, rt_rpow_one_add hk']
+    rw [e1, e2]
+    calc 140 * (n : ℝ) ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ)
+        ≤ 140 * (n : ℝ) ^ 3 * k * (C ^ (1.726 : ℝ) * ((n : ℝ) * k) ^ (1.726 : ℝ)) := by gcongr
+      _ = 140 * C ^ (1.726 : ℝ) * ((n : ℝ) ^ 3 * (n : ℝ) ^ (1.726 : ℝ)) *
+            (k * (k : ℝ) ^ (1.726 : ℝ)) := by
+          rw [Real.mul_rpow hn'.le hk'.le]; ring
+  · have e : ((n * k : ℕ) : ℝ) ^ (2.726 : ℝ) = ((n : ℝ) * k) * ((n : ℝ) * k) ^ (1.726 : ℝ) := by
+      push_cast
+      rw [show (2.726 : ℝ) = 1 + 1.726 by norm_num, rt_rpow_one_add (by positivity)]
+    rw [e]
+    calc 16 * (n : ℝ) * k * (#X : ℝ) ^ (1.726 : ℝ)
+        ≤ 16 * (n : ℝ) * k * (C ^ (1.726 : ℝ) * ((n : ℝ) * k) ^ (1.726 : ℝ)) := by gcongr
+      _ = 16 * C ^ (1.726 : ℝ) * (((n : ℝ) * k) * ((n : ℝ) * k) ^ (1.726 : ℝ)) := by ring
 
 /-- Eqs. 5-6 at every node of every gene tree, for each allowed tripartition (feature 3, without the
 polytree). -/
