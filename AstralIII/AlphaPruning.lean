@@ -15,6 +15,10 @@ correct solution to the dynamic programming". Both rest on `U_α(A, A_j) ≥ V(A
 `B = {0,1,2,3,5}`: the first resolution `{5}` has `V(B, {5}) = 24`; the optimal one, `{2}`, has
 `V(B, {2}) = 26` and `U_α(B, {2}) = 22 < 24`, and is skipped; the trimmed recursion returns `24`, and
 `V(B) = 26`.
+
+The bound holds with the factor `α` compounded over the levels of the recursion,
+`V(A) ≤ α^{|A| - 1} V_α(A)` (`v_le_pow_valpha`), and `U_α` with that factor is a safe bound for the second
+stage (`ualphaPow_ge`).
 -/
 
 @[expose] public noncomputable section
@@ -60,6 +64,34 @@ theorem alpha_prune_wrong :
         V cex6Genes cex6X {0, 1, 2, 3, 5} = 26 ∧
         ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cex6Genes cex6X ordV ∧
           prunedValue cex6Genes cex6X 3 ordα ordV {0, 1, 2, 3, 5} = 24 := by
+  sorry
+
+variable {L : Type*} [Fintype L] [DecidableEq L]
+
+/-- **The bound with the compounded factor** (`Valpha:bounds:corrected`). For `α ≥ 1`, any ordering, and
+a cluster with a tree when every cluster of `X` has one, `V(A) ≤ α^{|A| - 1} V_α(A)`: the factor `α` is
+lost at most once per level of the recursion. -/
+theorem v_le_pow_valpha {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Finset L)} {α : ℝ}
+    (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord) (hX : IsResolvable X)
+    {A : Finset L} (hA : ∃ R, IsBinaryClusterTree X A R) :
+    V 𝒯 X A ≤ ((α ^ (#A - 1) * Valpha 𝒯 X α ord A : ℝ) : WithBot ℝ) := by
+  sorry
+
+/-- `U_α` with the compounded factor: `min(U(A_j), α^{|A_j| - 1} V_α(A_j)) + min(U(A - A_j),
+α^{|A - A_j| - 1} V_α(A - A_j)) + w(A_j|A - A_j|L - A)`. -/
+def UalphaPow {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (α : ℝ)
+    (ord : Finset L → List (Finset L)) (A Aj : Finset L) : ℝ :=
+  min (U 𝒯 Aj) (α ^ (#Aj - 1) * Valpha 𝒯 X α ord Aj) +
+    min (U 𝒯 (A \ Aj)) (α ^ (#(A \ Aj) - 1) * Valpha 𝒯 X α ord (A \ Aj)) + w 𝒯 Aj (A \ Aj) Aᶜ
+
+/-- **A safe second stage** (`Ualpha:corrected`). With the compounded factor, `U_α` bounds `V(A, A_j)`
+for every resolution `A_j`, so that skipping `A_j` when an earlier `V(A, Aᵢ)` exceeds it keeps the
+optimum. Under ASTRAL-II's weight formula. -/
+theorem ualphaPow_ge (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
+    (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) {X : Finset (Finset L)}
+    {α : ℝ} (hα : 1 ≤ α) {ord : Finset L → List (Finset L)} (hord : IsOrdering X ord)
+    (hX : IsResolvable X) {A Aj : Finset L} (hj : Aj ∈ astralSplits X A) :
+    Vsplit 𝒯 X A Aj ≤ ((UalphaPow 𝒯 X α ord A Aj : ℝ) : WithBot ℝ) := by
   sorry
 
 end AstralIII
