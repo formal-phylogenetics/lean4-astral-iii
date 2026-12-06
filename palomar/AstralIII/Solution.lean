@@ -3,6 +3,7 @@ module
 public import AstralIII.Defs
 public import AstralIII.Bridge
 public import AstralIII.External.KaneTao2017.Sharpness
+public import AstralIII.AlphaPruning
 
 /-! # ASTRAL-III (Zhang et al. 2018): the proofs of the statements of record
 
