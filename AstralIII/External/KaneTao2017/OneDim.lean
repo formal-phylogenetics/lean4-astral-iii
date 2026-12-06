@@ -81,7 +81,9 @@ theorem kt_p_sub_one_mul_log : (p - 1) * log 3 = 2 * log (3 / 2) := by
   push_cast; ring
 
 /-- Two of the three terms, as on the faces `a = 1`, `b = 1`, `c = 1`: by `1/p ≥ 1/2` and the
-arithmetic-geometric mean inequality. -/
+arithmetic-geometric mean inequality. Departure from the paper: Kane and Tao bound
+`√(b(1 - c)) + √(c(1 - b))` by the Cauchy-Schwarz inequality; the proof bounds each square root by
+the arithmetic-geometric mean inequality, `√(uv) ≤ (u + v)/2`, and the two bounds add up to `1`. -/
 theorem kt_two_terms {b c : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (hc : 0 ≤ c) (hc1 : c ≤ 1) :
     (b * (1 - c)) ^ (1 / p) + (c * (1 - b)) ^ (1 / p) ≤ 1 := by
   have hexp : 1 / 2 ≤ 1 / p := one_div_le_one_div_of_le kt_p_pos kt_p_lt_two.le
@@ -99,7 +101,12 @@ theorem kt_two_terms {b c : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (hc : 0 ≤ c) (
   linarith
 
 /-- The one-dimensional inequality in the interior `(0, 1)³`, by the Gibbs inequality and the
-entropy inequality. -/
+entropy inequality. Departure from the paper: Kane and Tao prove the interior case by locating the
+critical points of `f(x) + f(y) + f(z) - p log(x + y + z)`, `f(z) = log(1 + zᵖ)`, on a compact region,
+with a numerical evaluation at one of them; the proof is an entropy argument of the formalization's
+own: with `Xⱼ` the three terms, `S` their sum and `qⱼ = Xⱼ/S`, `log S = ∑ⱼ qⱼ log Xⱼ + H(q)` (Gibbs),
+the binary Gibbs inequality bounds the logarithms of each variable (`kt_gibbs`), and
+`∑ₘ h(qₘ) ≥ p H(q)` on the simplex (`kt_psi_sum_nonneg`) gives `log S ≤ 0`. -/
 theorem kt_one_dim_interior {a b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b) (hb1 : b < 1)
     (hc : 0 < c) (hc1 : c < 1) :
     (a * b * (1 - c)) ^ (1 / p) + (b * c * (1 - a)) ^ (1 / p) + (c * a * (1 - b)) ^ (1 / p) ≤
@@ -164,11 +171,19 @@ theorem kt_one_dim_interior {a b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b
     linarith [mul_pos hp0 (lt_of_not_ge h)]
   exact (log_nonpos_iff hS0.le).1 hlogS'
 
-/-- **The one-dimensional inequality** (`kanetao:abc`, Kane, Tao 2017, inequality (4)). -/
+/-- **The one-dimensional inequality** (`kanetao:abc`, Kane, Tao 2017, inequality (4)). Departure
+from the paper: Kane and Tao check the face `a = 0` directly, reduce to `a, b, c ≥ ε` by local
+estimates near `(0, 1, 1)` and continuity, treat the faces `a, b, c = 1` by the Cauchy-Schwarz
+inequality, and the remaining region by locating the critical points of a function of three
+variables, with a numerical evaluation at one of them. The proof is the formalization's own: on the
+faces `a, b, c = 0` one term remains, at most `1`; on the faces `a, b, c = 1` two terms remain, bounded
+by the arithmetic-geometric mean inequality in place of Cauchy-Schwarz (`kt_two_terms`); on the whole
+interior `(0, 1)³`, an entropy (Gibbs) argument (`kt_one_dim_interior`). -/
 theorem one_dim {a b c : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1) (hc : 0 ≤ c)
     (hc1 : c ≤ 1) :
     (a * b * (1 - c)) ^ (1 / p) + (b * c * (1 - a)) ^ (1 / p) + (c * a * (1 - b)) ^ (1 / p) ≤ 1 := by
   have hp1 : (1 / p) ≠ 0 := by have := kt_p_pos; positivity
+  -- the faces `a, b, c = 0`: one term
   rcases eq_or_lt_of_le ha with rfl | ha0
   · simp only [zero_mul, mul_zero, sub_zero, mul_one, zero_rpow hp1, zero_add, add_zero]
     exact rpow_le_one (by positivity) (by nlinarith) (by have := kt_p_pos; positivity)
@@ -178,6 +193,7 @@ theorem one_dim {a b c : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1
   rcases eq_or_lt_of_le hc with rfl | hc0
   · simp only [zero_mul, mul_zero, sub_zero, mul_one, zero_rpow hp1, add_zero]
     exact rpow_le_one (by positivity) (by nlinarith) (by have := kt_p_pos; positivity)
+  -- the faces `a, b, c = 1`: two terms, by the arithmetic-geometric mean inequality
   rcases eq_or_lt_of_le ha1 with rfl | ha1'
   · simp only [one_mul, mul_one, sub_self, mul_zero, zero_rpow hp1, add_zero]
     exact kt_two_terms hb hb1 hc hc1
@@ -189,6 +205,7 @@ theorem one_dim {a b c : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1
   · simp only [one_mul, mul_one, sub_self, mul_zero, zero_rpow hp1, zero_add]
     have := kt_two_terms hb hb1 ha ha1
     linarith
+  -- the interior: the entropy argument
   exact kt_one_dim_interior ha0 ha1' hb0 hb1' hc0 hc1'
 
 /-- Equality at `(2/3, 2/3, 2/3)` (`kanetao:abc`, Kane, Tao 2017, after inequality (4)). -/

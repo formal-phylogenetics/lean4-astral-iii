@@ -284,7 +284,8 @@ theorem recursion_solves (hW : External.MirarabWarnow2015.WeightFormula L) {k : 
 
 /-- **`|Y| < |X|²`** (`Y:trivial`, "ASTRAL-I and ASTRAL-II algorithms": "Noting trivially that
 `|Y| < |X|²`"), for a nonempty `X`: a tripartition of `Y` is determined by the pair `(A', A - A')` of
-distinct clusters of `X`. -/
+distinct clusters of `X`. Departure from the paper: the paper states the inequality for every `X`;
+it needs `X` nonempty, since for `X = ∅`, `|Y| = 0 = |X|²`. -/
 theorem card_Y_lt {X : Finset (Finset L)} (hX : X.Nonempty) : #(Y X) < #X ^ 2 := by
   -- `(A' | A - A' | L - A) ↦ (A', A - A')` is injective, into the pairs of distinct members of `X`
   have hsub : #(Y X) ≤ #X.offDiag := by

@@ -86,7 +86,12 @@ theorem kt_card_sharp_triples_ge (m : ℕ) :
     rfl
 
 /-- **Sharpness** (`kanetao:sharp`, Kane, Tao 2017, Theorem 1). For every `q > p` there is a finite
-collection `X` of finite sets with `|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}| > |X|^{3/q}`. -/
+collection `X` of finite sets with `|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}| > |X|^{3/q}`: the source's
+family, the subsets of `{1, …, 3m}` of size `m` or `2m`, which has at most `2 C(3m, m)` members
+(`kt_card_sharp_family_le`) and at least `C(3m, m) C(2m, m)` triples (`kt_card_sharp_triples_ge`), for a
+large `m`. Departure from the paper: Kane and Tao compare the two counts by Stirling's formula; the
+proof compares them by the binomial bounds `C(3m, m) ≤ (27/4)^m` (`kt_choose_le`) and
+`C(2m, m) ≥ 4^m/(2m + 1)`, with `(27/4)^{3/p - 1} = 4`. -/
 theorem sharp {q : ℝ} (hq : p < q) :
     ∃ m : ℕ, (#(partitionTriples
       ((univ : Finset (Finset (Fin (3 * m)))).filter fun A => #A = m ∨ #A = 2 * m)) : ℝ) >
