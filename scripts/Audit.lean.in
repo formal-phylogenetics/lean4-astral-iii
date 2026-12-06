@@ -196,7 +196,8 @@ meta def usedConstants (env : Environment) (c : Name) : Array Name :=
   | none => #[]
 
 /-- The external results reached from `root` through constants of the library, without looking
-inside the proofs of the external results themselves. `deps` caches the constants of the library
+inside the proofs of the external results themselves. An external result may be declared in a library
+that this repository requires. `deps` caches the constants of the library
 that each constant uses, across calls. -/
 meta def externalUses (env : Environment) (library : NameSet) (deps : NameMap (Array Name))
     (root : Name) :
@@ -218,7 +219,7 @@ meta def externalUses (env : Environment) (library : NameSet) (deps : NameMap (A
         continue
       let ds := match deps.find? c with
         | some ds => ds
-        | none => (usedConstants env c).filter library.contains
+        | none => (usedConstants env c).filter fun d => library.contains d || externals.contains d
       deps := deps.insert c ds
       for d in ds do
         if !visited.contains d then stack := d :: stack

@@ -28,7 +28,7 @@ collection rooted at [lean4-phylogenetics](https://github.com/formal-phylogeneti
 | Lemma 1 and Eq. 6 (Appendix B.1), Corollary 2 | Proved; Lemma 1's description of `QI` refuted (E2) |
 | The polytree, Eqs. 7-8, Lemma 2, Theorem 1 | Proved, with the gene trees rooted at one species (E9) and Eq. 7 with its factor `1/2` (E8) |
 | The trimming bound `U` (Appendix B.2) | Proved |
-| The two-staged α-trimming | Three claims refuted (E12-E14); their correct versions proved |
+| The two-staged α-trimming | Three claims refuted (E12-E14); their correct versions proved, among them the α-trimming as ASTRAL's code runs it, which returns the solution of the recursion |
 | Experiments | Not mathematical claims |
 
 ## Main results
@@ -48,12 +48,13 @@ The theorems marked ✓ are compared with their statements in the Challenge
 | Theorem 1 for ASTRAL-III's `X` ✓ | [`AstralIII.theorem1_astral3`](AstralIII/RunningTime.lean) | `O(D (nk)^{1.726})`, with an explicit constant. |
 | The bound `U` ✓ | [`AstralIII.U_bound`](AstralIII/Trimming.lean) | `V(A) ≤ U(A) = w(A\|A\|L)/2 - w(A\|A\|A)/3`. |
 | α-trimming ✓ | [`AstralIII.not_le_alpha_valpha`](AstralIII/AlphaTrimming.lean), [`not_ualpha_ge`](AstralIII/AlphaTrimming.lean), [`alpha_prune_wrong`](AstralIII/AlphaPruning.lean), [`alpha_prune_wrong_root_of_sides`](AstralIII/AlphaPruning.lean) | `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false; the second stage can skip the optimal resolution, and, with every side of the gene trees in `X` and the root split as ASTRAL's code splits it, return a tree of score `58` where the optimum is `61`. |
+| α-trimming of ASTRAL's code ✓ | [`AstralIII.astral_code_exact`](AstralIII/AlphaTrimmingCode.lean) | ASTRAL's three passes (a greedy descent, the estimate, and the exact branch and bound), modeled on the state of the vertices, return `V(L)`: for every `α ≥ 1`, and with the code's `α = U(L)/g` when `g > 0`. |
 
 ## What the audit found
 
 | | Finding |
 | --- | --- |
-| E12-E14 | In the α-trimming as the paper describes it, `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false (five species, two gene trees), and the second stage can skip the optimal resolution (six species), and so return a suboptimal tree when the root is split as ASTRAL's code splits it: "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. With `α^{\|A\|-1}` in place of `α` the bounds hold. ASTRAL's released code computes another first stage, for which one factor `α` is safe (an argument from the code, not formalized). |
+| E12-E14 | In the α-trimming as the paper describes it, `V(A) ≤ α V_α(A)` and `U_α(A, A_j) ≥ V(A, A_j)` are false (five species, two gene trees), and the second stage can skip the optimal resolution (six species), and so return a suboptimal tree when the root is split as ASTRAL's code splits it: "any choice of `α ≥ 1`" does not guarantee the solution of the recursion. With `α^{\|A\|-1}` in place of `α` the bounds hold. ASTRAL's released code runs another algorithm, which returns `V(L)` for every `α ≥ 1` (formalized on a model of the code). |
 | E2 | `QI(T, M)` is not "twice the number of quartet trees shared" by trees that include only `T` and only `M`, and ASTRAL and ASTRAL-II, to which the paper attributes the description, do not give it; Lemma 1 is about Eq. 4, which is right. |
 | E9 | The polytree has at most `D` edges only when the gene trees are rooted at one species. |
 | E10 | Theorem 1's proof does not count the search for the tripartitions of `Y`, which takes `O(\|X\|²)` as ASTRAL does it. |
@@ -122,7 +123,7 @@ Lean and Mathlib `v4.37.0-rc1` ([`lean-toolchain`](lean-toolchain),
 
 | Path | Holds |
 | --- | --- |
-| [`AstralIII/`](AstralIII) | The paper's results: notation and background, polytomies (Lemma 1), the polytree (Lemma 2), the search space, the running times, the trimming, the α-trimming, the claims of the results |
+| [`AstralIII/`](AstralIII) | The paper's results: notation and background, polytomies (Lemma 1), the polytree (Lemma 2), the search space, the running times, the trimming, the α-trimming and the α-trimming as ASTRAL's code runs it, the claims of the results |
 | [`AstralIII/External/`](AstralIII/External) | The results the paper takes from other works ([README](AstralIII/External/README.md)) |
 | [`AstralIII/Defs.lean`](AstralIII/Defs.lean), [`AstralIII/Bridge.lean`](AstralIII/Bridge.lean) | The Challenge's definitions in Mathlib's vocabulary, and their agreement with the library's |
 | [`palomar/AstralIII/`](palomar/AstralIII) | The Palomar submission |

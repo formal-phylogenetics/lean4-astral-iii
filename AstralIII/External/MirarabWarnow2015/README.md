@@ -17,12 +17,12 @@ the node `M`.
 
 ASTRAL-III scores the tripartitions of the species tree with these weights (Eq. 3) against gene
 trees with polytomies, and relies on their meaning: the recursion computes the best score
-(`AstralIII.recursion_solves`), the weights of the nodes add up to the score (`eq3_contribution`),
-and the bound `U` of the trimming holds (`appB_clearly`, `U_bound`, `appB_equality`, `U_pruning`,
-`valpha_prune`).
+([`AstralIII.recursion_solves`](../../Background.lean#L270)), the weights of the nodes add up to the score ([`eq3_contribution`](../../Background.lean#L173)),
+and the bound `U` of the trimming holds ([`appB_clearly`](../../Trimming.lean#L951), `U_bound`, [`appB_equality`](../../Trimming.lean#L991), [`U_pruning`](../../Trimming.lean#L1019),
+[`valpha_prune`](../../AlphaTrimming.lean#L266)).
 
 ## The proof
 
-The theorem of lean4-astral-ii, `AstralII.poly_intact` (`astral-ii:poly:intact`), by the argument of
+The theorem of lean4-astral-ii, [`AstralII.poly_intact`](https://github.com/formal-phylogenetics/lean4-astral-ii/blob/10eca4625a4c4c28f84a8f6da6b554419e978312/AstralII/Method/Polytomies.lean#L506) (`astral-ii:poly:intact`), by the argument of
 Mirarab and Warnow 2015: each quartet tree of a gene tree maps to exactly two of its nodes, at exactly
 one of which Eq. (3) counts it.
