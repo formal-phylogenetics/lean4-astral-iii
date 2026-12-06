@@ -16,7 +16,8 @@ Zhang et al. 2018, Methods, "Two-staged α-trimming".
   order of `U(A, A_i)` (`IsUOrdering`);
 * true: `valpha_one` (`α = 1` gives the recursion), `valpha_le` (`V_α ≤ V`), `valpha_prune`;
 * false: `not_le_alpha_valpha` (`V(A) ≤ α V_α(A)`) and `not_ualpha_ge` (`U_α(A, A_j) ≥ V(A, A_j)`), on
-  five species with two binary gene trees.
+  five species with two binary gene trees; `not_le_alpha_valpha_of_sides`, `V(A) ≤ α V_α(A)` again,
+  with every side of the gene trees in `X`.
 
 -/
 
@@ -360,10 +361,10 @@ private theorem al_splits_0123 :
     astralSplits cexX {0, 1, 2, 3} = {{0, 1, 2}, {0, 1, 3}, {2}, {3}} := by
   decide
 
-/-- The disjoint union of two clusters of `cexX` with trees has a tree, when it is in `cexX`. -/
-private theorem al_tree_node {A B C : Finset (Fin 5)} (hA : A ∈ cexX) (hB : B ∈ cexX)
-    (hAB : Disjoint A B) (hC : A ∪ B = C) (h₁ : ∃ R, IsBinaryClusterTree cexX A R)
-    (h₂ : ∃ R, IsBinaryClusterTree cexX B R) : ∃ R, IsBinaryClusterTree cexX C R := by
+/-- The disjoint union of two clusters of `X` with trees has a tree, when it is in `X`. -/
+private theorem al_tree_node {X : Finset (Finset (Fin 5))} {A B C : Finset (Fin 5)} (hA : A ∈ X)
+    (hB : B ∈ X) (hAB : Disjoint A B) (hC : A ∪ B = C) (h₁ : ∃ R, IsBinaryClusterTree X A R)
+    (h₂ : ∃ R, IsBinaryClusterTree X B R) : ∃ R, IsBinaryClusterTree X C R := by
   obtain ⟨R₁, h₁⟩ := h₁
   obtain ⟨R₂, h₂⟩ := h₂
   subst hC
@@ -624,5 +625,415 @@ theorem not_ualpha_ge :
     norm_num
   · rw [Vsplit, V, V, al_V_0123, h4, al_recValue_singleton, hw]
     norm_cast
+
+/-- The gene trees of the counterexample with every side of the gene trees in the constraint set, on
+the species `0, …, 4`: `01|234` with `012|34`, and `14|023` with `03|124`. -/
+def cexSidesGenes : Fin 2 → Finset (Finset (Fin 5)) :=
+  ![{{0, 1}, {2, 3, 4}, {0, 1, 2}, {3, 4}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+      {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}},
+    {{1, 4}, {0, 2, 3}, {0, 3}, {1, 2, 4}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+      {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}}]
+
+/-- The constraint set of the counterexample with every side of the gene trees: the sides of the
+gene trees `cexSidesGenes`, and the pairs `{0,4}`, `{1,2}` and their complements. -/
+def cexSidesX : Finset (Finset (Fin 5)) :=
+  {{0}, {1}, {2}, {3}, {4}, {0, 1}, {0, 3}, {0, 4}, {1, 2}, {1, 4}, {3, 4}, {0, 1, 2}, {0, 2, 3},
+    {0, 3, 4}, {1, 2, 3}, {1, 2, 4}, {2, 3, 4}, {0, 1, 2, 3}, {0, 1, 2, 4}, {0, 1, 3, 4},
+    {0, 2, 3, 4}, {1, 2, 3, 4}}
+
+/-! ### The computations with every side of the gene trees
+
+As for `cexGenes`, the nodes of the gene trees `cexSidesGenes` are found through their sides away
+from the species `0`, and the weights of Eq. 3 by `decide` on twice their value. With `α = 2` and
+the ordering `al_g_ord`, at `A = {0,1,2,4}`: `V({1,2,4}) = V({0,1,2}) = 7/2`, from `{2}` and
+`{1,4}`, and from `{2}` and `{0,1}`, while `V_α({1,2,4}) = V_α({0,1,2}) = 5/2`, from the first
+resolutions `{4}` and `{0}`, the others being at most `2 · 5/2`; `V(A) = 5`, from `{0} | {1,2,4}`,
+and `V_α(A) = 2`, from its first resolution `{0,4} | {1,2}`, the others being at most
+`0 + 5/2 + 3/2 = 4`.
+-/
+
+/-- Both gene trees are binary, rooted at the species `0`. -/
+private theorem al_g_isBinaryTree (i : Fin 2) : IsBinaryTree (cexSidesGenes i) := by
+  fin_cases i
+  · exact ⟨{univ, {0}, {1, 2, 3, 4}, {2, 3, 4}, {1}, {3, 4}, {2}, {3}, {4}},
+      by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨{univ, {0}, {1, 2, 3, 4}, {1, 2, 4}, {3}, {1, 4}, {2}, {1}, {4}},
+      by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- The nodes of the first gene tree. -/
+private def al_g_N0 : Finset (Finset (Finset (Fin 5))) :=
+  {{{0}, {1}, {2, 3, 4}}, {{0, 1}, {2}, {3, 4}}, {{0, 1, 2}, {3}, {4}}}
+
+/-- The nodes of the second gene tree. -/
+private def al_g_N1 : Finset (Finset (Finset (Fin 5))) :=
+  {{{0, 2, 3}, {1}, {4}}, {{0}, {3}, {1, 2, 4}}, {{0, 3}, {1, 4}, {2}}}
+
+private theorem al_g_N_zero : N (cexSidesGenes 0) = al_g_N0 := by
+  rw [N_eq_image (al_g_isBinaryTree 0).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+private theorem al_g_N_one : N (cexSidesGenes 1) = al_g_N1 := by
+  rw [N_eq_image (al_g_isBinaryTree 1).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+/-- `∑_g ∑_{M ∈ N(g)} QI(T, M)` for the gene trees `cexSidesGenes`, twice the weight of Eq. 3. -/
+private def al_g_q (A B C : Finset (Fin 5)) : ℕ :=
+  ∑ M ∈ al_g_N0, QI A B C M + ∑ M ∈ al_g_N1, QI A B C M
+
+/-- The weight of Eq. 3 from the natural number `al_g_q`. -/
+private theorem al_g_w_of_q {A B C : Finset (Fin 5)} {x : ℝ} (n : ℕ) (h : al_g_q A B C = n)
+    (hx : (n : ℝ) / 2 = x := by norm_num) : w cexSidesGenes A B C = x := by
+  simp only [w, Fin.sum_univ_two, al_g_N_zero, al_g_N_one, ← hx, ← h, al_g_q, Nat.cast_add,
+    Nat.cast_sum, ← Finset.mul_sum]
+  ring
+
+private theorem al_g_isResolvable : IsResolvable cexSidesX := by
+  have l : ∀ x : Fin 5, ∃ R, IsBinaryClusterTree cexSidesX {x} R := fun x => ⟨_, .leaf x⟩
+  have t01 : ∃ R, IsBinaryClusterTree cexSidesX {0, 1} R :=
+    al_tree_node (A := {0}) (B := {1}) (by decide) (by decide) (by decide) (by decide) (l 0) (l 1)
+  have t03 : ∃ R, IsBinaryClusterTree cexSidesX {0, 3} R :=
+    al_tree_node (A := {0}) (B := {3}) (by decide) (by decide) (by decide) (by decide) (l 0) (l 3)
+  have t04 : ∃ R, IsBinaryClusterTree cexSidesX {0, 4} R :=
+    al_tree_node (A := {0}) (B := {4}) (by decide) (by decide) (by decide) (by decide) (l 0) (l 4)
+  have t12 : ∃ R, IsBinaryClusterTree cexSidesX {1, 2} R :=
+    al_tree_node (A := {1}) (B := {2}) (by decide) (by decide) (by decide) (by decide) (l 1) (l 2)
+  have t14 : ∃ R, IsBinaryClusterTree cexSidesX {1, 4} R :=
+    al_tree_node (A := {1}) (B := {4}) (by decide) (by decide) (by decide) (by decide) (l 1) (l 4)
+  have t34 : ∃ R, IsBinaryClusterTree cexSidesX {3, 4} R :=
+    al_tree_node (A := {3}) (B := {4}) (by decide) (by decide) (by decide) (by decide) (l 3) (l 4)
+  have t012 : ∃ R, IsBinaryClusterTree cexSidesX {0, 1, 2} R :=
+    al_tree_node (A := {0, 1}) (B := {2}) (by decide) (by decide) (by decide) (by decide) t01 (l 2)
+  have t023 : ∃ R, IsBinaryClusterTree cexSidesX {0, 2, 3} R :=
+    al_tree_node (A := {0, 3}) (B := {2}) (by decide) (by decide) (by decide) (by decide) t03 (l 2)
+  have t034 : ∃ R, IsBinaryClusterTree cexSidesX {0, 3, 4} R :=
+    al_tree_node (A := {0, 3}) (B := {4}) (by decide) (by decide) (by decide) (by decide) t03 (l 4)
+  have t123 : ∃ R, IsBinaryClusterTree cexSidesX {1, 2, 3} R :=
+    al_tree_node (A := {1, 2}) (B := {3}) (by decide) (by decide) (by decide) (by decide) t12 (l 3)
+  have t124 : ∃ R, IsBinaryClusterTree cexSidesX {1, 2, 4} R :=
+    al_tree_node (A := {1, 2}) (B := {4}) (by decide) (by decide) (by decide) (by decide) t12 (l 4)
+  have t234 : ∃ R, IsBinaryClusterTree cexSidesX {2, 3, 4} R :=
+    al_tree_node (A := {3, 4}) (B := {2}) (by decide) (by decide) (by decide) (by decide) t34 (l 2)
+  intro B hB
+  simp only [cexSidesX, mem_insert, mem_singleton] at hB
+  rcases hB with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact l 0
+  · exact l 1
+  · exact l 2
+  · exact l 3
+  · exact l 4
+  · exact t01
+  · exact t03
+  · exact t04
+  · exact t12
+  · exact t14
+  · exact t34
+  · exact t012
+  · exact t023
+  · exact t034
+  · exact t123
+  · exact t124
+  · exact t234
+  · exact al_tree_node (A := {0, 1, 2}) (B := {3}) (by decide) (by decide) (by decide) (by decide)
+      t012 (l 3)
+  · exact al_tree_node (A := {0, 1, 2}) (B := {4}) (by decide) (by decide) (by decide) (by decide)
+      t012 (l 4)
+  · exact al_tree_node (A := {0, 1}) (B := {3, 4}) (by decide) (by decide) (by decide) (by decide)
+      t01 t34
+  · exact al_tree_node (A := {0, 2, 3}) (B := {4}) (by decide) (by decide) (by decide) (by decide)
+      t023 (l 4)
+  · exact al_tree_node (A := {1, 2, 3}) (B := {4}) (by decide) (by decide) (by decide) (by decide)
+      t123 (l 4)
+
+private theorem al_g_splits_01 : astralSplits cexSidesX {0, 1} = {{0}, {1}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_01 :
+    ({0, 1} : Finset (Fin 5)) \ {0} = {1} ∧
+    ({0, 1} : Finset (Fin 5)) \ {1} = {0} := by
+  decide +kernel
+
+private theorem al_g_w_01 :
+    w cexSidesGenes {0} {1} {0, 1}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {1} {0} {0, 1}ᶜ = 3 / 2 :=
+  ⟨al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel)⟩
+
+private theorem al_g_splits_04 : astralSplits cexSidesX {0, 4} = {{0}, {4}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_04 :
+    ({0, 4} : Finset (Fin 5)) \ {0} = {4} ∧
+    ({0, 4} : Finset (Fin 5)) \ {4} = {0} := by
+  decide +kernel
+
+private theorem al_g_w_04 :
+    w cexSidesGenes {0} {4} {0, 4}ᶜ = 0 ∧
+    w cexSidesGenes {4} {0} {0, 4}ᶜ = 0 :=
+  ⟨al_g_w_of_q 0 (by decide +kernel), al_g_w_of_q 0 (by decide +kernel)⟩
+
+private theorem al_g_splits_12 : astralSplits cexSidesX {1, 2} = {{1}, {2}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_12 :
+    ({1, 2} : Finset (Fin 5)) \ {1} = {2} ∧
+    ({1, 2} : Finset (Fin 5)) \ {2} = {1} := by
+  decide +kernel
+
+private theorem al_g_w_12 :
+    w cexSidesGenes {1} {2} {1, 2}ᶜ = 1 ∧
+    w cexSidesGenes {2} {1} {1, 2}ᶜ = 1 :=
+  ⟨al_g_w_of_q 2 (by decide +kernel), al_g_w_of_q 2 (by decide +kernel)⟩
+
+private theorem al_g_splits_14 : astralSplits cexSidesX {1, 4} = {{1}, {4}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_14 :
+    ({1, 4} : Finset (Fin 5)) \ {1} = {4} ∧
+    ({1, 4} : Finset (Fin 5)) \ {4} = {1} := by
+  decide +kernel
+
+private theorem al_g_w_14 :
+    w cexSidesGenes {1} {4} {1, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {4} {1} {1, 4}ᶜ = 3 / 2 :=
+  ⟨al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel)⟩
+
+private theorem al_g_splits_012 : astralSplits cexSidesX {0, 1, 2} = {{0}, {2}, {0, 1},
+    {1, 2}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_012 :
+    ({0, 1, 2} : Finset (Fin 5)) \ {0} = {1, 2} ∧
+    ({0, 1, 2} : Finset (Fin 5)) \ {2} = {0, 1} ∧
+    ({0, 1, 2} : Finset (Fin 5)) \ {0, 1} = {2} ∧
+    ({0, 1, 2} : Finset (Fin 5)) \ {1, 2} = {0} := by
+  decide +kernel
+
+private theorem al_g_w_012 :
+    w cexSidesGenes {0} {1, 2} {0, 1, 2}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {2} {0, 1} {0, 1, 2}ᶜ = 2 ∧
+    w cexSidesGenes {0, 1} {2} {0, 1, 2}ᶜ = 2 ∧
+    w cexSidesGenes {1, 2} {0} {0, 1, 2}ᶜ = 3 / 2 :=
+  ⟨al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 4 (by decide +kernel),
+    al_g_w_of_q 4 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel)⟩
+
+private theorem al_g_splits_124 : astralSplits cexSidesX {1, 2, 4} = {{2}, {4}, {1, 2},
+    {1, 4}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_124 :
+    ({1, 2, 4} : Finset (Fin 5)) \ {2} = {1, 4} ∧
+    ({1, 2, 4} : Finset (Fin 5)) \ {4} = {1, 2} ∧
+    ({1, 2, 4} : Finset (Fin 5)) \ {1, 2} = {4} ∧
+    ({1, 2, 4} : Finset (Fin 5)) \ {1, 4} = {2} := by
+  decide +kernel
+
+private theorem al_g_w_124 :
+    w cexSidesGenes {2} {1, 4} {1, 2, 4}ᶜ = 2 ∧
+    w cexSidesGenes {4} {1, 2} {1, 2, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {1, 2} {4} {1, 2, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {1, 4} {2} {1, 2, 4}ᶜ = 2 :=
+  ⟨al_g_w_of_q 4 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel),
+    al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 4 (by decide +kernel)⟩
+
+private theorem al_g_splits_0124 : astralSplits cexSidesX {0, 1, 2, 4} = {{0}, {4}, {0, 4}, {1, 2},
+    {0, 1, 2}, {1, 2, 4}} := by
+  decide +kernel
+
+private theorem al_g_sdiff_0124 :
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {0} = {1, 2, 4} ∧
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {4} = {0, 1, 2} ∧
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {0, 4} = {1, 2} ∧
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {1, 2} = {0, 4} ∧
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {0, 1, 2} = {4} ∧
+    ({0, 1, 2, 4} : Finset (Fin 5)) \ {1, 2, 4} = {0} := by
+  decide +kernel
+
+private theorem al_g_w_0124 :
+    w cexSidesGenes {0} {1, 2, 4} {0, 1, 2, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {4} {0, 1, 2} {0, 1, 2, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {0, 4} {1, 2} {0, 1, 2, 4}ᶜ = 1 ∧
+    w cexSidesGenes {1, 2} {0, 4} {0, 1, 2, 4}ᶜ = 1 ∧
+    w cexSidesGenes {0, 1, 2} {4} {0, 1, 2, 4}ᶜ = 3 / 2 ∧
+    w cexSidesGenes {1, 2, 4} {0} {0, 1, 2, 4}ᶜ = 3 / 2 :=
+  ⟨al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel),
+    al_g_w_of_q 2 (by decide +kernel), al_g_w_of_q 2 (by decide +kernel),
+    al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel)⟩
+
+private theorem al_g_V_01 :
+    recValue (w cexSidesGenes) cexSidesX {0, 1} = ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_01]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_01, al_g_w_01, al_recValue_singleton]
+  norm_cast
+  norm_num
+
+private theorem al_g_V_04 :
+    recValue (w cexSidesGenes) cexSidesX {0, 4} = ((0 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_04]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_04, al_g_w_04, al_recValue_singleton]
+  norm_cast
+
+private theorem al_g_V_12 :
+    recValue (w cexSidesGenes) cexSidesX {1, 2} = ((1 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_12]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_12, al_g_w_12, al_recValue_singleton]
+  norm_cast
+
+private theorem al_g_V_14 :
+    recValue (w cexSidesGenes) cexSidesX {1, 4} = ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_14]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_14, al_g_w_14, al_recValue_singleton]
+  norm_cast
+  norm_num
+
+private theorem al_g_V_012 :
+    recValue (w cexSidesGenes) cexSidesX {0, 1, 2} = ((7 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_012]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_012, al_g_w_012, al_recValue_singleton,
+    al_g_V_01, al_g_V_12]
+  norm_cast
+  norm_num
+
+private theorem al_g_V_124 :
+    recValue (w cexSidesGenes) cexSidesX {1, 2, 4} = ((7 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_124]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_124, al_g_w_124, al_recValue_singleton,
+    al_g_V_12, al_g_V_14]
+  norm_cast
+  norm_num
+
+private theorem al_g_V_0124 :
+    recValue (w cexSidesGenes) cexSidesX {0, 1, 2, 4} = ((5 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_0124]
+  simp only [sup_insert, sup_singleton, al_g_sdiff_0124, al_g_w_0124, al_recValue_singleton,
+    al_g_V_04, al_g_V_12, al_g_V_012, al_g_V_124]
+  norm_cast
+  norm_num
+
+/-- The ordering of the counterexample with every side of the gene trees: given on `{0,1,2,4}` and
+the clusters below it, and any listing of the resolutions elsewhere. -/
+private def al_g_ord (A : Finset (Fin 5)) : List (Finset (Fin 5)) :=
+  if A = {0, 1, 2, 4} then [{0, 4}, {0}, {4}, {1, 2}, {0, 1, 2}, {1, 2, 4}]
+  else if A = {1, 2, 4} then [{4}, {2}, {1, 2}, {1, 4}]
+  else if A = {0, 1, 2} then [{0}, {2}, {0, 1}, {1, 2}]
+  else if A = {0, 1} then [{0}, {1}]
+  else if A = {0, 4} then [{0}, {4}]
+  else if A = {1, 2} then [{1}, {2}]
+  else if A = {1, 4} then [{1}, {4}]
+  else (astralSplits cexSidesX A).toList
+
+private theorem al_g_isOrdering : IsOrdering cexSidesX al_g_ord := by
+  intro A
+  unfold al_g_ord
+  split_ifs with h₁ h₂ h₃ h₄ h₅ h₆ h₇
+  · subst h₁
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_0124]; simp; tauto⟩
+  · subst h₂
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_124]; simp; tauto⟩
+  · subst h₃
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_012]; simp⟩
+  · subst h₄
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_01]; simp⟩
+  · subst h₅
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_04]; simp⟩
+  · subst h₆
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_12]; simp⟩
+  · subst h₇
+    exact ⟨by decide +kernel, fun A' => by rw [al_g_splits_14]; simp⟩
+  · exact ⟨nodup_toList _, fun A' => mem_toList⟩
+
+private theorem al_g_ord_01 : al_g_ord {0, 1} = [{0}, {1}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_04 : al_g_ord {0, 4} = [{0}, {4}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_12 : al_g_ord {1, 2} = [{1}, {2}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_14 : al_g_ord {1, 4} = [{1}, {4}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_012 : al_g_ord {0, 1, 2} = [{0}, {2}, {0, 1}, {1, 2}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_124 : al_g_ord {1, 2, 4} = [{4}, {2}, {1, 2}, {1, 4}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_ord_0124 : al_g_ord {0, 1, 2, 4} = [{0, 4}, {0}, {4}, {1, 2}, {0, 1, 2},
+    {1, 2, 4}] := by
+  unfold al_g_ord
+  decide +kernel
+
+private theorem al_g_Va_01 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {0, 1} = 3 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_01]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_01, al_g_w_01, al_valpha_singleton]
+  norm_num
+
+private theorem al_g_Va_04 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {0, 4} = 0 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_04]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_04, al_g_w_04, al_valpha_singleton]
+  norm_num
+
+private theorem al_g_Va_12 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {1, 2} = 1 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_12]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_12, al_g_w_12, al_valpha_singleton]
+  norm_num
+
+private theorem al_g_Va_14 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {1, 4} = 3 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_14]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_14, al_g_w_14, al_valpha_singleton]
+  norm_num
+
+private theorem al_g_Va_012 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {0, 1, 2} = 5 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_012]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_012, al_g_w_012, al_valpha_singleton,
+    al_g_Va_01, al_g_Va_12]
+  norm_num
+
+private theorem al_g_Va_124 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {1, 2, 4} = 5 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_124]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_124, al_g_w_124, al_valpha_singleton,
+    al_g_Va_12, al_g_Va_14]
+  norm_num
+
+private theorem al_g_Va_0124 :
+    valpha (w cexSidesGenes) cexSidesX 2 al_g_ord {0, 1, 2, 4} = 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_g_isOrdering, al_g_ord_0124]
+  simp only [List.foldl_cons, List.foldl_nil, al_g_sdiff_0124, al_g_w_0124, al_valpha_singleton,
+    al_g_Va_04, al_g_Va_12, al_g_Va_012, al_g_Va_124]
+  norm_num
+
+/-- **`V(A) ≤ α V_α(A)` is false, with every side of the gene trees in `X`**
+(`Valpha:bounds:counterexample`; the claim, "Observe that `V_α(A) ≤ V(A) ≤ α V_α(A)`", second part).
+The constraint set `cexSidesX` holds every side of the binary gene trees `cexSidesGenes`, as the `X`
+that ASTRAL builds does. With `α = 2` and an ordering of the resolutions, `V({0,1,2,4}) = 5` and
+`V_α({0,1,2,4}) = 2`, so `V(A) > α V_α(A)`: the resolutions `{0} | {1,2,4}` and `{4} | {0,1,2}`,
+each of value `5`, are rejected at `{0,1,2,4}` with the value `4` that `V_α` gives them, since below
+them `V_α({1,2,4}) = V_α({0,1,2}) = 5/2` where `V = 7/2`. -/
+theorem not_le_alpha_valpha_of_sides :
+    (∀ i, IsBinaryTree (cexSidesGenes i)) ∧ (∀ i, cexSidesGenes i ⊆ cexSidesX) ∧
+      IsConstraintSet cexSidesX ∧ IsResolvable cexSidesX ∧
+      ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexSidesX ord ∧
+        V cexSidesGenes cexSidesX {0, 1, 2, 4} = 5 ∧
+        Valpha cexSidesGenes cexSidesX 2 ord {0, 1, 2, 4} = 2 := by
+  refine ⟨al_g_isBinaryTree, ?_, ?_, al_g_isResolvable, al_g_ord, al_g_isOrdering, ?_, al_g_Va_0124⟩
+  · intro i
+    fin_cases i <;> decide +kernel
+  · unfold IsConstraintSet
+    decide +kernel
+  · rw [V, al_g_V_0124]
+    rfl
 
 end AstralIII

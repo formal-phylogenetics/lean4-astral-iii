@@ -14,7 +14,14 @@ correct solution to the dynamic programming". Both rest on `U_α(A, A_j) ≥ V(A
 `V_α`) and the resolutions in the decreasing order of `U(A, Aᵢ)` for the second, at the cluster
 `B = {0,1,2,3,5}`: the first resolution `{5}` has `V(B, {5}) = 24`; the optimal one, `{2}`, has
 `V(B, {2}) = 26` and `U_α(B, {2}) = 22 < 24`, and is skipped; the trimmed recursion returns `24`, and
-`V(B) = 26`.
+`V(B) = 26`. The cluster `B` is `L - {4}`. ASTRAL's code roots the species tree at one species `x`,
+with the single root split `{x} | L - {x}`, and returns the second stage's value at `L - {x}`: with
+`x = 4` it returns `24`, where `V(L) = 26` is the largest score of a binary tree with its sides in
+the constraint set (`alpha_prune_wrong_root`). The constraint set of this instance lacks sides of
+the gene trees, which the `X` that ASTRAL builds always holds; on six species, with two binary gene
+trees given three times and twice and a constraint set that holds every side of them, `α = 2` and
+`x = 0`, the second stage returns `58` at `L - {0}`, where `V(L) = 61` is the largest score
+(`alpha_prune_wrong_root_of_sides`).
 
 The bound holds with the factor `α` compounded over the levels of the recursion,
 `V(A) ≤ α^{|A| - 1} V_α(A)` (`v_le_pow_valpha`), and `U_α` with that factor is a safe bound for the second
@@ -134,6 +141,62 @@ theorem al_step_skip {b : ℝ} {P : Prop} [Decidable ((b : WithBot ℝ) ≠ ⊥ 
     (h : P) :
     (if (b : WithBot ℝ) ≠ ⊥ ∧ P then (b : WithBot ℝ) else max (b : WithBot ℝ) v) = b := by
   exact ite_eq_left ⟨WithBot.coe_ne_bot, h⟩
+
+/-- A root split `(A' | L - A' | ∅)` has weight `0`: the weight of Eq. 3 of a tripartition whose
+third part is empty. -/
+theorem al_w_compl_univ {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B : Finset L) :
+    w 𝒯 A B univᶜ = 0 := by
+  simp [w, QI, Astral.qiNode, Astral.F]
+
+/-- For binary gene trees, the weight of Eq. 3 of a tripartition with pairwise disjoint parts is
+half the weight of the quartet trees associated with it (`tm_w_eq`, with the formula for binary gene
+trees, `weightFormula_of_binary`). -/
+theorem al_w_eq_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {A B C : Finset L} (hAB : Disjoint A B) (hAC : Disjoint A C)
+    (hBC : Disjoint B C) :
+    w 𝒯 A B C = tripartitionWeight (Astral.geneWeight 𝒯) A B C / 2 := by
+  rw [External.MirarabWarnow2015.weightFormula_of_binary 𝒯 h𝒯 hAB hAC hBC, w, sum_div]
+  refine sum_congr rfl fun i _ => ?_
+  rw [sum_div]
+  refine sum_congr rfl fun M _ => ?_
+  rw [QI]
+  ring
+
+/-- For binary gene trees, `V(A)` is half the value of `A` in the recursion of lean4-astral with the
+weights of the quartet trees of the gene trees (`tm_V_eq`, for binary gene trees). -/
+theorem al_V_eq_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) (X : Finset (Finset L)) (A : Finset L) :
+    V 𝒯 X A = (astralValue (Astral.geneWeight 𝒯) X A).map ((1 / 2 : ℝ) * ·) := by
+  have h2 : recValue (fun A B C => 2 * w 𝒯 A B C) X A =
+      astralValue (Astral.geneWeight 𝒯) X A := by
+    rw [astralValue_eq_recValue]
+    refine tm_recValue_congr (fun A B C hAB hAC hBC => ?_) X A
+    rw [al_w_eq_of_binary 𝒯 h𝒯 hAB hAC hBC]
+    ring
+  rw [← h2, ← tm_recValue_mul (by norm_num)]
+  unfold V
+  congr 1
+  funext A B C
+  ring
+
+/-- **The recursion solves the constrained problem, for binary gene trees** (`recursion`;
+`recursion_solves` with the formula for binary gene trees, `weightFormula_of_binary`, in place of
+ASTRAL-II's weight formula). For binary gene trees and a constraint set `X` from which some binary
+tree draws its bipartitions, `V(L)` is the largest score of a binary tree whose sides lie in `X`. -/
+theorem recursion_solves_of_binary {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsBinaryTree (𝒯 i)) {X : Finset (Finset L)} (hX : IsConstraintSet X)
+    (hfeas : ∃ T, IsBinaryTree T ∧ T ⊆ X) :
+    (∃ T, IsBinaryTree T ∧ T ⊆ X ∧ V 𝒯 X univ = ((Astral.score 𝒯 T : ℝ) : WithBot ℝ)) ∧
+      ∀ T, IsBinaryTree T → T ⊆ X → ((Astral.score 𝒯 T : ℝ) : WithBot ℝ) ≤ V 𝒯 X univ := by
+  have hopt := astralTree_isAstralOptimal (Astral.geneWeight 𝒯) hX hfeas
+  have hV : V 𝒯 X univ =
+      ((Astral.score 𝒯 (astralTree (Astral.geneWeight 𝒯) X) : ℝ) : WithBot ℝ) := by
+    rw [al_V_eq_of_binary 𝒯 h𝒯, hopt.value, WithBot.map_coe, Astral.score]
+    congr 1
+    ring
+  refine ⟨⟨_, hopt.isBinaryTree, hopt.subset, hV⟩, fun T hT hsub => ?_⟩
+  rw [hV]
+  exact WithBot.coe_le_coe.2 (hopt.le T hT hsub)
 
 end General
 
@@ -901,6 +964,1536 @@ theorem alpha_prune_wrong :
   · rw [V, al_s_V_01235]
     rfl
   · rw [al_s_pV_01235]
+    rfl
+
+/-! ### The root of the six-species counterexample
+
+ASTRAL's code roots the species tree at one species `x`: it takes the single root split
+`{x} | L - {x}`, so that the value it returns is the second stage's at `L - {x}`; here `x = 4` and
+`L - {4} = B`. Every root split `(A' | L - A' | ∅)` has weight `0` (`al_w_compl_univ`), so `V(L)`
+is the largest `V(A') + V(L - A')` over the clusters `A'` of `cex6X`. At the clusters with the
+species `4`: `V({2,4}) = 1`, `V({4,5}) = 2`, `V({0,2,4}) = 5`, `V({2,3,4}) = 8`, `V({2,4,5}) = 8`,
+`V({0,2,3,4}) = 14`, `V({1,3,4,5}) = 8`, `V({2,3,4,5}) = 17`, and `26` at the clusters of five
+species; `V(L) = 26`. The binary tree with the splits `01|2345`, `015|234` and `0135|24` has its
+sides in `cex6X`.
+-/
+
+private theorem al_s_V_24 :
+    recValue (w cex6Genes) cex6X {2, 4} = ((1 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {2, 4} = {{2}, {4}} := by
+    decide +kernel
+  have hd : ({2, 4} : Finset (Fin 6)) \ {2} = {4} ∧
+      ({2, 4} : Finset (Fin 6)) \ {4} = {2} := by
+    decide +kernel
+  have hw : w cex6Genes {2} {4} {2, 4}ᶜ = 1 ∧
+      w cex6Genes {4} {2} {2, 4}ᶜ = 1 :=
+    ⟨al_s_w_of_q 1 (by decide +kernel), al_s_w_of_q 1 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton]
+  norm_cast
+
+private theorem al_s_V_45 :
+    recValue (w cex6Genes) cex6X {4, 5} = ((2 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {4, 5} = {{4}, {5}} := by
+    decide +kernel
+  have hd : ({4, 5} : Finset (Fin 6)) \ {4} = {5} ∧
+      ({4, 5} : Finset (Fin 6)) \ {5} = {4} := by
+    decide +kernel
+  have hw : w cex6Genes {4} {5} {4, 5}ᶜ = 2 ∧
+      w cex6Genes {5} {4} {4, 5}ᶜ = 2 :=
+    ⟨al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton]
+  norm_cast
+
+private theorem al_s_V_024 :
+    recValue (w cex6Genes) cex6X {0, 2, 4} = ((5 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 2, 4} = {{0}, {4}, {0, 2}, {2, 4}} := by
+    decide +kernel
+  have hd : ({0, 2, 4} : Finset (Fin 6)) \ {0} = {2, 4} ∧
+      ({0, 2, 4} : Finset (Fin 6)) \ {4} = {0, 2} ∧
+      ({0, 2, 4} : Finset (Fin 6)) \ {0, 2} = {4} ∧
+      ({0, 2, 4} : Finset (Fin 6)) \ {2, 4} = {0} := by
+    decide +kernel
+  have hw : w cex6Genes {0} {2, 4} {0, 2, 4}ᶜ = 2 ∧
+      w cex6Genes {4} {0, 2} {0, 2, 4}ᶜ = 3 ∧
+      w cex6Genes {0, 2} {4} {0, 2, 4}ᶜ = 3 ∧
+      w cex6Genes {2, 4} {0} {0, 2, 4}ᶜ = 2 :=
+    ⟨al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 3 (by decide +kernel),
+      al_s_w_of_q 3 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_02, al_s_V_24]
+  norm_cast
+
+private theorem al_s_V_234 :
+    recValue (w cex6Genes) cex6X {2, 3, 4} = ((8 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {2, 3, 4} = {{3}, {2, 4}} := by
+    decide +kernel
+  have hd : ({2, 3, 4} : Finset (Fin 6)) \ {3} = {2, 4} ∧
+      ({2, 3, 4} : Finset (Fin 6)) \ {2, 4} = {3} := by
+    decide +kernel
+  have hw : w cex6Genes {3} {2, 4} {2, 3, 4}ᶜ = 7 ∧
+      w cex6Genes {2, 4} {3} {2, 3, 4}ᶜ = 7 :=
+    ⟨al_s_w_of_q 7 (by decide +kernel), al_s_w_of_q 7 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_24]
+  norm_cast
+
+private theorem al_s_V_245 :
+    recValue (w cex6Genes) cex6X {2, 4, 5} = ((8 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {2, 4, 5} = {{2}, {5}, {2, 4}, {4, 5}} := by
+    decide +kernel
+  have hd : ({2, 4, 5} : Finset (Fin 6)) \ {2} = {4, 5} ∧
+      ({2, 4, 5} : Finset (Fin 6)) \ {5} = {2, 4} ∧
+      ({2, 4, 5} : Finset (Fin 6)) \ {2, 4} = {5} ∧
+      ({2, 4, 5} : Finset (Fin 6)) \ {4, 5} = {2} := by
+    decide +kernel
+  have hw : w cex6Genes {2} {4, 5} {2, 4, 5}ᶜ = 6 ∧
+      w cex6Genes {5} {2, 4} {2, 4, 5}ᶜ = 5 ∧
+      w cex6Genes {2, 4} {5} {2, 4, 5}ᶜ = 5 ∧
+      w cex6Genes {4, 5} {2} {2, 4, 5}ᶜ = 6 :=
+    ⟨al_s_w_of_q 6 (by decide +kernel), al_s_w_of_q 5 (by decide +kernel),
+      al_s_w_of_q 5 (by decide +kernel), al_s_w_of_q 6 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_24, al_s_V_45]
+  norm_cast
+
+private theorem al_s_V_0234 :
+    recValue (w cex6Genes) cex6X {0, 2, 3, 4} = ((14 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 2, 3, 4} = {{0}, {3}, {0, 2, 4}, {2, 3, 4}} := by
+    decide +kernel
+  have hd : ({0, 2, 3, 4} : Finset (Fin 6)) \ {0} = {2, 3, 4} ∧
+      ({0, 2, 3, 4} : Finset (Fin 6)) \ {3} = {0, 2, 4} ∧
+      ({0, 2, 3, 4} : Finset (Fin 6)) \ {0, 2, 4} = {3} ∧
+      ({0, 2, 3, 4} : Finset (Fin 6)) \ {2, 3, 4} = {0} := by
+    decide +kernel
+  have hw : w cex6Genes {0} {2, 3, 4} {0, 2, 3, 4}ᶜ = 6 ∧
+      w cex6Genes {3} {0, 2, 4} {0, 2, 3, 4}ᶜ = 3 ∧
+      w cex6Genes {0, 2, 4} {3} {0, 2, 3, 4}ᶜ = 3 ∧
+      w cex6Genes {2, 3, 4} {0} {0, 2, 3, 4}ᶜ = 6 :=
+    ⟨al_s_w_of_q 6 (by decide +kernel), al_s_w_of_q 3 (by decide +kernel),
+      al_s_w_of_q 3 (by decide +kernel), al_s_w_of_q 6 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_024, al_s_V_234]
+  norm_cast
+
+private theorem al_s_V_1345 :
+    recValue (w cex6Genes) cex6X {1, 3, 4, 5} = ((8 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {1, 3, 4, 5} = {{4}, {1, 3, 5}} := by
+    decide +kernel
+  have hd : ({1, 3, 4, 5} : Finset (Fin 6)) \ {4} = {1, 3, 5} ∧
+      ({1, 3, 4, 5} : Finset (Fin 6)) \ {1, 3, 5} = {4} := by
+    decide +kernel
+  have hw : w cex6Genes {4} {1, 3, 5} {1, 3, 4, 5}ᶜ = 3 ∧
+      w cex6Genes {1, 3, 5} {4} {1, 3, 4, 5}ᶜ = 3 :=
+    ⟨al_s_w_of_q 3 (by decide +kernel), al_s_w_of_q 3 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_135]
+  norm_cast
+
+private theorem al_s_V_2345 :
+    recValue (w cex6Genes) cex6X {2, 3, 4, 5} = ((17 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {2, 3, 4, 5} = {{3}, {5}, {2, 3, 4}, {2, 4, 5}} := by
+    decide +kernel
+  have hd : ({2, 3, 4, 5} : Finset (Fin 6)) \ {3} = {2, 4, 5} ∧
+      ({2, 3, 4, 5} : Finset (Fin 6)) \ {5} = {2, 3, 4} ∧
+      ({2, 3, 4, 5} : Finset (Fin 6)) \ {2, 3, 4} = {5} ∧
+      ({2, 3, 4, 5} : Finset (Fin 6)) \ {2, 4, 5} = {3} := by
+    decide +kernel
+  have hw : w cex6Genes {3} {2, 4, 5} {2, 3, 4, 5}ᶜ = 7 ∧
+      w cex6Genes {5} {2, 3, 4} {2, 3, 4, 5}ᶜ = 9 ∧
+      w cex6Genes {2, 3, 4} {5} {2, 3, 4, 5}ᶜ = 9 ∧
+      w cex6Genes {2, 4, 5} {3} {2, 3, 4, 5}ᶜ = 7 :=
+    ⟨al_s_w_of_q 7 (by decide +kernel), al_s_w_of_q 9 (by decide +kernel),
+      al_s_w_of_q 9 (by decide +kernel), al_s_w_of_q 7 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_234, al_s_V_245]
+  norm_cast
+
+private theorem al_s_V_01234 :
+    recValue (w cex6Genes) cex6X {0, 1, 2, 3, 4} = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 1, 2, 3, 4} = {{1}, {4}, {0, 1}, {2, 4}, {0, 1, 3}, {2, 3, 4},
+      {0, 1, 2, 3}, {0, 2, 3, 4}} := by
+    decide +kernel
+  have hd : ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {1} = {0, 2, 3, 4} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {4} = {0, 1, 2, 3} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 1} = {2, 3, 4} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {2, 4} = {0, 1, 3} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 1, 3} = {2, 4} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {2, 3, 4} = {0, 1} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 1, 2, 3} = {4} ∧
+      ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 2, 3, 4} = {1} := by
+    decide +kernel
+  have hw : w cex6Genes {1} {0, 2, 3, 4} {0, 1, 2, 3, 4}ᶜ = 2 ∧
+      w cex6Genes {4} {0, 1, 2, 3} {0, 1, 2, 3, 4}ᶜ = 2 ∧
+      w cex6Genes {0, 1} {2, 3, 4} {0, 1, 2, 3, 4}ᶜ = 9 ∧
+      w cex6Genes {2, 4} {0, 1, 3} {0, 1, 2, 3, 4}ᶜ = 5 ∧
+      w cex6Genes {0, 1, 3} {2, 4} {0, 1, 2, 3, 4}ᶜ = 5 ∧
+      w cex6Genes {2, 3, 4} {0, 1} {0, 1, 2, 3, 4}ᶜ = 9 ∧
+      w cex6Genes {0, 1, 2, 3} {4} {0, 1, 2, 3, 4}ᶜ = 2 ∧
+      w cex6Genes {0, 2, 3, 4} {1} {0, 1, 2, 3, 4}ᶜ = 2 :=
+    ⟨al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel),
+      al_s_w_of_q 9 (by decide +kernel), al_s_w_of_q 5 (by decide +kernel),
+      al_s_w_of_q 5 (by decide +kernel), al_s_w_of_q 9 (by decide +kernel),
+      al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_01, al_s_V_24, al_s_V_013,
+    al_s_V_234, al_s_V_0123, al_s_V_0234]
+  norm_cast
+
+private theorem al_s_V_01245 :
+    recValue (w cex6Genes) cex6X {0, 1, 2, 4, 5} = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 1, 2, 4, 5} = {{0, 1}, {1, 5}, {2, 4}, {0, 1, 5}, {0, 2, 4},
+      {2, 4, 5}} := by
+    decide +kernel
+  have hd : ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0, 1} = {2, 4, 5} ∧
+      ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {1, 5} = {0, 2, 4} ∧
+      ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {2, 4} = {0, 1, 5} ∧
+      ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0, 1, 5} = {2, 4} ∧
+      ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0, 2, 4} = {1, 5} ∧
+      ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {2, 4, 5} = {0, 1} := by
+    decide +kernel
+  have hw : w cex6Genes {0, 1} {2, 4, 5} {0, 1, 2, 4, 5}ᶜ = 7 ∧
+      w cex6Genes {1, 5} {0, 2, 4} {0, 1, 2, 4, 5}ᶜ = 3 ∧
+      w cex6Genes {2, 4} {0, 1, 5} {0, 1, 2, 4, 5}ᶜ = 7 ∧
+      w cex6Genes {0, 1, 5} {2, 4} {0, 1, 2, 4, 5}ᶜ = 7 ∧
+      w cex6Genes {0, 2, 4} {1, 5} {0, 1, 2, 4, 5}ᶜ = 3 ∧
+      w cex6Genes {2, 4, 5} {0, 1} {0, 1, 2, 4, 5}ᶜ = 7 :=
+    ⟨al_s_w_of_q 7 (by decide +kernel), al_s_w_of_q 3 (by decide +kernel),
+      al_s_w_of_q 7 (by decide +kernel), al_s_w_of_q 7 (by decide +kernel),
+      al_s_w_of_q 3 (by decide +kernel), al_s_w_of_q 7 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_01, al_s_V_15, al_s_V_24, al_s_V_015,
+    al_s_V_024, al_s_V_245]
+  norm_cast
+
+private theorem al_s_V_01345 :
+    recValue (w cex6Genes) cex6X {0, 1, 3, 4, 5} = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 1, 3, 4, 5} = {{0}, {4}, {4, 5}, {0, 1, 3}, {0, 1, 3, 5},
+      {1, 3, 4, 5}} := by
+    decide +kernel
+  have hd : ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0} = {1, 3, 4, 5} ∧
+      ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {4} = {0, 1, 3, 5} ∧
+      ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {4, 5} = {0, 1, 3} ∧
+      ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0, 1, 3} = {4, 5} ∧
+      ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0, 1, 3, 5} = {4} ∧
+      ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {1, 3, 4, 5} = {0} := by
+    decide +kernel
+  have hw : w cex6Genes {0} {1, 3, 4, 5} {0, 1, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {4} {0, 1, 3, 5} {0, 1, 3, 4, 5}ᶜ = 1 ∧
+      w cex6Genes {4, 5} {0, 1, 3} {0, 1, 3, 4, 5}ᶜ = 6 ∧
+      w cex6Genes {0, 1, 3} {4, 5} {0, 1, 3, 4, 5}ᶜ = 6 ∧
+      w cex6Genes {0, 1, 3, 5} {4} {0, 1, 3, 4, 5}ᶜ = 1 ∧
+      w cex6Genes {1, 3, 4, 5} {0} {0, 1, 3, 4, 5}ᶜ = 2 :=
+    ⟨al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 1 (by decide +kernel),
+      al_s_w_of_q 6 (by decide +kernel), al_s_w_of_q 6 (by decide +kernel),
+      al_s_w_of_q 1 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_45, al_s_V_013,
+    al_s_V_0135, al_s_V_1345]
+  norm_cast
+
+private theorem al_s_V_02345 :
+    recValue (w cex6Genes) cex6X {0, 2, 3, 4, 5} = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {0, 2, 3, 4, 5} = {{0}, {5}, {0, 2, 3, 4}, {2, 3, 4, 5}} := by
+    decide +kernel
+  have hd : ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {0} = {2, 3, 4, 5} ∧
+      ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {5} = {0, 2, 3, 4} ∧
+      ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {0, 2, 3, 4} = {5} ∧
+      ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 3, 4, 5} = {0} := by
+    decide +kernel
+  have hw : w cex6Genes {0} {2, 3, 4, 5} {0, 2, 3, 4, 5}ᶜ = 9 ∧
+      w cex6Genes {5} {0, 2, 3, 4} {0, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {0, 2, 3, 4} {5} {0, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {2, 3, 4, 5} {0} {0, 2, 3, 4, 5}ᶜ = 9 :=
+    ⟨al_s_w_of_q 9 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel),
+      al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 9 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_0234, al_s_V_2345]
+  norm_cast
+
+private theorem al_s_V_12345 :
+    recValue (w cex6Genes) cex6X {1, 2, 3, 4, 5} = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X {1, 2, 3, 4, 5} = {{1}, {2}, {1, 5}, {2, 4}, {1, 3, 5}, {2, 3, 4},
+      {1, 3, 4, 5}, {2, 3, 4, 5}} := by
+    decide +kernel
+  have hd : ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1} = {2, 3, 4, 5} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {2} = {1, 3, 4, 5} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1, 5} = {2, 3, 4} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 4} = {1, 3, 5} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1, 3, 5} = {2, 4} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 3, 4} = {1, 5} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1, 3, 4, 5} = {2} ∧
+      ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 3, 4, 5} = {1} := by
+    decide +kernel
+  have hw : w cex6Genes {1} {2, 3, 4, 5} {1, 2, 3, 4, 5}ᶜ = 9 ∧
+      w cex6Genes {2} {1, 3, 4, 5} {1, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {1, 5} {2, 3, 4} {1, 2, 3, 4, 5}ᶜ = 6 ∧
+      w cex6Genes {2, 4} {1, 3, 5} {1, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {1, 3, 5} {2, 4} {1, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {2, 3, 4} {1, 5} {1, 2, 3, 4, 5}ᶜ = 6 ∧
+      w cex6Genes {1, 3, 4, 5} {2} {1, 2, 3, 4, 5}ᶜ = 2 ∧
+      w cex6Genes {2, 3, 4, 5} {1} {1, 2, 3, 4, 5}ᶜ = 9 :=
+    ⟨al_s_w_of_q 9 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel),
+      al_s_w_of_q 6 (by decide +kernel), al_s_w_of_q 2 (by decide +kernel),
+      al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 6 (by decide +kernel),
+      al_s_w_of_q 2 (by decide +kernel), al_s_w_of_q 9 (by decide +kernel)⟩
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, hw, al_s_V_singleton, al_s_V_15, al_s_V_24, al_s_V_135,
+    al_s_V_234, al_s_V_1345, al_s_V_2345]
+  norm_cast
+
+/-- `V(L) = 26`, the largest `V(A') + V(L - A')`. -/
+private theorem al_s_V_univ : recValue (w cex6Genes) cex6X univ = ((26 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cex6X univ =
+      {{0}, {1}, {2}, {3}, {4}, {5}, {0, 1}, {0, 2}, {1, 5}, {2, 4}, {4, 5}, {0, 1, 3}, {0, 1, 5},
+        {0, 2, 4}, {1, 3, 5}, {2, 3, 4}, {2, 4, 5}, {0, 1, 2, 3}, {0, 1, 3, 5}, {0, 2, 3, 4},
+        {1, 3, 4, 5}, {2, 3, 4, 5}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5},
+        {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5}, {1, 2, 3, 4, 5}} := by
+    decide +kernel
+  have hd : (univ : Finset (Fin 6)) \ {0} = {1, 2, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {1} = {0, 2, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {2} = {0, 1, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {3} = {0, 1, 2, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {4} = {0, 1, 2, 3, 5} ∧
+      (univ : Finset (Fin 6)) \ {5} = {0, 1, 2, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {0, 1} = {2, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 2} = {1, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 5} = {0, 2, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {2, 4} = {0, 1, 3, 5} ∧
+      (univ : Finset (Fin 6)) \ {4, 5} = {0, 1, 2, 3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3} = {2, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 5} = {2, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {0, 2, 4} = {1, 3, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 3, 5} = {0, 2, 4} ∧
+      (univ : Finset (Fin 6)) \ {2, 3, 4} = {0, 1, 5} ∧
+      (univ : Finset (Fin 6)) \ {2, 4, 5} = {0, 1, 3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 3} = {4, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3, 5} = {2, 4} ∧
+      (univ : Finset (Fin 6)) \ {0, 2, 3, 4} = {1, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 3, 4, 5} = {0, 2} ∧
+      (univ : Finset (Fin 6)) \ {2, 3, 4, 5} = {0, 1} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 3, 4} = {5} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 3, 5} = {4} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 4, 5} = {3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3, 4, 5} = {2} ∧
+      (univ : Finset (Fin 6)) \ {0, 2, 3, 4, 5} = {1} ∧
+      (univ : Finset (Fin 6)) \ {1, 2, 3, 4, 5} = {0} := by
+    decide +kernel
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, al_w_compl_univ, al_s_V_singleton, al_s_V_01, al_s_V_02,
+    al_s_V_15, al_s_V_24, al_s_V_45, al_s_V_013, al_s_V_015, al_s_V_024, al_s_V_135, al_s_V_234,
+    al_s_V_245, al_s_V_0123, al_s_V_0135, al_s_V_0234, al_s_V_1345, al_s_V_2345, al_s_V_01234,
+    al_s_V_01235, al_s_V_01245, al_s_V_01345, al_s_V_02345, al_s_V_12345]
+  norm_cast
+
+/-- The rooting at the species `0` of the binary tree with the splits `01|2345`, `015|234` and
+`0135|24`. -/
+private def al_s_H₂₆ : Finset (Finset (Fin 6)) :=
+  {univ, {0}, {1, 2, 3, 4, 5}, {1}, {2, 3, 4, 5}, {5}, {2, 3, 4}, {3}, {2, 4}, {2}, {4}}
+
+/-- A binary tree with its sides in `cex6X`. -/
+private theorem al_s_feasible : ∃ T, IsBinaryTree T ∧ T ⊆ cex6X :=
+  ⟨unroot al_s_H₂₆, ⟨al_s_H₂₆, by unfold IsHierarchy; decide +kernel, rfl, by decide +kernel⟩,
+    by decide +kernel⟩
+
+/-- **The pruning of the second stage is not safe at the root** (`Ualpha:prune:counterexample`; the
+claim `alpha:correct`, "any choice of `α ≥ 1` would guarantee the correct solution to the dynamic
+programming"). ASTRAL's code roots the species tree at one species `x`: it takes the single root
+split `{x} | L - {x}`, and returns the value of the second stage at `L - {x}`. This root convention
+is the code's, not the paper's: the paper does not say how the root is handled, and its `Y` leaves
+out the root tripartitions (the report, E1). With the gene trees `cex6Genes`, the constraint set
+`cex6X`, `α = 3` and `x = 4`: `V(L) = V(L - {4}) = 26`, the largest score of a binary tree with its
+sides in `cex6X` is `26` (`recursion_solves_of_binary`), and with the orderings of
+`alpha_prune_wrong` the second stage returns `24` at `L - {4}`. So with the second stage as the
+paper describes it, the value returned is `24` where the optimum is `26`: `alpha:correct` fails at
+the root too. -/
+theorem alpha_prune_wrong_root :
+    (∀ i, IsBinaryTree (cex6Genes i)) ∧ IsConstraintSet cex6X ∧ IsResolvable cex6X ∧
+      V cex6Genes cex6X univ = 26 ∧ V cex6Genes cex6X {4}ᶜ = 26 ∧
+      (∃ T, IsBinaryTree T ∧ T ⊆ cex6X ∧ Astral.score cex6Genes T = 26) ∧
+      (∀ T, IsBinaryTree T → T ⊆ cex6X → Astral.score cex6Genes T ≤ 26) ∧
+      ∃ ordα : Finset (Fin 6) → List (Finset (Fin 6)), IsOrdering cex6X ordα ∧
+        ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cex6Genes cex6X ordV ∧
+          prunedValue cex6Genes cex6X 3 ordα ordV {4}ᶜ = 24 := by
+  have hc : ({4} : Finset (Fin 6))ᶜ = {0, 1, 2, 3, 5} := by decide +kernel
+  have hX : IsConstraintSet cex6X := by unfold IsConstraintSet; decide +kernel
+  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ := recursion_solves_of_binary cex6Genes al_s_isBinaryTree hX
+    al_s_feasible
+  rw [V, al_s_V_univ] at hTV hle
+  refine ⟨al_s_isBinaryTree, hX, al_s_isResolvable, ?_, ?_, ⟨T, hT, hsub, ?_⟩,
+    fun T' hT' hsub' => ?_, al_s_ordα, al_s_isOrdering_α, al_s_ordV, al_s_isUOrdering, ?_⟩
+  · rw [V, al_s_V_univ]
+    rfl
+  · rw [hc, V, al_s_V_01235]
+    rfl
+  · exact (WithBot.coe_inj.1 hTV).symm
+  · exact WithBot.coe_le_coe.1 (hle T' hT' hsub')
+  · rw [hc, al_s_pV_01235]
+    rfl
+
+/-- The gene trees of the counterexample at the root with every side of the gene trees in the
+constraint set, on the species `0, …, 5`: the binary tree with the splits `0234|15`, `034|125`,
+`03|1245`, given three times, and the one with `0145|23`, `0234|15`, `04|1235`, given twice. -/
+def cexRootGenes : Fin 5 → Finset (Finset (Fin 6)) :=
+  let g₁ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {1, 5}, {0, 3, 4}, {1, 2, 5}, {0, 2, 3, 4}, {1, 2, 4, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  let g₂ : Finset (Finset (Fin 6)) :=
+    {{0}, {1}, {2}, {3}, {4}, {5}, {0, 4}, {1, 5}, {2, 3}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5},
+      {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+      {1, 2, 3, 4, 5}}
+  ![g₁, g₁, g₁, g₂, g₂]
+
+/-- The constraint set of the counterexample at the root with every side of the gene trees: the
+sides of the gene trees `cexRootGenes`, and the clusters `{0,1,3}`, `{0,1,3,4}` and their
+complements. -/
+def cexRootX : Finset (Finset (Fin 6)) :=
+  {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {0, 4}, {1, 5}, {2, 3}, {2, 5}, {0, 1, 3}, {0, 3, 4},
+    {1, 2, 5}, {2, 4, 5}, {0, 1, 3, 4}, {0, 1, 4, 5}, {0, 2, 3, 4}, {1, 2, 3, 5}, {1, 2, 4, 5},
+    {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5}, {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5},
+    {1, 2, 3, 4, 5}}
+
+/-! ### The counterexample at the root with every side of the gene trees in `X`
+
+The nodes of the gene trees `cexRootGenes` are found through their sides away from the species `0`,
+and the weights of Eq. 3 by `decide` on twice their value. At the clusters of `cexRootX`:
+`V({0,3}) = 10`, `V({0,4}) = 21/2`, `V({1,5}) = 15`, `V({2,3}) = 15/2`, `V({2,5}) = 11/2`,
+`V({0,1,3}) = 31/2`, `V({0,3,4}) = 55/2`, `V({1,2,5}) = 67/2`, `V({2,4,5}) = 25/2`,
+`V({0,1,3,4}) = 81/2`, `V({0,1,4,5}) = 93/2`, `V({0,2,3,4}) = 46`, `V({1,2,3,5}) = 95/2`,
+`V({1,2,4,5}) = 51`, and `61` at the clusters of five species; `V(L) = 61`. With `α = 2` and the
+ordering `al_r_ordα`, `V_α({1,2,4,5}) = 18`, from its first resolution `{1}` (`0 + 25/2 + 11/2`),
+the others being at most `2 · 18`. At `{1,2,3,4,5}` the second stage takes `{4}` first, and at the
+clusters it meets below, `{1,2,3,5}`, `{1,2,5}` and `{1,5}`, it returns the values of `V`.
+-/
+
+/-- The rooting at the species `0` of the first gene tree. -/
+private def al_r_H₁ : Finset (Finset (Fin 6)) :=
+  {univ, {0}, {1, 2, 3, 4, 5}, {3}, {1, 2, 4, 5}, {4}, {1, 2, 5}, {2}, {1, 5}, {1}, {5}}
+
+/-- The rooting at the species `0` of the second gene tree. -/
+private def al_r_H₂ : Finset (Finset (Fin 6)) :=
+  {univ, {0}, {1, 2, 3, 4, 5}, {4}, {1, 2, 3, 5}, {1, 5}, {2, 3}, {1}, {5}, {2}, {3}}
+
+/-- Both gene trees are binary. -/
+private theorem al_r_isBinaryTree (i : Fin 5) : IsBinaryTree (cexRootGenes i) := by
+  fin_cases i
+  · exact ⟨al_r_H₁, by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨al_r_H₁, by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨al_r_H₁, by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨al_r_H₂, by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+  · exact ⟨al_r_H₂, by unfold IsHierarchy; decide +kernel, by decide +kernel, by decide +kernel⟩
+
+/-- The nodes of the first gene tree. -/
+private def al_r_N₁ : Finset (Finset (Finset (Fin 6))) :=
+  {{{0}, {3}, {1, 2, 4, 5}}, {{1}, {5}, {0, 2, 3, 4}}, {{2}, {1, 5}, {0, 3, 4}},
+    {{4}, {0, 3}, {1, 2, 5}}}
+
+/-- The nodes of the second gene tree. -/
+private def al_r_N₂ : Finset (Finset (Finset (Fin 6))) :=
+  {{{2}, {3}, {0, 1, 4, 5}}, {{1}, {5}, {0, 2, 3, 4}}, {{0}, {4}, {1, 2, 3, 5}},
+    {{0, 4}, {1, 5}, {2, 3}}}
+
+private theorem al_r_N_0 : N (cexRootGenes 0) = al_r_N₁ := by
+  rw [N_eq_image (al_r_isBinaryTree 0).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+private theorem al_r_N_1 : N (cexRootGenes 1) = al_r_N₁ := by
+  rw [N_eq_image (al_r_isBinaryTree 1).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+private theorem al_r_N_2 : N (cexRootGenes 2) = al_r_N₁ := by
+  rw [N_eq_image (al_r_isBinaryTree 2).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+private theorem al_r_N_3 : N (cexRootGenes 3) = al_r_N₂ := by
+  rw [N_eq_image (al_r_isBinaryTree 3).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+private theorem al_r_N_4 : N (cexRootGenes 4) = al_r_N₂ := by
+  rw [N_eq_image (al_r_isBinaryTree 4).isUnrootedTree (by simp) 0]
+  decide +kernel
+
+/-- `3 ∑_{M ∈ N(g₁)} QI(T, M) + 2 ∑_{M ∈ N(g₂)} QI(T, M)` for the gene trees `cexRootGenes`, twice
+the weight of Eq. 3. -/
+private def al_r_q (A B C : Finset (Fin 6)) : ℕ :=
+  3 * ∑ M ∈ al_r_N₁, QI A B C M + 2 * ∑ M ∈ al_r_N₂, QI A B C M
+
+/-- The weight of Eq. 3 from the natural number `al_r_q`. -/
+private theorem al_r_w_of_q {A B C : Finset (Fin 6)} {x : ℝ} (n : ℕ) (h : al_r_q A B C = n)
+    (hx : (n : ℝ) / 2 = x := by norm_num) : w cexRootGenes A B C = x := by
+  simp only [w, Fin.sum_univ_five, al_r_N_0, al_r_N_1, al_r_N_2, al_r_N_3, al_r_N_4, ← hx, ← h,
+    al_r_q, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sum, ← Finset.mul_sum]
+  ring
+
+private theorem al_r_V_singleton (x : Fin 6) :
+    recValue (w cexRootGenes) cexRootX {x} = ((0 : ℝ) : WithBot ℝ) :=
+  recValue_of_card_eq_one _ _ (card_singleton x)
+
+private theorem al_r_splits_03 : astralSplits cexRootX {0, 3} = {{0}, {3}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_03 :
+    ({0, 3} : Finset (Fin 6)) \ {0} = {3} ∧
+    ({0, 3} : Finset (Fin 6)) \ {3} = {0} := by
+  decide +kernel
+
+private theorem al_r_w_03 :
+    w cexRootGenes {0} {3} {0, 3}ᶜ = 10 ∧
+    w cexRootGenes {3} {0} {0, 3}ᶜ = 10 :=
+  ⟨al_r_w_of_q 20 (by decide +kernel), al_r_w_of_q 20 (by decide +kernel)⟩
+
+private theorem al_r_splits_04 : astralSplits cexRootX {0, 4} = {{0}, {4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_04 :
+    ({0, 4} : Finset (Fin 6)) \ {0} = {4} ∧
+    ({0, 4} : Finset (Fin 6)) \ {4} = {0} := by
+  decide +kernel
+
+private theorem al_r_w_04 :
+    w cexRootGenes {0} {4} {0, 4}ᶜ = 21 / 2 ∧
+    w cexRootGenes {4} {0} {0, 4}ᶜ = 21 / 2 :=
+  ⟨al_r_w_of_q 21 (by decide +kernel), al_r_w_of_q 21 (by decide +kernel)⟩
+
+private theorem al_r_splits_15 : astralSplits cexRootX {1, 5} = {{1}, {5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_15 :
+    ({1, 5} : Finset (Fin 6)) \ {1} = {5} ∧
+    ({1, 5} : Finset (Fin 6)) \ {5} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_15 :
+    w cexRootGenes {1} {5} {1, 5}ᶜ = 15 ∧
+    w cexRootGenes {5} {1} {1, 5}ᶜ = 15 :=
+  ⟨al_r_w_of_q 30 (by decide +kernel), al_r_w_of_q 30 (by decide +kernel)⟩
+
+private theorem al_r_splits_23 : astralSplits cexRootX {2, 3} = {{2}, {3}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_23 :
+    ({2, 3} : Finset (Fin 6)) \ {2} = {3} ∧
+    ({2, 3} : Finset (Fin 6)) \ {3} = {2} := by
+  decide +kernel
+
+private theorem al_r_w_23 :
+    w cexRootGenes {2} {3} {2, 3}ᶜ = 15 / 2 ∧
+    w cexRootGenes {3} {2} {2, 3}ᶜ = 15 / 2 :=
+  ⟨al_r_w_of_q 15 (by decide +kernel), al_r_w_of_q 15 (by decide +kernel)⟩
+
+private theorem al_r_splits_25 : astralSplits cexRootX {2, 5} = {{2}, {5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_25 :
+    ({2, 5} : Finset (Fin 6)) \ {2} = {5} ∧
+    ({2, 5} : Finset (Fin 6)) \ {5} = {2} := by
+  decide +kernel
+
+private theorem al_r_w_25 :
+    w cexRootGenes {2} {5} {2, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {5} {2} {2, 5}ᶜ = 11 / 2 :=
+  ⟨al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel)⟩
+
+private theorem al_r_splits_013 : astralSplits cexRootX {0, 1, 3} = {{1}, {0, 3}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_013 :
+    ({0, 1, 3} : Finset (Fin 6)) \ {1} = {0, 3} ∧
+    ({0, 1, 3} : Finset (Fin 6)) \ {0, 3} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_013 :
+    w cexRootGenes {1} {0, 3} {0, 1, 3}ᶜ = 11 / 2 ∧
+    w cexRootGenes {0, 3} {1} {0, 1, 3}ᶜ = 11 / 2 :=
+  ⟨al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel)⟩
+
+private theorem al_r_splits_034 : astralSplits cexRootX {0, 3, 4} = {{3}, {4}, {0, 3}, {0, 4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_034 :
+    ({0, 3, 4} : Finset (Fin 6)) \ {3} = {0, 4} ∧
+    ({0, 3, 4} : Finset (Fin 6)) \ {4} = {0, 3} ∧
+    ({0, 3, 4} : Finset (Fin 6)) \ {0, 3} = {4} ∧
+    ({0, 3, 4} : Finset (Fin 6)) \ {0, 4} = {3} := by
+  decide +kernel
+
+private theorem al_r_w_034 :
+    w cexRootGenes {3} {0, 4} {0, 3, 4}ᶜ = 14 ∧
+    w cexRootGenes {4} {0, 3} {0, 3, 4}ᶜ = 35 / 2 ∧
+    w cexRootGenes {0, 3} {4} {0, 3, 4}ᶜ = 35 / 2 ∧
+    w cexRootGenes {0, 4} {3} {0, 3, 4}ᶜ = 14 :=
+  ⟨al_r_w_of_q 28 (by decide +kernel), al_r_w_of_q 35 (by decide +kernel),
+    al_r_w_of_q 35 (by decide +kernel), al_r_w_of_q 28 (by decide +kernel)⟩
+
+private theorem al_r_splits_125 : astralSplits cexRootX {1, 2, 5} = {{1}, {2}, {1, 5}, {2, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_125 :
+    ({1, 2, 5} : Finset (Fin 6)) \ {1} = {2, 5} ∧
+    ({1, 2, 5} : Finset (Fin 6)) \ {2} = {1, 5} ∧
+    ({1, 2, 5} : Finset (Fin 6)) \ {1, 5} = {2} ∧
+    ({1, 2, 5} : Finset (Fin 6)) \ {2, 5} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_125 :
+    w cexRootGenes {1} {2, 5} {1, 2, 5}ᶜ = 13 ∧
+    w cexRootGenes {2} {1, 5} {1, 2, 5}ᶜ = 37 / 2 ∧
+    w cexRootGenes {1, 5} {2} {1, 2, 5}ᶜ = 37 / 2 ∧
+    w cexRootGenes {2, 5} {1} {1, 2, 5}ᶜ = 13 :=
+  ⟨al_r_w_of_q 26 (by decide +kernel), al_r_w_of_q 37 (by decide +kernel),
+    al_r_w_of_q 37 (by decide +kernel), al_r_w_of_q 26 (by decide +kernel)⟩
+
+private theorem al_r_splits_245 : astralSplits cexRootX {2, 4, 5} = {{4}, {2, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_245 :
+    ({2, 4, 5} : Finset (Fin 6)) \ {4} = {2, 5} ∧
+    ({2, 4, 5} : Finset (Fin 6)) \ {2, 5} = {4} := by
+  decide +kernel
+
+private theorem al_r_w_245 :
+    w cexRootGenes {4} {2, 5} {2, 4, 5}ᶜ = 7 ∧
+    w cexRootGenes {2, 5} {4} {2, 4, 5}ᶜ = 7 :=
+  ⟨al_r_w_of_q 14 (by decide +kernel), al_r_w_of_q 14 (by decide +kernel)⟩
+
+private theorem al_r_splits_0134 : astralSplits cexRootX {0, 1, 3, 4} = {{1}, {4}, {0, 1, 3},
+    {0, 3, 4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_0134 :
+    ({0, 1, 3, 4} : Finset (Fin 6)) \ {1} = {0, 3, 4} ∧
+    ({0, 1, 3, 4} : Finset (Fin 6)) \ {4} = {0, 1, 3} ∧
+    ({0, 1, 3, 4} : Finset (Fin 6)) \ {0, 1, 3} = {4} ∧
+    ({0, 1, 3, 4} : Finset (Fin 6)) \ {0, 3, 4} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_0134 :
+    w cexRootGenes {1} {0, 3, 4} {0, 1, 3, 4}ᶜ = 13 ∧
+    w cexRootGenes {4} {0, 1, 3} {0, 1, 3, 4}ᶜ = 7 ∧
+    w cexRootGenes {0, 1, 3} {4} {0, 1, 3, 4}ᶜ = 7 ∧
+    w cexRootGenes {0, 3, 4} {1} {0, 1, 3, 4}ᶜ = 13 :=
+  ⟨al_r_w_of_q 26 (by decide +kernel), al_r_w_of_q 14 (by decide +kernel),
+    al_r_w_of_q 14 (by decide +kernel), al_r_w_of_q 26 (by decide +kernel)⟩
+
+private theorem al_r_splits_0145 : astralSplits cexRootX {0, 1, 4, 5} = {{0, 4}, {1, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_0145 :
+    ({0, 1, 4, 5} : Finset (Fin 6)) \ {0, 4} = {1, 5} ∧
+    ({0, 1, 4, 5} : Finset (Fin 6)) \ {1, 5} = {0, 4} := by
+  decide +kernel
+
+private theorem al_r_w_0145 :
+    w cexRootGenes {0, 4} {1, 5} {0, 1, 4, 5}ᶜ = 21 ∧
+    w cexRootGenes {1, 5} {0, 4} {0, 1, 4, 5}ᶜ = 21 :=
+  ⟨al_r_w_of_q 42 (by decide +kernel), al_r_w_of_q 42 (by decide +kernel)⟩
+
+private theorem al_r_splits_0234 : astralSplits cexRootX {0, 2, 3, 4} = {{2}, {0, 4}, {2, 3},
+    {0, 3, 4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_0234 :
+    ({0, 2, 3, 4} : Finset (Fin 6)) \ {2} = {0, 3, 4} ∧
+    ({0, 2, 3, 4} : Finset (Fin 6)) \ {0, 4} = {2, 3} ∧
+    ({0, 2, 3, 4} : Finset (Fin 6)) \ {2, 3} = {0, 4} ∧
+    ({0, 2, 3, 4} : Finset (Fin 6)) \ {0, 3, 4} = {2} := by
+  decide +kernel
+
+private theorem al_r_w_0234 :
+    w cexRootGenes {2} {0, 3, 4} {0, 2, 3, 4}ᶜ = 37 / 2 ∧
+    w cexRootGenes {0, 4} {2, 3} {0, 2, 3, 4}ᶜ = 21 ∧
+    w cexRootGenes {2, 3} {0, 4} {0, 2, 3, 4}ᶜ = 21 ∧
+    w cexRootGenes {0, 3, 4} {2} {0, 2, 3, 4}ᶜ = 37 / 2 :=
+  ⟨al_r_w_of_q 37 (by decide +kernel), al_r_w_of_q 42 (by decide +kernel),
+    al_r_w_of_q 42 (by decide +kernel), al_r_w_of_q 37 (by decide +kernel)⟩
+
+private theorem al_r_splits_1235 : astralSplits cexRootX {1, 2, 3, 5} = {{3}, {1, 5}, {2, 3},
+    {1, 2, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_1235 :
+    ({1, 2, 3, 5} : Finset (Fin 6)) \ {3} = {1, 2, 5} ∧
+    ({1, 2, 3, 5} : Finset (Fin 6)) \ {1, 5} = {2, 3} ∧
+    ({1, 2, 3, 5} : Finset (Fin 6)) \ {2, 3} = {1, 5} ∧
+    ({1, 2, 3, 5} : Finset (Fin 6)) \ {1, 2, 5} = {3} := by
+  decide +kernel
+
+private theorem al_r_w_1235 :
+    w cexRootGenes {3} {1, 2, 5} {1, 2, 3, 5}ᶜ = 14 ∧
+    w cexRootGenes {1, 5} {2, 3} {1, 2, 3, 5}ᶜ = 21 ∧
+    w cexRootGenes {2, 3} {1, 5} {1, 2, 3, 5}ᶜ = 21 ∧
+    w cexRootGenes {1, 2, 5} {3} {1, 2, 3, 5}ᶜ = 14 :=
+  ⟨al_r_w_of_q 28 (by decide +kernel), al_r_w_of_q 42 (by decide +kernel),
+    al_r_w_of_q 42 (by decide +kernel), al_r_w_of_q 28 (by decide +kernel)⟩
+
+private theorem al_r_splits_1245 : astralSplits cexRootX {1, 2, 4, 5} = {{1}, {4}, {1, 2, 5},
+    {2, 4, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_1245 :
+    ({1, 2, 4, 5} : Finset (Fin 6)) \ {1} = {2, 4, 5} ∧
+    ({1, 2, 4, 5} : Finset (Fin 6)) \ {4} = {1, 2, 5} ∧
+    ({1, 2, 4, 5} : Finset (Fin 6)) \ {1, 2, 5} = {4} ∧
+    ({1, 2, 4, 5} : Finset (Fin 6)) \ {2, 4, 5} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_1245 :
+    w cexRootGenes {1} {2, 4, 5} {1, 2, 4, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {4} {1, 2, 5} {1, 2, 4, 5}ᶜ = 35 / 2 ∧
+    w cexRootGenes {1, 2, 5} {4} {1, 2, 4, 5}ᶜ = 35 / 2 ∧
+    w cexRootGenes {2, 4, 5} {1} {1, 2, 4, 5}ᶜ = 11 / 2 :=
+  ⟨al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 35 (by decide +kernel),
+    al_r_w_of_q 35 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel)⟩
+
+private theorem al_r_splits_01234 : astralSplits cexRootX {0, 1, 2, 3, 4} = {{1}, {2}, {0, 1, 3, 4},
+    {0, 2, 3, 4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_01234 :
+    ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {1} = {0, 2, 3, 4} ∧
+    ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {2} = {0, 1, 3, 4} ∧
+    ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 1, 3, 4} = {2} ∧
+    ({0, 1, 2, 3, 4} : Finset (Fin 6)) \ {0, 2, 3, 4} = {1} := by
+  decide +kernel
+
+private theorem al_r_w_01234 :
+    w cexRootGenes {1} {0, 2, 3, 4} {0, 1, 2, 3, 4}ᶜ = 15 ∧
+    w cexRootGenes {2} {0, 1, 3, 4} {0, 1, 2, 3, 4}ᶜ = 11 / 2 ∧
+    w cexRootGenes {0, 1, 3, 4} {2} {0, 1, 2, 3, 4}ᶜ = 11 / 2 ∧
+    w cexRootGenes {0, 2, 3, 4} {1} {0, 1, 2, 3, 4}ᶜ = 15 :=
+  ⟨al_r_w_of_q 30 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel),
+    al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 30 (by decide +kernel)⟩
+
+private theorem al_r_splits_01235 : astralSplits cexRootX {0, 1, 2, 3, 5} = {{0}, {0, 3}, {2, 5},
+    {0, 1, 3}, {1, 2, 5}, {1, 2, 3, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_01235 :
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {0} = {1, 2, 3, 5} ∧
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {0, 3} = {1, 2, 5} ∧
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {2, 5} = {0, 1, 3} ∧
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {0, 1, 3} = {2, 5} ∧
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {1, 2, 5} = {0, 3} ∧
+    ({0, 1, 2, 3, 5} : Finset (Fin 6)) \ {1, 2, 3, 5} = {0} := by
+  decide +kernel
+
+private theorem al_r_w_01235 :
+    w cexRootGenes {0} {1, 2, 3, 5} {0, 1, 2, 3, 5}ᶜ = 21 / 2 ∧
+    w cexRootGenes {0, 3} {1, 2, 5} {0, 1, 2, 3, 5}ᶜ = 35 / 2 ∧
+    w cexRootGenes {2, 5} {0, 1, 3} {0, 1, 2, 3, 5}ᶜ = 7 ∧
+    w cexRootGenes {0, 1, 3} {2, 5} {0, 1, 2, 3, 5}ᶜ = 7 ∧
+    w cexRootGenes {1, 2, 5} {0, 3} {0, 1, 2, 3, 5}ᶜ = 35 / 2 ∧
+    w cexRootGenes {1, 2, 3, 5} {0} {0, 1, 2, 3, 5}ᶜ = 21 / 2 :=
+  ⟨al_r_w_of_q 21 (by decide +kernel), al_r_w_of_q 35 (by decide +kernel),
+    al_r_w_of_q 14 (by decide +kernel), al_r_w_of_q 14 (by decide +kernel),
+    al_r_w_of_q 35 (by decide +kernel), al_r_w_of_q 21 (by decide +kernel)⟩
+
+private theorem al_r_splits_01245 : astralSplits cexRootX {0, 1, 2, 4, 5} = {{0}, {2}, {0, 4},
+    {1, 2, 5}, {0, 1, 4, 5}, {1, 2, 4, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_01245 :
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0} = {1, 2, 4, 5} ∧
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {2} = {0, 1, 4, 5} ∧
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0, 4} = {1, 2, 5} ∧
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {1, 2, 5} = {0, 4} ∧
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {0, 1, 4, 5} = {2} ∧
+    ({0, 1, 2, 4, 5} : Finset (Fin 6)) \ {1, 2, 4, 5} = {0} := by
+  decide +kernel
+
+private theorem al_r_w_01245 :
+    w cexRootGenes {0} {1, 2, 4, 5} {0, 1, 2, 4, 5}ᶜ = 10 ∧
+    w cexRootGenes {2} {0, 1, 4, 5} {0, 1, 2, 4, 5}ᶜ = 15 / 2 ∧
+    w cexRootGenes {0, 4} {1, 2, 5} {0, 1, 2, 4, 5}ᶜ = 14 ∧
+    w cexRootGenes {1, 2, 5} {0, 4} {0, 1, 2, 4, 5}ᶜ = 14 ∧
+    w cexRootGenes {0, 1, 4, 5} {2} {0, 1, 2, 4, 5}ᶜ = 15 / 2 ∧
+    w cexRootGenes {1, 2, 4, 5} {0} {0, 1, 2, 4, 5}ᶜ = 10 :=
+  ⟨al_r_w_of_q 20 (by decide +kernel), al_r_w_of_q 15 (by decide +kernel),
+    al_r_w_of_q 28 (by decide +kernel), al_r_w_of_q 28 (by decide +kernel),
+    al_r_w_of_q 15 (by decide +kernel), al_r_w_of_q 20 (by decide +kernel)⟩
+
+private theorem al_r_splits_01345 : astralSplits cexRootX {0, 1, 3, 4, 5} = {{3}, {5}, {1, 5},
+    {0, 3, 4}, {0, 1, 3, 4}, {0, 1, 4, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_01345 :
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {3} = {0, 1, 4, 5} ∧
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {5} = {0, 1, 3, 4} ∧
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {1, 5} = {0, 3, 4} ∧
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0, 3, 4} = {1, 5} ∧
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0, 1, 3, 4} = {5} ∧
+    ({0, 1, 3, 4, 5} : Finset (Fin 6)) \ {0, 1, 4, 5} = {3} := by
+  decide +kernel
+
+private theorem al_r_w_01345 :
+    w cexRootGenes {3} {0, 1, 4, 5} {0, 1, 3, 4, 5}ᶜ = 15 / 2 ∧
+    w cexRootGenes {5} {0, 1, 3, 4} {0, 1, 3, 4, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {1, 5} {0, 3, 4} {0, 1, 3, 4, 5}ᶜ = 37 / 2 ∧
+    w cexRootGenes {0, 3, 4} {1, 5} {0, 1, 3, 4, 5}ᶜ = 37 / 2 ∧
+    w cexRootGenes {0, 1, 3, 4} {5} {0, 1, 3, 4, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {0, 1, 4, 5} {3} {0, 1, 3, 4, 5}ᶜ = 15 / 2 :=
+  ⟨al_r_w_of_q 15 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel),
+    al_r_w_of_q 37 (by decide +kernel), al_r_w_of_q 37 (by decide +kernel),
+    al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 15 (by decide +kernel)⟩
+
+private theorem al_r_splits_02345 : astralSplits cexRootX {0, 2, 3, 4, 5} = {{5}, {0, 3}, {2, 5},
+    {0, 3, 4}, {2, 4, 5}, {0, 2, 3, 4}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_02345 :
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {5} = {0, 2, 3, 4} ∧
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {0, 3} = {2, 4, 5} ∧
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 5} = {0, 3, 4} ∧
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {0, 3, 4} = {2, 5} ∧
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {2, 4, 5} = {0, 3} ∧
+    ({0, 2, 3, 4, 5} : Finset (Fin 6)) \ {0, 2, 3, 4} = {5} := by
+  decide +kernel
+
+private theorem al_r_w_02345 :
+    w cexRootGenes {5} {0, 2, 3, 4} {0, 2, 3, 4, 5}ᶜ = 15 ∧
+    w cexRootGenes {0, 3} {2, 4, 5} {0, 2, 3, 4, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {2, 5} {0, 3, 4} {0, 2, 3, 4, 5}ᶜ = 13 ∧
+    w cexRootGenes {0, 3, 4} {2, 5} {0, 2, 3, 4, 5}ᶜ = 13 ∧
+    w cexRootGenes {2, 4, 5} {0, 3} {0, 2, 3, 4, 5}ᶜ = 11 / 2 ∧
+    w cexRootGenes {0, 2, 3, 4} {5} {0, 2, 3, 4, 5}ᶜ = 15 :=
+  ⟨al_r_w_of_q 30 (by decide +kernel), al_r_w_of_q 11 (by decide +kernel),
+    al_r_w_of_q 26 (by decide +kernel), al_r_w_of_q 26 (by decide +kernel),
+    al_r_w_of_q 11 (by decide +kernel), al_r_w_of_q 30 (by decide +kernel)⟩
+
+private theorem al_r_splits_12345 : astralSplits cexRootX {1, 2, 3, 4, 5} = {{3}, {4}, {1, 2, 3, 5},
+    {1, 2, 4, 5}} := by
+  decide +kernel
+
+private theorem al_r_sdiff_12345 :
+    ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {3} = {1, 2, 4, 5} ∧
+    ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {4} = {1, 2, 3, 5} ∧
+    ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1, 2, 3, 5} = {4} ∧
+    ({1, 2, 3, 4, 5} : Finset (Fin 6)) \ {1, 2, 4, 5} = {3} := by
+  decide +kernel
+
+private theorem al_r_w_12345 :
+    w cexRootGenes {3} {1, 2, 4, 5} {1, 2, 3, 4, 5}ᶜ = 10 ∧
+    w cexRootGenes {4} {1, 2, 3, 5} {1, 2, 3, 4, 5}ᶜ = 21 / 2 ∧
+    w cexRootGenes {1, 2, 3, 5} {4} {1, 2, 3, 4, 5}ᶜ = 21 / 2 ∧
+    w cexRootGenes {1, 2, 4, 5} {3} {1, 2, 3, 4, 5}ᶜ = 10 :=
+  ⟨al_r_w_of_q 20 (by decide +kernel), al_r_w_of_q 21 (by decide +kernel),
+    al_r_w_of_q 21 (by decide +kernel), al_r_w_of_q 20 (by decide +kernel)⟩
+
+private theorem al_r_V_03 :
+    recValue (w cexRootGenes) cexRootX {0, 3} = ((10 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_03]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_03, al_r_w_03, al_r_V_singleton]
+  norm_cast
+
+private theorem al_r_V_04 :
+    recValue (w cexRootGenes) cexRootX {0, 4} = ((21 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_04]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_04, al_r_w_04, al_r_V_singleton]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_15 :
+    recValue (w cexRootGenes) cexRootX {1, 5} = ((15 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_15]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_15, al_r_w_15, al_r_V_singleton]
+  norm_cast
+
+private theorem al_r_V_23 :
+    recValue (w cexRootGenes) cexRootX {2, 3} = ((15 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_23]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_23, al_r_w_23, al_r_V_singleton]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_25 :
+    recValue (w cexRootGenes) cexRootX {2, 5} = ((11 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_25]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_25, al_r_w_25, al_r_V_singleton]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_013 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 3} = ((31 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_013]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_013, al_r_w_013, al_r_V_singleton, al_r_V_03]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_034 :
+    recValue (w cexRootGenes) cexRootX {0, 3, 4} = ((55 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_034]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_034, al_r_w_034, al_r_V_singleton, al_r_V_03,
+    al_r_V_04]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_125 :
+    recValue (w cexRootGenes) cexRootX {1, 2, 5} = ((67 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_125]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_125, al_r_w_125, al_r_V_singleton, al_r_V_15,
+    al_r_V_25]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_245 :
+    recValue (w cexRootGenes) cexRootX {2, 4, 5} = ((25 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_245]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_245, al_r_w_245, al_r_V_singleton, al_r_V_25]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_0134 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 3, 4} = ((81 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_0134]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_0134, al_r_w_0134, al_r_V_singleton, al_r_V_013,
+    al_r_V_034]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_0145 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 4, 5} = ((93 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_0145]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_0145, al_r_w_0145, al_r_V_04, al_r_V_15]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_0234 :
+    recValue (w cexRootGenes) cexRootX {0, 2, 3, 4} = ((46 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_0234]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_0234, al_r_w_0234, al_r_V_singleton, al_r_V_04,
+    al_r_V_23, al_r_V_034]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_1235 :
+    recValue (w cexRootGenes) cexRootX {1, 2, 3, 5} = ((95 / 2 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_1235]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_1235, al_r_w_1235, al_r_V_singleton, al_r_V_15,
+    al_r_V_23, al_r_V_125]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_1245 :
+    recValue (w cexRootGenes) cexRootX {1, 2, 4, 5} = ((51 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_1245]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_1245, al_r_w_1245, al_r_V_singleton, al_r_V_125,
+    al_r_V_245]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_01234 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 2, 3, 4} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_01234]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_01234, al_r_w_01234, al_r_V_singleton,
+    al_r_V_0134, al_r_V_0234]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_01235 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 2, 3, 5} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_01235]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_01235, al_r_w_01235, al_r_V_singleton, al_r_V_03,
+    al_r_V_25, al_r_V_013, al_r_V_125, al_r_V_1235]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_01245 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 2, 4, 5} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_01245]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_01245, al_r_w_01245, al_r_V_singleton, al_r_V_04,
+    al_r_V_125, al_r_V_0145, al_r_V_1245]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_01345 :
+    recValue (w cexRootGenes) cexRootX {0, 1, 3, 4, 5} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_01345]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_01345, al_r_w_01345, al_r_V_singleton, al_r_V_15,
+    al_r_V_034, al_r_V_0134, al_r_V_0145]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_02345 :
+    recValue (w cexRootGenes) cexRootX {0, 2, 3, 4, 5} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_02345]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_02345, al_r_w_02345, al_r_V_singleton, al_r_V_03,
+    al_r_V_25, al_r_V_034, al_r_V_245, al_r_V_0234]
+  norm_cast
+  norm_num
+
+private theorem al_r_V_12345 :
+    recValue (w cexRootGenes) cexRootX {1, 2, 3, 4, 5} = ((61 : ℝ) : WithBot ℝ) := by
+  rw [recValue_of_card_ne_one _ _ (by decide), al_r_splits_12345]
+  simp only [sup_insert, sup_singleton, al_r_sdiff_12345, al_r_w_12345, al_r_V_singleton,
+    al_r_V_1235, al_r_V_1245]
+  norm_cast
+  norm_num
+
+/-- `V(L) = 61`, the largest `V(A') + V(L - A')`. -/
+private theorem al_r_V_univ : recValue (w cexRootGenes) cexRootX univ = ((61 : ℝ) : WithBot ℝ) := by
+  have hs : astralSplits cexRootX univ = {{0}, {1}, {2}, {3}, {4}, {5}, {0, 3}, {0, 4}, {1, 5},
+      {2, 3}, {2, 5}, {0, 1, 3}, {0, 3, 4}, {1, 2, 5}, {2, 4, 5}, {0, 1, 3, 4}, {0, 1, 4, 5},
+      {0, 2, 3, 4}, {1, 2, 3, 5}, {1, 2, 4, 5}, {0, 1, 2, 3, 4}, {0, 1, 2, 3, 5}, {0, 1, 2, 4, 5},
+      {0, 1, 3, 4, 5}, {0, 2, 3, 4, 5}, {1, 2, 3, 4, 5}} := by
+    decide +kernel
+  have hd : (univ : Finset (Fin 6)) \ {0} = {1, 2, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {1} = {0, 2, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {2} = {0, 1, 3, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {3} = {0, 1, 2, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {4} = {0, 1, 2, 3, 5} ∧
+      (univ : Finset (Fin 6)) \ {5} = {0, 1, 2, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {0, 3} = {1, 2, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 4} = {1, 2, 3, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 5} = {0, 2, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {2, 3} = {0, 1, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {2, 5} = {0, 1, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3} = {2, 4, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 3, 4} = {1, 2, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 2, 5} = {0, 3, 4} ∧
+      (univ : Finset (Fin 6)) \ {2, 4, 5} = {0, 1, 3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3, 4} = {2, 5} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 4, 5} = {2, 3} ∧
+      (univ : Finset (Fin 6)) \ {0, 2, 3, 4} = {1, 5} ∧
+      (univ : Finset (Fin 6)) \ {1, 2, 3, 5} = {0, 4} ∧
+      (univ : Finset (Fin 6)) \ {1, 2, 4, 5} = {0, 3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 3, 4} = {5} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 3, 5} = {4} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 2, 4, 5} = {3} ∧
+      (univ : Finset (Fin 6)) \ {0, 1, 3, 4, 5} = {2} ∧
+      (univ : Finset (Fin 6)) \ {0, 2, 3, 4, 5} = {1} ∧
+      (univ : Finset (Fin 6)) \ {1, 2, 3, 4, 5} = {0} := by
+    decide +kernel
+  rw [recValue_of_card_ne_one _ _ (by decide), hs]
+  simp only [sup_insert, sup_singleton, hd, al_w_compl_univ, al_r_V_singleton, al_r_V_03, al_r_V_04,
+    al_r_V_15, al_r_V_23, al_r_V_25, al_r_V_013, al_r_V_034, al_r_V_125, al_r_V_245, al_r_V_0134,
+    al_r_V_0145, al_r_V_0234, al_r_V_1235, al_r_V_1245, al_r_V_01234, al_r_V_01235, al_r_V_01245,
+    al_r_V_01345, al_r_V_02345, al_r_V_12345]
+  norm_cast
+  norm_num
+
+/-- The rooting at the species `0` of an optimal tree, with its sides in `cexRootX`. -/
+private def al_r_Hopt : Finset (Finset (Fin 6)) :=
+  {univ, {0}, {1, 2, 3, 4, 5}, {3}, {1, 2, 4, 5}, {4}, {1, 2, 5}, {2}, {1, 5}, {1}, {5}}
+
+/-- A binary tree with its sides in `cexRootX`. -/
+private theorem al_r_feasible : ∃ T, IsBinaryTree T ∧ T ⊆ cexRootX :=
+  ⟨unroot al_r_Hopt, ⟨al_r_Hopt, by unfold IsHierarchy; decide +kernel, rfl, by decide +kernel⟩,
+    by decide +kernel⟩
+
+private theorem al_r_isResolvable : IsResolvable cexRootX := by
+  have l : ∀ x : Fin 6, ∃ R, IsBinaryClusterTree cexRootX {x} R := fun x => ⟨_, .leaf x⟩
+  have t03 : ∃ R, IsBinaryClusterTree cexRootX {0, 3} R :=
+    al_tree_node (A := {0}) (B := {3}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 0) (l 3)
+  have t04 : ∃ R, IsBinaryClusterTree cexRootX {0, 4} R :=
+    al_tree_node (A := {0}) (B := {4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 0) (l 4)
+  have t15 : ∃ R, IsBinaryClusterTree cexRootX {1, 5} R :=
+    al_tree_node (A := {1}) (B := {5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) (l 5)
+  have t23 : ∃ R, IsBinaryClusterTree cexRootX {2, 3} R :=
+    al_tree_node (A := {2}) (B := {3}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 2) (l 3)
+  have t25 : ∃ R, IsBinaryClusterTree cexRootX {2, 5} R :=
+    al_tree_node (A := {2}) (B := {5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 2) (l 5)
+  have t013 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 3} R :=
+    al_tree_node (A := {1}) (B := {0, 3}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) t03
+  have t034 : ∃ R, IsBinaryClusterTree cexRootX {0, 3, 4} R :=
+    al_tree_node (A := {3}) (B := {0, 4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 3) t04
+  have t125 : ∃ R, IsBinaryClusterTree cexRootX {1, 2, 5} R :=
+    al_tree_node (A := {1}) (B := {2, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) t25
+  have t245 : ∃ R, IsBinaryClusterTree cexRootX {2, 4, 5} R :=
+    al_tree_node (A := {4}) (B := {2, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 4) t25
+  have t0134 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 3, 4} R :=
+    al_tree_node (A := {1}) (B := {0, 3, 4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) t034
+  have t0145 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 4, 5} R :=
+    al_tree_node (A := {0, 4}) (B := {1, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) t04 t15
+  have t0234 : ∃ R, IsBinaryClusterTree cexRootX {0, 2, 3, 4} R :=
+    al_tree_node (A := {2}) (B := {0, 3, 4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 2) t034
+  have t1235 : ∃ R, IsBinaryClusterTree cexRootX {1, 2, 3, 5} R :=
+    al_tree_node (A := {3}) (B := {1, 2, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 3) t125
+  have t1245 : ∃ R, IsBinaryClusterTree cexRootX {1, 2, 4, 5} R :=
+    al_tree_node (A := {1}) (B := {2, 4, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) t245
+  have t01234 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 2, 3, 4} R :=
+    al_tree_node (A := {1}) (B := {0, 2, 3, 4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 1) t0234
+  have t01235 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 2, 3, 5} R :=
+    al_tree_node (A := {0}) (B := {1, 2, 3, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 0) t1235
+  have t01245 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 2, 4, 5} R :=
+    al_tree_node (A := {0}) (B := {1, 2, 4, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 0) t1245
+  have t01345 : ∃ R, IsBinaryClusterTree cexRootX {0, 1, 3, 4, 5} R :=
+    al_tree_node (A := {3}) (B := {0, 1, 4, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 3) t0145
+  have t02345 : ∃ R, IsBinaryClusterTree cexRootX {0, 2, 3, 4, 5} R :=
+    al_tree_node (A := {5}) (B := {0, 2, 3, 4}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 5) t0234
+  have t12345 : ∃ R, IsBinaryClusterTree cexRootX {1, 2, 3, 4, 5} R :=
+    al_tree_node (A := {3}) (B := {1, 2, 4, 5}) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by decide +kernel) (l 3) t1245
+  intro B hB
+  simp only [cexRootX, mem_insert, mem_singleton] at hB
+  rcases hB with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact l 0
+  · exact l 1
+  · exact l 2
+  · exact l 3
+  · exact l 4
+  · exact l 5
+  · exact t03
+  · exact t04
+  · exact t15
+  · exact t23
+  · exact t25
+  · exact t013
+  · exact t034
+  · exact t125
+  · exact t245
+  · exact t0134
+  · exact t0145
+  · exact t0234
+  · exact t1235
+  · exact t1245
+  · exact t01234
+  · exact t01235
+  · exact t01245
+  · exact t01345
+  · exact t02345
+  · exact t12345
+
+private theorem al_r_U_1 : U cexRootGenes {1} = 0 := by
+  have h₁ : w cexRootGenes {1} {1} univ = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  have h₂ : w cexRootGenes {1} {1} {1} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_2 : U cexRootGenes {2} = 0 := by
+  have h₁ : w cexRootGenes {2} {2} univ = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  have h₂ : w cexRootGenes {2} {2} {2} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_3 : U cexRootGenes {3} = 0 := by
+  have h₁ : w cexRootGenes {3} {3} univ = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  have h₂ : w cexRootGenes {3} {3} {3} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_4 : U cexRootGenes {4} = 0 := by
+  have h₁ : w cexRootGenes {4} {4} univ = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  have h₂ : w cexRootGenes {4} {4} {4} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_5 : U cexRootGenes {5} = 0 := by
+  have h₁ : w cexRootGenes {5} {5} univ = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  have h₂ : w cexRootGenes {5} {5} {5} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_15 : U cexRootGenes {1, 5} = 15 := by
+  have h₁ : w cexRootGenes {1, 5} {1, 5} univ = 30 :=
+    al_r_w_of_q 60 (by decide +kernel)
+  have h₂ : w cexRootGenes {1, 5} {1, 5} {1, 5} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_23 : U cexRootGenes {2, 3} = 15 / 2 := by
+  have h₁ : w cexRootGenes {2, 3} {2, 3} univ = 15 :=
+    al_r_w_of_q 30 (by decide +kernel)
+  have h₂ : w cexRootGenes {2, 3} {2, 3} {2, 3} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_25 : U cexRootGenes {2, 5} = 11 / 2 := by
+  have h₁ : w cexRootGenes {2, 5} {2, 5} univ = 11 :=
+    al_r_w_of_q 22 (by decide +kernel)
+  have h₂ : w cexRootGenes {2, 5} {2, 5} {2, 5} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_125 : U cexRootGenes {1, 2, 5} = 67 / 2 := by
+  have h₁ : w cexRootGenes {1, 2, 5} {1, 2, 5} univ = 67 :=
+    al_r_w_of_q 134 (by decide +kernel)
+  have h₂ : w cexRootGenes {1, 2, 5} {1, 2, 5} {1, 2, 5} = 0 :=
+    al_r_w_of_q 0 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_1235 : U cexRootGenes {1, 2, 3, 5} = 111 / 2 := by
+  have h₁ : w cexRootGenes {1, 2, 3, 5} {1, 2, 3, 5} univ = 131 :=
+    al_r_w_of_q 262 (by decide +kernel)
+  have h₂ : w cexRootGenes {1, 2, 3, 5} {1, 2, 3, 5} {1, 2, 3, 5} = 30 :=
+    al_r_w_of_q 60 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_U_1245 : U cexRootGenes {1, 2, 4, 5} = 55 := by
+  have h₁ : w cexRootGenes {1, 2, 4, 5} {1, 2, 4, 5} univ = 130 :=
+    al_r_w_of_q 260 (by decide +kernel)
+  have h₂ : w cexRootGenes {1, 2, 4, 5} {1, 2, 4, 5} {1, 2, 4, 5} = 30 :=
+    al_r_w_of_q 60 (by decide +kernel)
+  rw [U, h₁, h₂]
+  norm_num
+
+private theorem al_r_Us_12345_4 : Usplit cexRootGenes {1, 2, 3, 4, 5} {4} = 66 := by
+  simp only [Usplit, al_r_sdiff_12345, al_r_w_12345, al_r_U_4, al_r_U_1235]
+  norm_num
+
+private theorem al_r_Us_12345_1235 : Usplit cexRootGenes {1, 2, 3, 4, 5} {1, 2, 3, 5} = 66 := by
+  simp only [Usplit, al_r_sdiff_12345, al_r_w_12345, al_r_U_1235, al_r_U_4]
+  norm_num
+
+private theorem al_r_Us_12345_3 : Usplit cexRootGenes {1, 2, 3, 4, 5} {3} = 65 := by
+  simp only [Usplit, al_r_sdiff_12345, al_r_w_12345, al_r_U_3, al_r_U_1245]
+  norm_num
+
+private theorem al_r_Us_12345_1245 : Usplit cexRootGenes {1, 2, 3, 4, 5} {1, 2, 4, 5} = 65 := by
+  simp only [Usplit, al_r_sdiff_12345, al_r_w_12345, al_r_U_1245, al_r_U_3]
+  norm_num
+
+private theorem al_r_Us_1235_3 : Usplit cexRootGenes {1, 2, 3, 5} {3} = 95 / 2 := by
+  simp only [Usplit, al_r_sdiff_1235, al_r_w_1235, al_r_U_3, al_r_U_125]
+  norm_num
+
+private theorem al_r_Us_1235_125 : Usplit cexRootGenes {1, 2, 3, 5} {1, 2, 5} = 95 / 2 := by
+  simp only [Usplit, al_r_sdiff_1235, al_r_w_1235, al_r_U_125, al_r_U_3]
+  norm_num
+
+private theorem al_r_Us_1235_15 : Usplit cexRootGenes {1, 2, 3, 5} {1, 5} = 87 / 2 := by
+  simp only [Usplit, al_r_sdiff_1235, al_r_w_1235, al_r_U_15, al_r_U_23]
+  norm_num
+
+private theorem al_r_Us_1235_23 : Usplit cexRootGenes {1, 2, 3, 5} {2, 3} = 87 / 2 := by
+  simp only [Usplit, al_r_sdiff_1235, al_r_w_1235, al_r_U_23, al_r_U_15]
+  norm_num
+
+private theorem al_r_Us_125_2 : Usplit cexRootGenes {1, 2, 5} {2} = 67 / 2 := by
+  simp only [Usplit, al_r_sdiff_125, al_r_w_125, al_r_U_2, al_r_U_15]
+  norm_num
+
+private theorem al_r_Us_125_15 : Usplit cexRootGenes {1, 2, 5} {1, 5} = 67 / 2 := by
+  simp only [Usplit, al_r_sdiff_125, al_r_w_125, al_r_U_15, al_r_U_2]
+  norm_num
+
+private theorem al_r_Us_125_1 : Usplit cexRootGenes {1, 2, 5} {1} = 37 / 2 := by
+  simp only [Usplit, al_r_sdiff_125, al_r_w_125, al_r_U_1, al_r_U_25]
+  norm_num
+
+private theorem al_r_Us_125_25 : Usplit cexRootGenes {1, 2, 5} {2, 5} = 37 / 2 := by
+  simp only [Usplit, al_r_sdiff_125, al_r_w_125, al_r_U_25, al_r_U_1]
+  norm_num
+
+private theorem al_r_Us_15_1 : Usplit cexRootGenes {1, 5} {1} = 15 := by
+  simp only [Usplit, al_r_sdiff_15, al_r_w_15, al_r_U_1, al_r_U_5]
+  norm_num
+
+private theorem al_r_Us_15_5 : Usplit cexRootGenes {1, 5} {5} = 15 := by
+  simp only [Usplit, al_r_sdiff_15, al_r_w_15, al_r_U_5, al_r_U_1]
+  norm_num
+
+/-- The ordering of the first stage: given on `{1,2,4,5}` and the clusters below it, and any
+listing of the resolutions elsewhere. -/
+private def al_r_ordα (A : Finset (Fin 6)) : List (Finset (Fin 6)) :=
+  if A = {1, 2, 4, 5} then [{1}, {4}, {1, 2, 5}, {2, 4, 5}]
+  else if A = {2, 4, 5} then [{4}, {2, 5}]
+  else if A = {1, 2, 5} then [{1}, {2}, {1, 5}, {2, 5}]
+  else if A = {2, 5} then [{2}, {5}]
+  else if A = {1, 5} then [{1}, {5}]
+  else (astralSplits cexRootX A).toList
+
+private theorem al_r_isOrdering_α : IsOrdering cexRootX al_r_ordα := by
+  intro A
+  unfold al_r_ordα
+  split_ifs with h1 h2 h3 h4 h5
+  · subst h1
+    exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_1245]; simp⟩
+  · subst h2
+    exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_245]; simp⟩
+  · subst h3
+    exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_125]; simp⟩
+  · subst h4
+    exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_25]; simp⟩
+  · subst h5
+    exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_15]; simp⟩
+  · exact ⟨nodup_toList _, fun A' => mem_toList⟩
+
+private theorem al_r_ordα_1245 : al_r_ordα {1, 2, 4, 5} = [{1}, {4}, {1, 2, 5}, {2, 4, 5}] := by
+  unfold al_r_ordα
+  decide +kernel
+
+private theorem al_r_ordα_245 : al_r_ordα {2, 4, 5} = [{4}, {2, 5}] := by
+  unfold al_r_ordα
+  decide +kernel
+
+private theorem al_r_ordα_125 : al_r_ordα {1, 2, 5} = [{1}, {2}, {1, 5}, {2, 5}] := by
+  unfold al_r_ordα
+  decide +kernel
+
+private theorem al_r_ordα_25 : al_r_ordα {2, 5} = [{2}, {5}] := by
+  unfold al_r_ordα
+  decide +kernel
+
+private theorem al_r_ordα_15 : al_r_ordα {1, 5} = [{1}, {5}] := by
+  unfold al_r_ordα
+  decide +kernel
+
+private theorem al_r_Va_15 : valpha (w cexRootGenes) cexRootX 2 al_r_ordα {1, 5} = 15 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_r_isOrdering_α, al_r_ordα_15]
+  simp only [List.foldl_cons, List.foldl_nil, al_r_sdiff_15, al_r_w_15, al_valpha_singleton]
+  norm_num
+
+private theorem al_r_Va_25 : valpha (w cexRootGenes) cexRootX 2 al_r_ordα {2, 5} = 11 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_r_isOrdering_α, al_r_ordα_25]
+  simp only [List.foldl_cons, List.foldl_nil, al_r_sdiff_25, al_r_w_25, al_valpha_singleton]
+  norm_num
+
+private theorem al_r_Va_125 : valpha (w cexRootGenes) cexRootX 2 al_r_ordα {1, 2, 5} = 37 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_r_isOrdering_α, al_r_ordα_125]
+  simp only [List.foldl_cons, List.foldl_nil, al_r_sdiff_125, al_r_w_125, al_valpha_singleton,
+    al_r_Va_15, al_r_Va_25]
+  norm_num
+
+private theorem al_r_Va_245 : valpha (w cexRootGenes) cexRootX 2 al_r_ordα {2, 4, 5} = 25 / 2 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_r_isOrdering_α, al_r_ordα_245]
+  simp only [List.foldl_cons, List.foldl_nil, al_r_sdiff_245, al_r_w_245, al_valpha_singleton,
+    al_r_Va_25]
+  norm_num
+
+private theorem al_r_Va_1245 : valpha (w cexRootGenes) cexRootX 2 al_r_ordα {1, 2, 4, 5} = 18 := by
+  rw [al_valpha_of_card_ne_one _ _ _ _ (by decide), al_filter_ord al_r_isOrdering_α, al_r_ordα_1245]
+  simp only [List.foldl_cons, List.foldl_nil, al_r_sdiff_1245, al_r_w_1245, al_valpha_singleton,
+    al_r_Va_125, al_r_Va_245]
+  norm_num
+
+private theorem al_r_Ualpha_3 :
+    Ualpha cexRootGenes cexRootX 2 al_r_ordα {1, 2, 3, 4, 5} {3} = 46 := by
+  simp only [Ualpha, Valpha, al_r_sdiff_12345, al_r_w_12345, al_r_U_3, al_r_U_1245,
+    al_valpha_singleton, al_r_Va_1245]
+  norm_num
+
+private theorem al_r_Ualpha_1245 :
+    Ualpha cexRootGenes cexRootX 2 al_r_ordα {1, 2, 3, 4, 5} {1, 2, 4, 5} = 46 := by
+  simp only [Ualpha, Valpha, al_r_sdiff_12345, al_r_w_12345, al_r_U_3, al_r_U_1245,
+    al_valpha_singleton, al_r_Va_1245]
+  norm_num
+
+/-- The ordering of the second stage: the resolutions in the decreasing order of `U(A, ·)`, given
+on `{1,2,3,4,5}` and the clusters its first resolution meets, and sorted elsewhere. -/
+private def al_r_ordV (A : Finset (Fin 6)) : List (Finset (Fin 6)) :=
+  if A = {1, 2, 3, 4, 5} then [{4}, {1, 2, 3, 5}, {3}, {1, 2, 4, 5}]
+  else if A = {1, 2, 3, 5} then [{3}, {1, 2, 5}, {1, 5}, {2, 3}]
+  else if A = {1, 2, 5} then [{2}, {1, 5}, {1}, {2, 5}]
+  else if A = {1, 5} then [{1}, {5}]
+  else al_uSort cexRootGenes cexRootX A
+
+private theorem al_r_isUOrdering : IsUOrdering cexRootGenes cexRootX al_r_ordV := by
+  refine ⟨fun A => ?_, fun A => ?_⟩
+  · unfold al_r_ordV
+    split_ifs with h1 h2 h3 h4
+    · subst h1
+      exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_12345]; simp; tauto⟩
+    · subst h2
+      exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_1235]; simp; tauto⟩
+    · subst h3
+      exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_125]; simp; tauto⟩
+    · subst h4
+      exact ⟨by decide +kernel, fun A' => by rw [al_r_splits_15]; simp⟩
+    · exact ⟨(al_uSort_spec _ _ _).1, (al_uSort_spec _ _ _).2.1⟩
+  · unfold al_r_ordV
+    split_ifs with h1 h2 h3 h4
+    · subst h1
+      norm_num [List.pairwise_cons, al_r_Us_12345_4, al_r_Us_12345_1235, al_r_Us_12345_3,
+        al_r_Us_12345_1245]
+    · subst h2
+      norm_num [List.pairwise_cons, al_r_Us_1235_3, al_r_Us_1235_125, al_r_Us_1235_15,
+        al_r_Us_1235_23]
+    · subst h3
+      norm_num [List.pairwise_cons, al_r_Us_125_2, al_r_Us_125_15, al_r_Us_125_1, al_r_Us_125_25]
+    · subst h4
+      norm_num [List.pairwise_cons, al_r_Us_15_1, al_r_Us_15_5]
+    · exact (al_uSort_spec _ _ _).2.2
+
+private theorem al_r_ordV_12345 : al_r_ordV {1, 2, 3, 4, 5} = [{4}, {1, 2, 3, 5}, {3},
+    {1, 2, 4, 5}] := by
+  unfold al_r_ordV
+  decide +kernel
+
+private theorem al_r_ordV_1235 : al_r_ordV {1, 2, 3, 5} = [{3}, {1, 2, 5}, {1, 5}, {2, 3}] := by
+  unfold al_r_ordV
+  decide +kernel
+
+private theorem al_r_ordV_125 : al_r_ordV {1, 2, 5} = [{2}, {1, 5}, {1}, {2, 5}] := by
+  unfold al_r_ordV
+  decide +kernel
+
+private theorem al_r_ordV_15 : al_r_ordV {1, 5} = [{1}, {5}] := by
+  unfold al_r_ordV
+  decide +kernel
+
+private theorem al_r_pV_15 :
+    prunedValue cexRootGenes cexRootX 2 al_r_ordα al_r_ordV {1, 5} = ((15 : ℝ) : WithBot ℝ) := by
+  rw [al_prunedValue_of_card_ne_one _ _ _ _ _ (by decide), al_filter_ord al_r_isUOrdering.1,
+    al_r_ordV_15,
+    al_foldl_cons_of_eq (c' := ((15 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((15 : ℝ) : WithBot ℝ)) ?_,
+    List.foldl_nil]
+  · simp only [al_r_sdiff_15, al_r_w_15, al_prunedValue_singleton]
+    exact al_step_keep (by norm_cast)
+  · rw [al_step_bot]
+    simp only [al_r_sdiff_15, al_r_w_15, al_prunedValue_singleton]
+    norm_cast
+
+/-- The second stage at `{1,2,5}`: `{2}` gives `67/2`, `{1,5}` the same, and the others are
+skipped (`U({1,2,5}, ·) = 37/2 ≤ 67/2`). -/
+private theorem al_r_pV_125 :
+    prunedValue cexRootGenes cexRootX 2 al_r_ordα al_r_ordV {1, 2, 5} =
+      ((67 / 2 : ℝ) : WithBot ℝ) := by
+  have h₃ : ((Usplit cexRootGenes {1, 2, 5} {1} : ℝ) : WithBot ℝ) ≤
+      ((67 / 2 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Us_125_1, WithBot.coe_le_coe]
+    norm_num
+  have h₄ : ((Usplit cexRootGenes {1, 2, 5} {2, 5} : ℝ) : WithBot ℝ) ≤
+      ((67 / 2 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Us_125_25, WithBot.coe_le_coe]
+    norm_num
+  rw [al_prunedValue_of_card_ne_one _ _ _ _ _ (by decide), al_filter_ord al_r_isUOrdering.1,
+    al_r_ordV_125,
+    al_foldl_cons_of_eq (c' := ((67 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((67 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((67 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((67 / 2 : ℝ) : WithBot ℝ)) ?_,
+    List.foldl_nil]
+  · exact al_step_skip (Or.inr h₄)
+  · exact al_step_skip (Or.inr h₃)
+  · simp only [al_r_sdiff_125, al_r_w_125, al_prunedValue_singleton, al_r_pV_15]
+    exact al_step_keep (by norm_cast; norm_num)
+  · rw [al_step_bot]
+    simp only [al_r_sdiff_125, al_r_w_125, al_prunedValue_singleton, al_r_pV_15]
+    norm_cast
+    norm_num
+
+/-- The second stage at `{1,2,3,5}`: `{3}` gives `95/2`, `{1,2,5}` the same, and the others are
+skipped (`U({1,2,3,5}, ·) = 87/2 ≤ 95/2`). -/
+private theorem al_r_pV_1235 :
+    prunedValue cexRootGenes cexRootX 2 al_r_ordα al_r_ordV {1, 2, 3, 5} =
+      ((95 / 2 : ℝ) : WithBot ℝ) := by
+  have h₃ : ((Usplit cexRootGenes {1, 2, 3, 5} {1, 5} : ℝ) : WithBot ℝ) ≤
+      ((95 / 2 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Us_1235_15, WithBot.coe_le_coe]
+    norm_num
+  have h₄ : ((Usplit cexRootGenes {1, 2, 3, 5} {2, 3} : ℝ) : WithBot ℝ) ≤
+      ((95 / 2 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Us_1235_23, WithBot.coe_le_coe]
+    norm_num
+  rw [al_prunedValue_of_card_ne_one _ _ _ _ _ (by decide), al_filter_ord al_r_isUOrdering.1,
+    al_r_ordV_1235,
+    al_foldl_cons_of_eq (c' := ((95 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((95 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((95 / 2 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((95 / 2 : ℝ) : WithBot ℝ)) ?_,
+    List.foldl_nil]
+  · exact al_step_skip (Or.inr h₄)
+  · exact al_step_skip (Or.inr h₃)
+  · simp only [al_r_sdiff_1235, al_r_w_1235, al_prunedValue_singleton, al_r_pV_125]
+    exact al_step_keep (by norm_cast; norm_num)
+  · rw [al_step_bot]
+    simp only [al_r_sdiff_1235, al_r_w_1235, al_prunedValue_singleton, al_r_pV_125]
+    norm_cast
+    norm_num
+
+/-- The second stage at `{1,2,3,4,5}`: `{4}` gives `58`, `{1,2,3,5}` the same, and the others are
+skipped (`U_α = 46 < 58`). -/
+private theorem al_r_pV_12345 :
+    prunedValue cexRootGenes cexRootX 2 al_r_ordα al_r_ordV {1, 2, 3, 4, 5} =
+      ((58 : ℝ) : WithBot ℝ) := by
+  have h₃ : ((Ualpha cexRootGenes cexRootX 2 al_r_ordα {1, 2, 3, 4, 5} {3} : ℝ) : WithBot ℝ) <
+      ((58 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Ualpha_3, WithBot.coe_lt_coe]
+    norm_num
+  have h₄ : ((Ualpha cexRootGenes cexRootX 2 al_r_ordα {1, 2, 3, 4, 5} {1, 2, 4, 5} : ℝ) :
+      WithBot ℝ) < ((58 : ℝ) : WithBot ℝ) := by
+    rw [al_r_Ualpha_1245, WithBot.coe_lt_coe]
+    norm_num
+  rw [al_prunedValue_of_card_ne_one _ _ _ _ _ (by decide), al_filter_ord al_r_isUOrdering.1,
+    al_r_ordV_12345,
+    al_foldl_cons_of_eq (c' := ((58 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((58 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((58 : ℝ) : WithBot ℝ)) ?_,
+    al_foldl_cons_of_eq (c' := ((58 : ℝ) : WithBot ℝ)) ?_,
+    List.foldl_nil]
+  · exact al_step_skip (Or.inl h₄)
+  · exact al_step_skip (Or.inl h₃)
+  · simp only [al_r_sdiff_12345, al_r_w_12345, al_prunedValue_singleton, al_r_pV_1235]
+    exact al_step_keep (by norm_cast; norm_num)
+  · rw [al_step_bot]
+    simp only [al_r_sdiff_12345, al_r_w_12345, al_prunedValue_singleton, al_r_pV_1235]
+    norm_cast
+    norm_num
+
+/-- **The pruning of the second stage is not safe at the root, with every side of the gene trees in
+`X`** (`Ualpha:prune:counterexample`; the claim `alpha:correct`, "any choice of `α ≥ 1` would
+guarantee the correct solution to the dynamic programming"). The constraint set `cexRootX` holds
+every side of the binary gene trees `cexRootGenes`, as the `X` that ASTRAL builds does; ASTRAL's
+code takes the single root split `{x} | L - {x}` and returns the second stage's value at `L - {x}`
+(the root convention of `alpha_prune_wrong_root`, the code's, not the paper's). With `α = 2` and
+`x = 0`: `V(L) = V(L - {0}) = 61`, the largest score of a binary tree with its sides in `cexRootX`
+is `61` (`recursion_solves_of_binary`), and with an ordering `ordα` for the first stage and the
+resolutions in the decreasing order of `U(A, Aᵢ)` for the second, the second stage returns `58` at
+`L - {0}`. There the first resolutions `{4}` and `{1,2,3,5}` give `58`, and the optimal ones, `{3}`
+and `{1,2,4,5}`, of value `61`, have `U_α = 2 · 18 + 10 = 46 < 58` (`V_α({1,2,4,5}) = 18` where
+`V({1,2,4,5}) = 51`) and are skipped. -/
+theorem alpha_prune_wrong_root_of_sides :
+    (∀ i, IsBinaryTree (cexRootGenes i)) ∧ (∀ i, cexRootGenes i ⊆ cexRootX) ∧
+      IsConstraintSet cexRootX ∧ IsResolvable cexRootX ∧
+      V cexRootGenes cexRootX univ = 61 ∧ V cexRootGenes cexRootX {0}ᶜ = 61 ∧
+      (∃ T, IsBinaryTree T ∧ T ⊆ cexRootX ∧ Astral.score cexRootGenes T = 61) ∧
+      (∀ T, IsBinaryTree T → T ⊆ cexRootX → Astral.score cexRootGenes T ≤ 61) ∧
+      ∃ ordα : Finset (Fin 6) → List (Finset (Fin 6)), IsOrdering cexRootX ordα ∧
+        ∃ ordV : Finset (Fin 6) → List (Finset (Fin 6)), IsUOrdering cexRootGenes cexRootX ordV ∧
+          prunedValue cexRootGenes cexRootX 2 ordα ordV {0}ᶜ = 58 := by
+  have hc : ({0} : Finset (Fin 6))ᶜ = {1, 2, 3, 4, 5} := by decide +kernel
+  have hX : IsConstraintSet cexRootX := by unfold IsConstraintSet; decide +kernel
+  obtain ⟨⟨T, hT, hsub, hTV⟩, hle⟩ := recursion_solves_of_binary cexRootGenes al_r_isBinaryTree hX
+    al_r_feasible
+  rw [V, al_r_V_univ] at hTV hle
+  refine ⟨al_r_isBinaryTree, fun i => ?_, hX, al_r_isResolvable, ?_, ?_, ⟨T, hT, hsub, ?_⟩,
+    fun T' hT' hsub' => ?_, al_r_ordα, al_r_isOrdering_α, al_r_ordV, al_r_isUOrdering, ?_⟩
+  · fin_cases i <;> decide +kernel
+  · rw [V, al_r_V_univ]
+    rfl
+  · rw [hc, V, al_r_V_12345]
+    rfl
+  · exact (WithBot.coe_inj.1 hTV).symm
+  · exact WithBot.coe_le_coe.1 (hle T' hT' hsub')
+  · rw [hc, al_r_pV_12345]
     rfl
 
 variable {L : Type*} [Fintype L] [DecidableEq L]
