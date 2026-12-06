@@ -18,8 +18,7 @@ Status of the formalization:
   claims of the α-trimming, three of which are false. The α-trimming as ASTRAL's code runs it is proved
   to return the solution of the recursion (E14).
 - The results that the proofs take from other works are proved (Section 2): Kane and Tao's bound on
-  partitioning clusters in [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017), by their reduction and induction and an
-  entropy argument of the formalization's own for their one-dimensional inequality; ASTRAL's results, from
+  partitioning clusters, from lean4-kane2017, by their arguments; ASTRAL's results, from
   lean4-astral; ASTRAL-II's weight formula for gene trees with polytomies, from lean4-astral-ii; the
   four-taxon fact, from lean4-astral and lean4-allman2011.
 - `lake build` succeeds with `sorry` only in the Challenge; [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every
@@ -52,8 +51,8 @@ Status of the formalization:
 
 | Result | Where the paper uses it | Source | Theorem in `External/` | Argument |
 | --- | --- | --- | --- | --- |
-| `\|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}\| ≤ \|X\|^{3/log₃(27/4)}` | Corollary 1, Theorem 1 | D. Kane, T. Tao, Electron. J. Combin. 24 (2017), P2.31, Theorem 1 | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean) | The source's reduction to its convolution estimate (Theorem 2) and its induction on the dimension (Proposition); the one-dimensional inequality (their (4)) by an argument of the formalization's own, Gibbs' inequality and a separable entropy inequality, in place of their critical-point analysis with a numerical evaluation |
-| The exponent cannot be improved | Discussion: "The `\|Y\| ≤ \|X\|^{1.726}` upper-bound is for specialized formations of the set `X`" | Kane, Tao 2017, Theorem 1 | [`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean) | The source's family (sets of size `n/3` and `2n/3`), with elementary binomial bounds in place of Stirling's formula |
+| `\|{(A₁, A₂, A) ∈ X³ : A = A₁ ⊎ A₂}\| ≤ \|X\|^{3/log₃(27/4)}`, with `3/log₃(27/4) = 1.72598…` | Corollary 1, Theorem 1 | D. Kane, T. Tao, Electron. J. Combin. 24 (2017), P2.31, Theorem 1 | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean) | lean4-kane2017's [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Theorem1.lean#L177) and [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Numerics.lean#L197), required at `8f60e69`, by the source's arguments, completed where they have gaps (lean4-kane2017's report, Section 7): the reduction to its convolution estimate (Theorem 2), the induction on the dimension (Proposition), and the critical-point analysis of the one-dimensional inequality (their (4)) |
+| The exponent cannot be improved | Discussion: "The `\|Y\| ≤ \|X\|^{1.726}` upper-bound is for specialized formations of the set `X`" | Kane, Tao 2017, Theorem 1 | [`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean) | lean4-kane2017's [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Sharpness.lean#L96): the source's family (sets of size `n/3` and `2n/3`), with elementary binomial bounds in place of Stirling's formula. lean4-kane2017's proof by Stirling's formula, [`Kane2017.theorem1_sharp`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Stirling.lean#L255), states the existence of a family without naming it |
 | ASTRAL's Theorems 1 and 2, the exact version, the recursion, `QI` | "ASTRAL (old versions)", "ASTRAL-I and ASTRAL-II algorithms" | Mirarab et al. 2014 | [`External/Mirarab2014/Results.lean`](../../AstralIII/External/Mirarab2014/Results.lean) | lean4-astral's theorems, required at `c111153`; Theorem 1, Theorem 2 in the default mode, the recursion and `QI` as lean4-astral-ii restates them in the same namespace |
 | With gene trees that have polytomies, `∑_g ∑_{M ∈ N(g)} QI(T, M)` is the number of quartet trees of the gene trees associated with `T` | Eqs. 3-4, the recursion, the trimming bound `U` | Mirarab, Warnow 2015 (ASTRAL-II), Section 3.3, Eq. (3) | [`External.MirarabWarnow2015.weight_formula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean) | lean4-astral-ii's [`AstralII.poly_intact`](https://github.com/formal-phylogenetics/lean4-astral-ii/blob/10eca4625a4c4c28f84a8f6da6b554419e978312/AstralII/Method/Polytomies.lean#L506), required at `10eca46`: each quartet tree of a gene tree maps to exactly two of its nodes, at exactly one of which Eq. (3) counts it |
 | MQSST is NP-hard | "Lafond and Scornavacca recently proved this problem is NP-hard [26]" | Lafond, Scornavacca 2019, Theorem 1 | [`External.Mirarab2014.mqsst_npHard`](../../AstralIII/External/Mirarab2014/Results.lean#L53) | lean4-astral: the decision version with all bipartitions, by their reduction from Cyclic Ordering |
@@ -81,13 +80,8 @@ and are not used in proofs.
 
 The formal Theorem 1 of Kane and Tao is stated for a finite collection of finite sets, as the paper
 uses it; the source states it for a finite collection of sets, which its reduction to the cells of the
-collection brings to that case. Their convolution estimate is proved by induction from `n = 1`, and the
-formal one from `n = 0`. On the faces where `a`, `b` or `c` is `1`, an AM-GM step replaces their
-Cauchy-Schwarz step. Their paper has slips that do not affect its theorem or
-the formalization, which proves its one-dimensional inequality by another argument: the equality cases of (4) list `(0,1,1)` twice for
-`(1,1,0)`; "`|S|`" stands for `|X|` in the sharpness computation; `x ↦ x + x^{1-p}` decreases then
-increases, the reverse of what is said, with the same conclusion; the bounds of the region of
-`(x, y, z)` should have the exponent `1/p`; `u ↦ 1 + (u/2)^{1/(p-1)}` is `1` at `u = 0`, not `0`.
+collection brings to that case. lean4-kane2017 proves both, and its report lists the slips of Kane and
+Tao's paper, none of which affects its results.
 
 ## 3. Errors and gaps in the paper
 
@@ -388,9 +382,9 @@ results that a proof uses are recorded in [`route_differences.tsv`](route_differ
 | Lemma 1 ([`lemma1`](../../AstralIII/Polytomies.lean)) | Cites ASTRAL-II for "Equation 4 computes twice the number of quartet tree topologies shared" | Proves the rewriting of Eq. 4 as Eq. 6 without it | The cited description is false (E2), and the rewriting does not use it |
 | `\|X\| = O(nk)` | The threshold of the caterpillar resolutions, "the smallest `q`" | Enters as its guarantee, `∑ dᵢ² ≤ cn` for the polytomies resolved (`Additions.IsValid`) | The smallest threshold is `0` (E6); the guarantee is what the bound uses |
 
-Kane and Tao's one-dimensional inequality, a cited result, is proved by another argument than theirs
-(Section 2), and so is the sharpness of their exponent (binomial bounds in place of Stirling's formula).
-Corollary 1 and Theorem 1 also prove that `3/log₃(27/4) < 1.726`, which the paper uses without saying.
+Corollary 1 and Theorem 1 also use `3/log₃(27/4) < 1.726`, which the paper takes for granted when it
+writes the exponent as `1.726`; it follows from lean4-kane2017's value `3/log₃(27/4) = 1.72598…`
+([`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/8f60e69082d39537fbf164f98dae9b15db8ccf13/Kane2017/Section1/Numerics.lean#L197)).
 
 ## 8. What each result depends on
 
@@ -408,14 +402,14 @@ Generated from [`scripts/Audit.lean`](../../scripts/Audit.lean). Every result de
 | Eq. 3 contribution | [`AstralIII.eq3_contribution`](../../AstralIII/Background.lean#L173) | [`External.MirarabWarnow2015.weight_formula`](../../AstralIII/External/MirarabWarnow2015/WeightFormula.lean#L32) |
 | Eq. 4 not twice | [`AstralIII.eq4_not_twice`](../../AstralIII/Background.lean#L207) | – |
 | \|Y\| < \|X\|^2 | [`AstralIII.card_Y_lt`](../../AstralIII/Background.lean#L291) | – |
-| Kane-Tao for Y | [`AstralIII.card_Y_le`](../../AstralIII/RunningTime.lean#L91) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176) |
+| Kane-Tao for Y | [`AstralIII.card_Y_le`](../../AstralIII/RunningTime.lean#L91) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29) |
 | ASTRAL-II time | [`AstralIII.astral2_time`](../../AstralIII/RunningTime.lean#L180) | – |
 | ASTRAL-II weight | [`AstralIII.astral2_weight`](../../AstralIII/RunningTime.lean#L220) | – |
 | ASTRAL-II, previous | [`AstralIII.astral2_time_sq`](../../AstralIII/RunningTime.lean#L244) | – |
-| Cor 1 | [`AstralIII.corollary1`](../../AstralIII/RunningTime.lean#L337) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Cor 1 | [`AstralIII.corollary1`](../../AstralIII/RunningTime.lean#L337) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
 | ASTRAL-II exponential | [`AstralIII.astral2_exponential`](../../AstralIII/RunningTime.lean#L1030) | – |
-| Feature 1 | [`AstralIII.feature1`](../../AstralIII/RunningTime.lean#L368) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
-| Feature 3 | [`AstralIII.feature3`](../../AstralIII/RunningTime.lean#L518) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Feature 1 | [`AstralIII.feature1`](../../AstralIII/RunningTime.lean#L368) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
+| Feature 3 | [`AstralIII.feature3`](../../AstralIII/RunningTime.lean#L518) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
 | Resolution O(d) | [`AstralIII.card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean#L127) | – |
 | X closed | [`AstralIII.Additions.isConstraintSet`](../../AstralIII/SearchSpace.lean#L267) | – |
 | Caterpillars O(d^2) | [`AstralIII.card_caterpillars_le`](../../AstralIII/SearchSpace.lean#L212) | – |
@@ -440,11 +434,11 @@ Generated from [`scripts/Audit.lean`](../../scripts/Audit.lean). Every result de
 | Polytree edges, counterex. | [`AstralIII.polytree_edges_gt`](../../AstralIII/Polytree.lean#L272) | – |
 | Polytree edges, stars | [`AstralIII.polytree_edges_star`](../../AstralIII/Polytree.lean#L416) | – |
 | Lemma 2 | [`AstralIII.lemma2`](../../AstralIII/Polytree.lean#L506) | – |
-| Thm 1 | [`AstralIII.theorem1`](../../AstralIII/RunningTime.lean#L794) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
-| Thm 1, ASTRAL-III X | [`AstralIII.theorem1_astral3`](../../AstralIII/RunningTime.lean#L842) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
-| Thm 1 in n, k | [`AstralIII.theorem1_nk`](../../AstralIII/RunningTime.lean#L858) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
-| Thm 1, with search | [`AstralIII.theorem1_with_enumeration`](../../AstralIII/RunningTime.lean#L929) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
-| Features 5, 6 | [`AstralIII.features56`](../../AstralIII/RunningTime.lean#L977) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L176), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L195) |
+| Thm 1 | [`AstralIII.theorem1`](../../AstralIII/RunningTime.lean#L794) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
+| Thm 1, ASTRAL-III X | [`AstralIII.theorem1_astral3`](../../AstralIII/RunningTime.lean#L842) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
+| Thm 1 in n, k | [`AstralIII.theorem1_nk`](../../AstralIII/RunningTime.lean#L858) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
+| Thm 1, with search | [`AstralIII.theorem1_with_enumeration`](../../AstralIII/RunningTime.lean#L929) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
+| Features 5, 6 | [`AstralIII.features56`](../../AstralIII/RunningTime.lean#L977) | [`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), [`External.KaneTao2017.three_div_p_bounds`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L36) |
 | App. B.2, Q disjoint | [`AstralIII.appB_disjoint`](../../AstralIII/Trimming.lean#L97) | – |
 | App. B.2 (4) | [`AstralIII.appB_four`](../../AstralIII/Trimming.lean#L607) | – |
 | App. B.2 (5) | [`AstralIII.appB_five`](../../AstralIII/Trimming.lean#L624) | – |
@@ -503,7 +497,8 @@ and arXiv; the GitHub repositories of ASTRAL and ASTER; the papers' texts).
   enlarge `X`.
 - **Kane and Tao** (Electron. J. Combin. 24 (2017) P2.31, [doi](https://doi.org/10.37236/6797),
   [arXiv:1702.00912](https://arxiv.org/abs/1702.00912)), motivated by ASTRAL: the bound `|X|^{3/p}` on the
-  triples `A = A₁ ⊎ A₂`, sharp; Section 2.
+  triples `A = A₁ ⊎ A₂`, sharp; formalized in
+  [lean4-kane2017](https://github.com/formal-phylogenetics/lean4-kane2017); Section 2.
 - **Bryant and Steel**, "Constructing optimal trees from quartets", J. Algorithms 38 (2001) 237
   ([doi](https://doi.org/10.1006/jagm.2000.1133)): the split-constrained quartet optimization that ASTRAL
   solves, by a dynamic program, polynomial for bounded degree. ASTRAL-III does not cite it.
@@ -531,7 +526,7 @@ states no bound on its running time. Ivanisvili (Electron. J. Combin. 24 (2017) 
 ### Since the paper
 
 - **The running time.** No later work improves the exponent `1.726`, which is sharp for arbitrary `X`
-  ([`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean#L95)). ASTRAL-MP (Yin, Zhang, Mirarab, Bioinformatics 35 (2019) 3961,
+  ([`External.KaneTao2017.sharp`](../../AstralIII/External/KaneTao2017/Sharpness.lean#L27)). ASTRAL-MP (Yin, Zhang, Mirarab, Bioinformatics 35 (2019) 3961,
   [doi](https://doi.org/10.1093/bioinformatics/btz211)) restates `O((nk)^{1.73} D)` and replaces the
   construction of `Y` by a randomized test over the `O(|X|²)` pairs, which bears on E10. ASTRAL-Pro
   (Mol. Biol. Evol. 37 (2020) 3292, [doi](https://doi.org/10.1093/molbev/msaa139)) states `O(D|X|^{1.73})`
@@ -569,7 +564,8 @@ Outside the collection, atlas-lean (facebookresearch, Lean 4, `QuartetSupport.le
 quartet support of a species tree and proves that a tree which is the strict plurality on every quartet
 is its unique maximizer; nothing formalizes ASTRAL-III's program or Kane and Tao's bound (searches of
 GitHub, the Lean Zulip archive and the Archive of Formal Proofs). In the collection, lean4-astral
-formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii formalizes ASTRAL-II.
+formalizes ASTRAL (2014), lean4-astral-ii ASTRAL-II and lean4-kane2017 Kane and Tao's paper, and this
+repository requires the three.
 
 ## 11. What's next
 
@@ -595,15 +591,6 @@ formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii fo
 
 ### Simpler proofs
 
-- **Kane and Tao's inequality (4).** Their proof finds the critical points of a function of three
-  variables on a compact region and evaluates one of them numerically. Gibbs' inequality reduces (4) to
-  the entropy inequality `∑ₘ h(qₘ) ≥ p H(q)` on the simplex, which is separable; its summand is convex then
-  concave, which reduces it to one variable, where the derivative has a factor linear in the variable.
-  The proof needs no numerical evaluation beyond `log₃(3/2)`-type constants, and is checked in Lean
-  ([`Entropy.lean`](../../AstralIII/External/KaneTao2017/Entropy.lean)). It also shows where the exponent
-  `p` comes from: the equality of the entropy inequality at the uniform distribution.
-- **Sharpness.** Elementary bounds on binomial coefficients replace Stirling's formula
-  ([`Sharpness.lean`](../../AstralIII/External/KaneTao2017/Sharpness.lean)).
 - **`V(Z) ≤ U(Z)`.** Appendix B.2's "Clearly" is an injection: each node of a rooted tree on `Z` to which
   a quartet tree maps gives a tripartition of `Q(Z)` with that quartet tree, the one whose pair is the
   cherry that the node does not split ([`appB_clearly`](../../AstralIII/Trimming.lean)).
@@ -614,11 +601,6 @@ formalizes ASTRAL (2014), which this repository requires, and lean4-astral-ii fo
   the degree sum ([`Trees.lean`](../../AstralIII/Trees.lean), [`degree_sum_le`](../../AstralIII/Polytomies.lean)),
   the bound `#T ≤ 4n`, and the sides that a resolution adds
   ([`card_sdiff_le_of_isResolutionAt`](../../AstralIII/SearchSpace.lean)), in lean4-phylogenetics.
-- Kane and Tao's paper is an entry of the catalog of lean4-phylo-species-tree (`kane2017`), which
-  [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017) covers in part. Its repository can start from these
-  modules, with Kane and Tao's own argument for their one-dimensional inequality (the entropy argument
-  here being a simpler proof) and their bound on additive energy; this repository then requires it and
-  proves its statements of Kane and Tao's results from it.
 - The heuristics of Appendix A (UPGMA, greedy consensus, the sampling) are recorded by their outputs;
   formalizing them as algorithms would give the bound on `|X|` for ASTRAL-III's actual `X`.
 - The eight-species instances where the paper's ordering in both stages gives wrong values at inner
