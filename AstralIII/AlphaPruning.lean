@@ -94,4 +94,26 @@ theorem ualphaPow_ge (hW : External.MirarabWarnow2015.WeightFormula L) {k : ℕ}
     Vsplit 𝒯 X A Aj ≤ ((UalphaPow 𝒯 X α ord A Aj : ℝ) : WithBot ℝ) := by
   sorry
 
+/-- The gene tree of the counterexample without resolvability: the binary tree on five species with
+the splits `02|134` and `024|13`. -/
+def cexUGenes : Fin 1 → Finset (Finset (Fin 5)) :=
+  ![{{0, 2}, {1, 3, 4}, {0, 2, 4}, {1, 3}, {0}, {1, 2, 3, 4}, {1}, {0, 2, 3, 4}, {2}, {0, 1, 3, 4},
+      {3}, {0, 1, 2, 4}, {4}, {0, 1, 2, 3}}]
+
+/-- The constraint set of the counterexample without resolvability: the singletons, the pairs
+`{0,3}`, `{1,3}`, `{1,4}` and their complements; the cluster `{0,2,4}` has no tree in it. -/
+def cexUX : Finset (Finset (Fin 5)) :=
+  {{0}, {0, 1, 2, 3}, {0, 1, 2, 4}, {0, 1, 3, 4}, {0, 2, 3}, {0, 2, 3, 4}, {0, 2, 4}, {0, 3}, {1},
+    {1, 2, 3, 4}, {1, 2, 4}, {1, 3}, {1, 4}, {2}, {3}, {4}}
+
+/-- **`V_α ≤ V` needs every cluster of `X` to have a tree** (`Valpha:bounds:resolvable`). With the gene
+tree `cexUGenes` and the constraint set `cexUX`, in which `{0,2,4}` has no tree, `V({0,2,3,4}) = 1`, while
+`V_α({0,2,3,4}) = 3/2` for `α = 1` and any ordering: the resolution `{0,2,4} | {3}` has no tree, and
+`V_α` counts `{0,2,4}` as `0`. So `α = 1` does not reproduce the recursion either. -/
+theorem valpha_gt_of_not_resolvable :
+    IsBinaryTree (cexUGenes 0) ∧ IsConstraintSet cexUX ∧ ¬ IsResolvable cexUX ∧
+      ∃ ord : Finset (Fin 5) → List (Finset (Fin 5)), IsOrdering cexUX ord ∧
+        V cexUGenes cexUX {0, 2, 3, 4} = 1 ∧ Valpha cexUGenes cexUX 1 ord {0, 2, 3, 4} = 3 / 2 := by
+  sorry
+
 end AstralIII
