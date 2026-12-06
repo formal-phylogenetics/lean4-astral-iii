@@ -18,13 +18,13 @@ the node `M`. For binary gene trees it is ASTRAL's weight formula, proved in lea
 
 ASTRAL-III scores the tripartitions of the species tree with these weights (Eq. 3) against gene
 trees with polytomies, and relies on their meaning: the recursion computes the best score
-(`AstralIII.recursion_solves`), the weights of the nodes add up to the score (`eq3_contribution`),
-and the bound `U` of the trimming holds (`appB_clearly`, `U_bound`, `appB_equality`, `U_pruning`,
-`valpha_prune`).
+([`AstralIII.recursion_solves`](../../Background.lean#L268)), the weights of the nodes add up to the score ([`eq3_contribution`](../../Background.lean#L170)),
+and the bound `U` of the trimming holds ([`appB_clearly`](../../Trimming.lean#L950), `U_bound`, [`appB_equality`](../../Trimming.lean#L990), [`U_pruning`](../../Trimming.lean#L1019),
+[`valpha_prune`](../../AlphaTrimming.lean#L266)).
 
 ## The proof
 
 Not proved here: lean4-astral-ii, the repository of ASTRAL-II in the collection, formalizes that
 paper. Until it is published, the formula is the named hypothesis `WeightFormula L` of every theorem
-that uses it; then this repository requires lean4-astral-ii and proves `WeightFormula` from its
+that uses it; then this repository requires lean4-astral-ii and proves [`WeightFormula`](../../../palomar/AstralIII/Challenge.lean#L192) from its
 theorem, which removes the hypothesis.

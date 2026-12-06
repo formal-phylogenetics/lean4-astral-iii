@@ -26,7 +26,7 @@ Zhang et al. 2018, "ASTRAL-I and ASTRAL-II algorithms": "A recent result by Kane
 (motivated by the analysis of ASTRAL) proved that `|Y| ≤ |X|^{3/log₃(27/4)}`", in Corollary 1 and in
 the proof of Theorem 1; and, in the Discussion, "The `|Y| ≤ |X|^{1.726}` upper-bound is for specialized
 formations of the set `X` [28]", read as the sharpness of the exponent. The tripartitions `Y` inject
-into the triples of the theorem (`AstralIII.card_Y_le`).
+into the triples of the theorem ([`AstralIII.card_Y_le`](../../RunningTime.lean#L91)).
 
 ## The proofs
 

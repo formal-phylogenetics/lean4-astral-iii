@@ -1,0 +1,238 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "ASTRAL-III: polynomial time species tree reconstruction from partially resolved gene trees"
+  description: >-
+    A formalization of C. Zhang, M. Rabiee, E. Sayyari and S. Mirarab, "ASTRAL-III: polynomial time
+    species tree reconstruction from partially resolved gene trees", BMC Bioinformatics 19 (Suppl 6)
+    (2018) 153, with its Additional file 1. ASTRAL estimates a species tree from gene trees by a
+    dynamic program over clusters restricted to a set X; ASTRAL-III bounds |X| by O(nk), scores a gene
+    tree node of degree d in Theta(d), shares the scoring between identical nodes through a polytree,
+    and runs in O(D (nk)^1.726), using Kane and Tao's bound on the tripartitions; it trims the dynamic
+    program with upper bounds.
+
+
+    Proved: Lemma 1 (Eq. 4 = Eq. 6, in Theta(d) operations), Corollaries 1 and 2, Lemma 2 (with the gene
+    trees rooted at one species), Theorem 1 and the bounds of the features, all as explicit counts of
+    operations; |X| = O(nk) for every output of the heuristics of Appendix A; the trimming bound
+    V(A) <= U(A) with the derivation of Appendix B; and the meaning of the weights, Eqs. 7 and 8, the
+    claims of the background (from the formalization of ASTRAL) and of the results. Refuted with
+    counterexamples, with their correct versions proved: the description of QI as twice the shared
+    quartet trees; V(A) <= alpha V_alpha(A) and U_alpha(A, A_j) >= V(A, A_j) in the alpha-trimming, and
+    the safety of its second stage, which, with every side of the gene trees in X and the root split
+    as ASTRAL's code splits it, returns a tree of score 58 where the optimum is 61. Kane and Tao's bound is proved, with an entropy proof of their
+    one-dimensional inequality. Conditional on ASTRAL-II's weight formula for gene trees with polytomies
+    (Mirarab and Warnow 2015, Section 3.3), a named hypothesis of the results that use it, which the
+    formalization of ASTRAL-II in the same collection will discharge.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["q-bio.PE", "cs.DS", "math.CO"]
+  msc2020: ["92D15", "68W40", "05C05", "05D05"]
+
+sources:
+  - title: "ASTRAL-III: polynomial time species tree reconstruction from partially resolved gene trees"
+    authors:
+      - "Chao Zhang"
+      - "Maryam Rabiee"
+      - "Erfan Sayyari"
+      - "Siavash Mirarab"
+    id: "doi:10.1186/s12859-018-2129-y"
+    type: "article"
+    location: "BMC Bioinformatics 19 (Suppl 6) (2018) 153, https://doi.org/10.1186/s12859-018-2129-y"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "A bound on partitioning clusters"
+    authors:
+      - "Daniel Kane"
+      - "Terence Tao"
+    type: "article"
+    location: "Electronic Journal of Combinatorics 24 (2017) P2.31, https://doi.org/10.37236/6797"
+    relationship: "background"
+    note: "Theorem 1, the bound on the triples A = A1 + A2 of a family of sets, which Corollary 1 and Theorem 1 use; proved in AstralIII/External/KaneTao2017 by the source's reduction and induction, with an entropy argument of the formalization's own for its one-dimensional inequality."
+  - title: "ASTRAL-II: coalescent-based species tree estimation with many hundreds of taxa and thousands of genes"
+    authors:
+      - "Siavash Mirarab"
+      - "Tandy Warnow"
+    type: "article"
+    location: "Bioinformatics 31 (2015) i44-i52, https://doi.org/10.1093/bioinformatics/btv234"
+    relationship: "background"
+    note: "Section 3.3, the weight formula with polytomies in the gene trees: assumed, as the hypothesis External.MirarabWarnow2015.WeightFormula, until the collection's formalization of ASTRAL-II is published."
+  - title: "ASTRAL: genome-scale coalescent-based species tree estimation"
+    authors:
+      - "S. Mirarab"
+      - "R. Reaz"
+      - "Md. S. Bayzid"
+      - "T. Zimmermann"
+      - "M. S. Swenson"
+      - "T. Warnow"
+    type: "article"
+    location: "Bioinformatics 30 (2014) i541-i548, https://doi.org/10.1093/bioinformatics/btu462"
+    relationship: "background"
+    note: "Its recursion, Theorems 1 and 2, the NP-hardness of MQSST and what QI counts, from the formalization lean4-astral."
+  - title: "Identifying the rooted species tree from the distribution of unrooted gene trees under the coalescent"
+    authors:
+      - "Elizabeth S. Allman"
+      - "James H. Degnan"
+      - "John A. Rhodes"
+    type: "article"
+    location: "J. Math. Biol. 62 (2011) 833-862, https://doi.org/10.1007/s00285-010-0355-7"
+    relationship: "background"
+    note: "The four-taxon fact that ASTRAL-III cites from the same authors' J. Theor. Biol. paper, which does not state it; from lean4-astral and lean4-allman2011."
+
+related_formalizations:
+  - id: "https://github.com/formal-phylogenetics/lean4-phylogenetics"
+    relationship: "dependency"
+    note: "Trees as split families and hierarchies, their nodes, quartet trees, and ASTRAL's recursion."
+  - id: "https://github.com/formal-phylogenetics/lean4-astral"
+    relationship: "dependency"
+    note: "The formalization of ASTRAL (2014), whose results ASTRAL-III restates and cites."
+  - id: "https://github.com/formal-phylogenetics/lean4-allman2011"
+    relationship: "dependency"
+    note: "The four-taxon gene tree probabilities."
+
+status:
+  scope: >-
+    Every mathematical claim of the Methods and of Appendices A and B is formalized and proved or
+    refuted. Running times are counts of the operations that the paper charges, with no machine model.
+    The heuristics of Appendix A are recorded by their outputs, and the bound on |X| holds for all of
+    them. Conditional on ASTRAL-II's weight formula for gene trees with polytomies, a named hypothesis
+    of the results that use it (the recursion solving the constrained problem, the meaning of the
+    weights, the trimming bound U and what depends on it). The experiments are not formalized.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-5"]
+      framework: "Claude Code 2.1.337 (VS Code extension, Claude Agent SDK)"
+      tool_setup: "The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper, commit 768ec76) with the conventions of lean4-phylogenetics; one main session and 14 sub-agents of the same model (proofs in separate git worktrees; reviews of the statements, of the proofs and of the report; a literature search, with one helper of its own)."
+      cost:
+        wall_time: "3.3 hours elapsed (2026-12-05 22:44 to 2026-12-06 02:04 CST) to the commit that completes the report; 5.8 hours of sub-agent working time"
+        spend_usd: "not tracked"
+        hardware: "local machine for Lean; models via API"
+      prompting_notes: "One prompt invoking the skill to formalize the paper while ASTRAL and ASTRAL-II were being formalized in other sessions; the maintainer then asked for no questions and the whole paper. The coordination of the ASTRAL family deferred ASTRAL-II's results to its own repository."
+    - method: "agent"
+      models: ["claude-haiku-5-5"]
+      framework: "Claude Code 2.1.337 (web-fetch helper)"
+      tool_setup: "One helper that read ASTRAL's source code on the web for the main session, to compare the paper's alpha-trimming with the released code."
+      cost:
+        wall_time: "included in the figures of the first entry"
+        spend_usd: "not tracked"
+        hardware: "models via API"
+  spend_usd: "not tracked"
+  notes: "The formalization, the audit of the paper and the packaging were made by AI agents following the formalize-math-paper skill, at the request of The-Anh Vu-Le. Agents other than their writers reviewed the statements against the paper, the proofs against the paper's arguments, and the report against the paper and the sources. Details: docs/AstralIII/CREDITS.md."
+
+fidelity:
+  divergences: >-
+    Statements (docs/AstralIII/REPORT.md, Sections 3 and 4): Corollary 1 with its two cases in order
+    (E4); the largest threshold for the caterpillar resolutions (E6); Eq. 7 with the factor 1/2 of
+    Eq. 3 (E8); Lemma 2 with the gene trees rooted at one species (E9); V_alpha <= V and alpha = 1
+    reproducing the recursion with every cluster of X having a tree (E12); the degenerate cases that the
+    explicit constants exclude (n >= 3 for Lemma 2 and Theorem 1, k >= 1 for Corollary 1, ASTRAL-II's
+    running times and |X| = O(nk), X nonempty for |Y| < |X|^2). Refuted, with counterexamples: the
+    description of QI and its attribution to ASTRAL and ASTRAL-II (E2), V(A) <= alpha V_alpha(A) (E12),
+    U_alpha(A, A_j) >= V(A, A_j) (E13), the safety of the second stage of the alpha-trimming, at an inner
+    cluster and with ASTRAL's root split (E14), the reason given for FN rate = normalized RF (E15).
+    Proofs (Section 7): the sum of the degrees bounded by the number of sides, since the paper's reason
+    is false (E7); Lemma 2 also counts the vertices of the polytree; |X| = O(nk) sums the additions over
+    the polytomies with the degree sum and bounds the gene-tree additions directly; Theorem 1, Corollary
+    1 and ASTRAL-II's running time count the steps of the recursion instead of citing ASTRAL-II, and the
+    root's splits (E1); the bound U in the scale of the main text (E11); Lemma 1 without the false
+    description of QI (E2); the threshold through its guarantee (E6). Kane and Tao's one-dimensional
+    inequality, a cited result, is proved by an entropy argument, and the sharpness of their exponent by
+    binomial bounds. Readings (Section 6): trees are split families; nodes are vertex partitions; QI sums
+    over the ordered triples of distinct parts; the recursion takes values in WithBot R and allows the
+    root A = L (E1); running times are counts of operations; the heuristics that build X are recorded by
+    their outputs; the second stage applies the trimming by U and by U_alpha; Theorem 1 is proved with
+    the paper's accounting, and with the search for Y counted it adds 2|X|^2 (E10).
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: every statement against the paper, its supplement, Kane and Tao and ASTRAL-II, recomputing the counterexamples"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: the paper's place in the literature and the software"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: every formal proof against the paper's argument (routes, departures, hypotheses that the paper does not state)"
+    - "Claude Opus 5.5 (claude-opus-5-5), one sub-agent, 2026-12-06: every finding of the report against the paper's text, recomputing each counterexample, and the report's account of the literature against the sources"
+  notes: "No human has reviewed the formalization. The Challenge is compared to the Solution by Comparator."
+
+alignment:
+  namespace: "AstralIIIChallenge"
+  statements:
+    - source: "Kane and Tao's bound for Y"
+      lean: "AstralIIIChallenge.card_Y_le"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "|Y| <= |X|^(3/log_3(27/4))."
+    - source: "Lemma 1"
+      lean: "AstralIIIChallenge.lemma1"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Eq. 4 equals Eq. 6, computed in between d and 9d operations."
+    - source: "Corollary 1"
+      lean: "AstralIIIChallenge.corollary1"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "ASTRAL-II in at most 140 n^3 k |X|^1.726 operations, and 16 nk |X|^1.726 for binary gene trees."
+    - source: "Lemma 2"
+      lean: "AstralIIIChallenge.lemma2"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "With the gene trees rooted at one species, the traversal of the polytree computes the intersections (Eq. 8), the weight is Eq. 7, and it takes between D and 13 D operations."
+    - source: "Theorem 1"
+      lean: "AstralIIIChallenge.theorem1"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "At most 28 D |X|^1.726 operations, and 28 C^1.726 D (nk)^1.726 when |X| <= Cnk."
+    - source: "|X| = O(nk)"
+      lean: "AstralIIIChallenge.card_X_le_default"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "For every output of the heuristics with the defaults of Algorithm S1, |X| <= 29344 nk."
+    - source: "Theorem 1 for ASTRAL-III's X"
+      lean: "AstralIIIChallenge.theorem1_astral3"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "O(D (nk)^1.726) with an explicit constant."
+    - source: "Trimming bound (Appendix B.2)"
+      lean: "AstralIIIChallenge.U_bound"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "V(A) <= U(A) = w(A|A|L)/2 - w(A|A|A)/3, under ASTRAL-II's weight formula, a hypothesis of the theorem."
+    - source: "alpha-trimming, V <= alpha V_alpha"
+      lean: "AstralIIIChallenge.not_le_alpha_valpha"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Counterexample on five species: V = 3, V_alpha = 1, alpha = 2."
+    - source: "alpha-trimming, U_alpha >= V"
+      lean: "AstralIIIChallenge.not_ualpha_ge"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Counterexample: U_alpha = 2 < V = 3 at the root of the same instance."
+    - source: "alpha-trimming, the second stage"
+      lean: "AstralIIIChallenge.alpha_prune_wrong"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Counterexample on six species: the trimmed recursion returns 24 where V = 26."
+    - source: "alpha-trimming, the second stage at the root"
+      lean: "AstralIIIChallenge.alpha_prune_wrong_root"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Counterexample on six species with every side of the gene trees in X: with the root split as ASTRAL's code splits it, the trimmed recursion returns 58 where the optimum V(L) is 61."
+    - source: "QI on a quartet tree (compared)"
+      lean: "AstralIIIChallenge.eq4_not_twice"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Ties QI and the nodes of a tree to the quartet tree 01|23: QI = 1, one shared quartet tree."
+    - source: "The polytree (compared)"
+      lean: "AstralIIIChallenge.polytree_edges_gt"
+      module: "AstralIII.Challenge"
+      status: "proved"
+      note: "Two copies of 01|23 rooted at 0 and 3: D = 6 and 8 edges."

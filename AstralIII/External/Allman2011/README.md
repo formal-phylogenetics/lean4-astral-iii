@@ -18,7 +18,7 @@ every other unrooted topology.
 ## How the paper uses it
 
 "Based on the fact that an unrooted quartet species tree always matches the most likely unrooted
-quartet gene tree [27], ASTRAL is proved statistically consistent [21]" (`AstralIII.four_taxon`).
+quartet gene tree [27], ASTRAL is proved statistically consistent [21]" ([`AstralIII.four_taxon`](../../Background.lean#L54)).
 
 ## The proof
 
