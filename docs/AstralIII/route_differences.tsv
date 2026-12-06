@@ -1,0 +1,13 @@
+# Differences between the routes of the formal proofs and the paper's proofs, each with its reason.
+# Format: label<TAB>±other<TAB>reason. See the report, docs/AstralIII/REPORT.md. The routes of the paper are in
+# docs/AstralIII/paper_routes.tsv. A row with the label `*` records a result used without citation throughout.
+lemma1	-astral2:polytomies	The paper's proof cites ASTRAL-II for "Equation 4 computes twice the number of quartet tree topologies shared", which is not what Eq. 4 computes (E2); Lemma 1 is formalized for Eq. 4, whose rewriting as Eq. 6 does not need it.
+lemma1:speedup	-eq6	The formal statement is the count of the terms of Eq. 4, Theta(d^3); the comparison with Eq. 6 is lemma1's count, Theta(d).
+cor2	-lemma1	Lemma 1's cost is the count eq6Operations, which the proof of Corollary 2 unfolds; lemma1's identity Eq. 4 = Eq. 6 is not needed for the count.
+lemma2	-lemma1	As for Corollary 2: Lemma 1's cost is the count eq6Operations, which the proof unfolds.
+lemma2	-eq8	Eq. 8 is what makes the traversal of the polytree compute the intersections; the formal Lemma 2 counts the traversal's operations (one per vertex and per edge) and states the value of the weight by Eq. 7, and Eq. 8 is proved on its own.
+X:linear	-X:threshold	The threshold enters as its guarantee, the hypothesis Additions.IsValid.quad_card (the squared degrees of the polytomies resolved by caterpillars add up to at most cn); the theorem labelled X:threshold shows that the paper's "smallest" threshold is 0 (E6).
+X:linear	-X:caterpillar	The proof bounds the caterpillar resolutions by the bound for one resolution (X:upgma), as card_caterpillars_le does; card_caterpillars_le states the paper's "O(d^2)" on its own.
+cor1	+kanetao:exponent	The paper writes the exponent 3/log_3(27/4) of Kane and Tao as 1.726 without saying that it is below; kanetao:exponent proves 3/p < 1.726.
+thm1	+kanetao:exponent	As for Corollary 1: the exponent 1.726 needs 3/p < 1.726.
+appB:4	+appB:Q	The sum over Q(Z) = Q1(Z) u Q2(Z) splits into the two sums of (4) because Q1(Z) and Q2(Z) are disjoint, which the appendix states with their definition.
