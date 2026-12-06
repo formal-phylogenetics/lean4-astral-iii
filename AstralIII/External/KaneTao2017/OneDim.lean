@@ -204,6 +204,12 @@ inequality (4): "the final case `(a,b,c) = (2/3,2/3,2/3)` also reveals that the 
 is replaced by any quantity larger than `log₃(27/4)`"). -/
 theorem one_dim_fails {q : ℝ} (hq : p < q) :
     1 < 3 * ((2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3)) ^ (1 / q) := by
-  sorry
+  have hp0 := kt_p_pos
+  -- `x ↦ (4/27)^x` decreases, and `1/q < 1/p`
+  have hlt : ((2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3)) ^ (1 / p) <
+      ((2 / 3 : ℝ) * (2 / 3) * (1 - 2 / 3)) ^ (1 / q) :=
+    rpow_lt_rpow_of_exponent_gt (by norm_num) (by norm_num)
+      (one_div_lt_one_div_of_lt hp0 hq)
+  linarith [one_dim_eq]
 
 end External.KaneTao2017

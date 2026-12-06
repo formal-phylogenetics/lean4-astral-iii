@@ -91,7 +91,6 @@ theorem nodeOfSide_injOn {T : Finset (Finset L)} (hT : IsUnrootedTree T) (hL : 2
 theorem card_nodeOfSide {T : Finset (Finset L)} (hT : IsUnrootedTree T) (hL : 2 ≤ Fintype.card L)
     {r : L} {A : Finset L} (hA : A ∈ innerSides T r) :
     #(nodeOfSide T r A) = #(childClusters (rootedAt T r) A) + 1 := by
-  have _ := hT.isSplitFamily hL
   obtain ⟨-, hrA, -⟩ := mem_filter.1 hA
   refine card_insert_of_notMem fun h => hrA ?_
   exact (mem_childClusters.1 h).2.1.subset (mem_compl.2 hrA)
