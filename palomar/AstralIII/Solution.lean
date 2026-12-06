@@ -9,8 +9,9 @@ public import AstralIII.AlphaPruning
 
 Restates each theorem of `AstralIII.Challenge` word for word, in the namespace
 `AstralIIIChallenge`, and proves it from the library, through the agreement of the Challenge's
-definitions with those of the library (`AstralIII.Bridge`). It is the entry point of the library:
-it imports every module of it.
+definitions with those of the library (`AstralIII.Bridge`). A hypothesis that the library's theorem
+does not need keeps its place, with its name prefixed by an underscore. It is the entry point of the
+library: it imports every module of it.
 -/
 
 @[expose] public noncomputable section
@@ -37,23 +38,24 @@ theorem lemma1 {d : ℕ} (a b c : Fin d → ℕ) :
 
 /-- **Corollary 1** (Zhang et al. 2018, Corollary 1, with its two cases in the right order). -/
 theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) {X : Finset (Finset L)} (hX : X.Nonempty) :
+    (hk : 1 ≤ k) (_hn : 1 ≤ Fintype.card L) {X : Finset (Finset L)} (_hX : X.Nonempty) :
     (astral2Operations 𝒯 X : ℝ) ≤ 140 * Fintype.card L ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         (astral2Operations 𝒯 X : ℝ) ≤ 16 * Fintype.card L * k * (#X : ℝ) ^ (1.726 : ℝ)) := by
   rw [astral2Operations_eq]
-  exact AstralIII.corollary1 𝒯 h𝒯 hk hn hX
+  exact AstralIII.corollary1 𝒯 h𝒯 hk X
 
 /-- **Lemma 2** (Zhang et al. 2018, Lemma 2): with the gene trees rooted at one species, the weight is
 Eq. 7, and its computation takes between `D` and `13 D` operations. -/
 theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (_hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (A B C : Finset L) :
     (w 𝒯 A B C = (1 / 2 : ℝ) * ∑ p ∈ E 𝒯, (p.2 : ℝ) * QI A B C p.1) ∧
       D 𝒯 ≤ lemma2Operations 𝒯 (fun _ => r) pick ∧
       lemma2Operations 𝒯 (fun _ => r) pick ≤ 13 * D 𝒯 := by
   rw [w_eq, E_eq, D_eq, lemma2Operations_eq]
-  exact AstralIII.lemma2 𝒯 h𝒯 hk hn r hpick A B C
+  -- the library's Lemma 2 also states the traversal of the polytree (Eq. 8)
+  exact (AstralIII.lemma2 𝒯 h𝒯 hn r hpick A B C).2
 
 /-- **Theorem 1** (Zhang et al. 2018, Theorem 1). -/
 theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))

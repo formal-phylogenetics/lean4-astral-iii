@@ -13,6 +13,7 @@ Additional file 1, Appendix B.1.
   `appB1_split` (Appendix B.1, (1)) and `appB1_inner` ((2));
 * `eq4Operations`, `eq6Operations`: the operations that Eq. 4 and Eqs. 5-6 charge: one per term of
   their sums. `lemma1`: Eq. 6 computes `QI` in `Θ(d)` operations; `eq4_cubic`: Eq. 4 takes `Θ(d³)`;
+  `lemma1_speedup`: Eq. 6 in place of Eq. 4, the same value in `Θ(d)` operations instead of `Θ(d³)`;
 * `degree_sum_le`: the degrees of the nodes of an unrooted tree add up to at most its number of
   sides, at most `4n`; `degree_sum_gt_bipartitions`: not to at most its number of bipartitions, as
   the paper says;
@@ -146,10 +147,8 @@ theorem lemma1 {d : ℕ} (a b c : Fin d → ℕ) :
     qiEq4 a b c = qiEq6 a b c ∧ d ≤ eq6Operations d ∧ eq6Operations d ≤ 9 * d := by
   refine ⟨eq6 a b c, ?_, ?_⟩ <;> unfold eq6Operations <;> omega
 
-/-- **Eq. 4 takes `Θ(d³)`** (`lemma1:speedup`, "Computing Eq. 6 instead of Eq. 4 clearly reduces the
-running time to `Θ(d)` instead of `Θ(d³)`"; "ASTRAL-II requires `Θ(d³)` time for computing
-`QI(.)`"): for `d ≥ 3`, `d³/9 ≤ d(d - 1)(d - 2) ≤ d³`, where `d(d - 1)(d - 2)` is the number of terms of
-Eq. 4 (`eq4Operations`). -/
+/-- **Eq. 4 takes `Θ(d³)`**: the number of terms of Eq. 4, `d(d - 1)(d - 2)` (`eq4Operations`), lies
+between `d³/9` and `d³` for `d ≥ 3`. -/
 theorem eq4_cubic {d : ℕ} (hd : 3 ≤ d) : d ^ 3 ≤ 9 * eq4Operations d ∧ eq4Operations d ≤ d ^ 3 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hd
   unfold eq4Operations
@@ -158,6 +157,15 @@ theorem eq4_cubic {d : ℕ} (hd : 3 ≤ d) : d ^ 3 ≤ 9 * eq4Operations d ∧ e
   rw [h1, h2]
   have hm : 0 < m + 1 := by omega
   constructor <;> nlinarith [sq_nonneg m, mul_pos hm hm]
+
+/-- **Eq. 6 in place of Eq. 4** (`lemma1:speedup`, "Computing Eq. 6 instead of Eq. 4 clearly reduces the
+running time to `Θ(d)` instead of `Θ(d³)`"; "ASTRAL-II requires `Θ(d³)` time for computing
+`QI(.)`"). For `d ≥ 3`, Eq. 4 and Eq. 6 have the same value (`eq6`); Eq. 4 takes between `d³/9` and
+`d³` operations (`eq4_cubic`), and Eq. 6 between `d` and `9d` (`lemma1`). -/
+theorem lemma1_speedup {d : ℕ} (hd : 3 ≤ d) (a b c : Fin d → ℕ) :
+    qiEq4 a b c = qiEq6 a b c ∧ (d ^ 3 ≤ 9 * eq4Operations d ∧ eq4Operations d ≤ d ^ 3) ∧
+      (d ≤ eq6Operations d ∧ eq6Operations d ≤ 9 * d) :=
+  ⟨eq6 a b c, eq4_cubic hd, (lemma1 a b c).2⟩
 
 /-- A cluster `A` of a hierarchy contains at most `2|A| - 1` clusters: the clusters inside `A`
 other than `A` lie inside its children, which partition it and number at least two. -/
@@ -215,7 +223,10 @@ theorem card_le_of_isUnrootedTree {T : Finset (Finset L)} (hT : IsUnrootedTree T
 degrees of `k` trees on `n` leaves is `O(nk)` (since that sum can never exceed the number of
 bipartitions in gene trees)"). For an unrooted tree, the degrees of its nodes add up to at most its
 number of sides: each pair of a node and one of its sides is a side of the tree, and it determines
-the node. -/
+the node. Departure from the paper: the paper's reason, that the sum of the degrees cannot exceed the
+number of bipartitions, is false (the report, E7; `degree_sum_gt_bipartitions`); the proof injects
+the pairs (node, block) into the sides of the tree by `(P, B) ↦ B`, and the sides number at most `4n`
+(`card_le_of_isUnrootedTree`). -/
 theorem degree_sum_le {T : Finset (Finset L)} (hT : IsUnrootedTree T) :
     ∑ P ∈ N T, #P ≤ #T := by
   by_cases hL : 2 ≤ Fintype.card L
@@ -268,8 +279,13 @@ def scoreOperations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) : ℕ :=
 Eq. 6 at every node takes at most `40 nk` operations. -/
 theorem corollary2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) :
     scoreOperations 𝒯 ≤ 40 * Fintype.card L * k := by
-  unfold scoreOperations eq6Operations
-  calc ∑ i, ∑ M ∈ N (𝒯 i), (#M + (6 * #M + 3 * #M)) = ∑ i, 10 * ∑ M ∈ N (𝒯 i), #M := by
+  -- Lemma 1: Eq. 6 at a node of degree `d` takes at most `9d` operations
+  have h1 : ∀ d : ℕ, eq6Operations d ≤ 9 * d := fun d =>
+    (lemma1 (d := d) (fun _ => 0) (fun _ => 0) (fun _ => 0)).2.2
+  unfold scoreOperations
+  calc ∑ i, ∑ M ∈ N (𝒯 i), (#M + eq6Operations #M) ≤ ∑ i, ∑ M ∈ N (𝒯 i), (#M + 9 * #M) :=
+        sum_le_sum fun i _ => sum_le_sum fun M _ => Nat.add_le_add_left (h1 #M) _
+    _ = ∑ i, 10 * ∑ M ∈ N (𝒯 i), #M := by
         refine sum_congr rfl fun i _ => ?_
         rw [mul_sum]
         exact sum_congr rfl fun M _ => by ring

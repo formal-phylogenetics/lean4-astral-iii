@@ -150,20 +150,41 @@ private theorem rt_tree_binary {T : Finset (Finset L)} (hT : IsBinaryTree T) :
     _ = 7 * #(N T) := by rw [sum_const, smul_eq_mul, mul_comm]
     _ ≤ 7 * Fintype.card L := Nat.mul_le_mul_left _ (Astral.card_vertices_le hT)
 
+/-- With no species there is no allowed tripartition: every cluster is empty. -/
+private theorem rt_allowed_eq_empty (hn : Fintype.card L = 0) (X : Finset (Finset L)) :
+    Astral.allowedTripartitions X = ∅ := by
+  have := Fintype.card_eq_zero_iff.1 hn
+  refine eq_empty_of_forall_notMem fun p hp => ?_
+  have hss : p.2 ⊂ p.1 := by
+    simp only [Astral.allowedTripartitions, mem_filter] at hp
+    exact hp.2.1
+  rw [eq_empty_of_isEmpty p.1] at hss
+  exact not_ssubset_empty _ hss
+
 /-- ASTRAL-II's operations (`astral2:time`). -/
 def astral2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) : ℕ :=
   #(Astral.allowedTripartitions X) * (∑ i, ∑ M ∈ N (𝒯 i), (1 + eq4Operations #M) + 1)
 
 /-- **ASTRAL-II's running time** (`astral2:time`, "ASTRAL-II requires `Θ(d³)` time for computing
 `QI(.)`, making its overall running time `O(n³k|Y|)` with polytomies of unbounded degrees or
-`O(nk|Y|)` in the absence of polytomies"). For `k ≥ 1` unrooted gene trees on `n ≥ 1` species, at
-most `70 n³ k (|Y| + |X|)` operations; for binary gene trees, at most `8 nk (|Y| + |X|)`. -/
+`O(nk|Y|)` in the absence of polytomies"). For `k ≥ 1` unrooted gene trees, at most
+`70 n³ k (|Y| + |X|)` operations; for binary gene trees, at most `8 nk (|Y| + |X|)`. `k ≥ 1` is needed:
+the count has one step of the recursion for each tripartition, and the bound charges it to `n³k`
+(or `nk`), which is `0` without gene trees. Departure from the paper: the paper counts the
+tripartitions of `Y`; the recursion also tries the `|X|` splits `(A' | L - A' | ∅)` of the root `L`,
+which `Y` does not contain (the report, E1), and the bound counts `|Y| + |X|` tripartitions. -/
 theorem astral2_time {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) (X : Finset (Finset L)) :
+    (hk : 1 ≤ k) (X : Finset (Finset L)) :
     astral2Operations 𝒯 X ≤ 70 * Fintype.card L ^ 3 * k * (#(Y X) + #X) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         astral2Operations 𝒯 X ≤ 8 * Fintype.card L * k * (#(Y X) + #X)) := by
   set n := Fintype.card L
+  rcases Nat.eq_zero_or_pos n with hn0 | hn
+  · -- no species: no tripartition
+    have h0 : astral2Operations 𝒯 X = 0 := by
+      rw [astral2Operations, rt_allowed_eq_empty hn0, card_empty, zero_mul]
+    exact ⟨h0 ▸ Nat.zero_le _, fun _ => h0 ▸ Nat.zero_le _⟩
+  replace hn : 1 ≤ n := hn
   have hA := card_allowed_le X
   have hnk : 1 ≤ n * k := Nat.mul_le_mul hn hk
   have hn3 : n ≤ n ^ 3 := Nat.le_self_pow (by norm_num) n
@@ -211,12 +232,15 @@ theorem astral2_weight {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : �
 
 /-- **The previous analysis** (`astral2:previous`, "the previously published running time analysis
 of ASTRAL-II was `O(nk|X|²)` for binary gene trees and `O(n³k|X|²)` for trees with polytomies"),
-from `|Y| < |X|²`. -/
+from `|Y| < |X|²`. For `k ≥ 1` gene trees, at most `140 n³ k |X|²` operations, and `16 nk |X|²` for
+binary gene trees; `k ≥ 1` is needed, as in `astral2_time`. Departure from the paper: the recursion
+tries `|Y| + |X|` tripartitions, the splits of the root included (the report, E1), and the proof
+bounds them by `2|X|²`, with `|Y| < |X|²` for a nonempty `X`. -/
 theorem astral2_time_sq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) (X : Finset (Finset L)) :
+    (hk : 1 ≤ k) (X : Finset (Finset L)) :
     astral2Operations 𝒯 X ≤ 140 * Fintype.card L ^ 3 * k * #X ^ 2 ∧
       ((∀ i, IsBinaryTree (𝒯 i)) → astral2Operations 𝒯 X ≤ 16 * Fintype.card L * k * #X ^ 2) := by
-  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk hn X
+  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk X
   -- `|Y| + |X| ≤ 2|X|²`, from `|Y| < |X|²`
   have hYX : #(Y X) + #X ≤ 2 * #X ^ 2 := by
     rcases X.eq_empty_or_nonempty with rfl | hX
@@ -263,15 +287,27 @@ private theorem rt_rpow_one_add {x : ℝ} (hx : 0 < x) (a : ℝ) : x ^ (1 + a) =
 /-- **Corollary 1** (`cor1`, Zhang et al. 2018, Corollary 1: "ASTRAL-II runs in `O(nk|X|^{1.726})` and
 `O(n³k|X|^{1.726})`, respectively, with and without polytomies in gene trees"; the two cases are
 swapped, an obvious misprint: the cubic bound is the one with polytomies, the report, E-item). For
-`k ≥ 1` gene trees on `n ≥ 1` species and a nonempty `X`, at most `140 n³ k |X|^{1.726}` operations,
-and `16 nk |X|^{1.726}` for binary gene trees. -/
+`k ≥ 1` gene trees, at most `140 n³ k |X|^{1.726}` operations, and `16 nk |X|^{1.726}` for binary gene
+trees. `k ≥ 1` is needed, as in `astral2_time`: without gene trees the bound is `0`, and each
+tripartition still costs one step of the recursion. Departure from the paper: the paper bounds the
+`|Y|` tripartitions by Kane and Tao, `|Y| = O(|X|^{1.726})`; the recursion tries `|Y| + |X|`
+tripartitions, the splits of the root included (the report, E1), and the proof bounds the other `|X|`
+by `|X| ≤ |X|^{1.726}`. -/
 theorem corollary1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 1 ≤ Fintype.card L) {X : Finset (Finset L)} (hX : X.Nonempty) :
+    (hk : 1 ≤ k) (X : Finset (Finset L)) :
     (astral2Operations 𝒯 X : ℝ) ≤ 140 * Fintype.card L ^ 3 * k * (#X : ℝ) ^ (1.726 : ℝ) ∧
       ((∀ i, IsBinaryTree (𝒯 i)) →
         (astral2Operations 𝒯 X : ℝ) ≤ 16 * Fintype.card L * k * (#X : ℝ) ^ (1.726 : ℝ)) := by
   set n := Fintype.card L
-  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk hn X
+  rcases X.eq_empty_or_nonempty with rfl | hX
+  · -- `X = ∅`: no tripartition
+    have h0 : astral2Operations 𝒯 (∅ : Finset (Finset L)) = 0 := by
+      have : Astral.allowedTripartitions (∅ : Finset (Finset L)) = ∅ := by
+        simp [Astral.allowedTripartitions]
+      rw [astral2Operations, this, card_empty, zero_mul]
+    rw [h0, card_empty, Nat.cast_zero, Real.zero_rpow (by norm_num)]
+    simp only [mul_zero, le_refl, implies_true, and_self]
+  obtain ⟨h1, h2⟩ := astral2_time 𝒯 h𝒯 hk X
   have hc := rt_card_add_le hX
   refine ⟨?_, fun hb => ?_⟩
   · calc (astral2Operations 𝒯 X : ℝ) ≤ ((70 * n ^ 3 * k * (#(Y X) + #X) : ℕ) : ℝ) := by
@@ -301,7 +337,7 @@ theorem feature1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, 
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
   have hp := rt_rpow_le_of_le h1X hn'.le hk'.le hXC (a := 1.726) (by norm_num)
-  obtain ⟨c1, c2⟩ := corollary1 𝒯 h𝒯 hk hn hX
+  obtain ⟨c1, c2⟩ := corollary1 𝒯 h𝒯 hk X
   refine ⟨c1.trans ?_, fun hb => (c2 hb).trans ?_⟩
   · -- `n³ · n^{1.726} = n^{4.726}` and `k · k^{1.726} = k^{2.726}`
     have e1 : (n : ℝ) ^ (4.726 : ℝ) = (n : ℝ) ^ 3 * (n : ℝ) ^ (1.726 : ℝ) := by
@@ -493,7 +529,7 @@ private theorem rt_lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) :
     1 ≤ D 𝒯 ∧ lemma2Operations 𝒯 (fun _ => r) pick ≤ 13 * D 𝒯 ∧
       lemma2Operations 𝒯 (fun _ => r) pick + 1 ≤ 14 * D 𝒯 := by
-  obtain ⟨-, -, hub⟩ := lemma2 𝒯 h𝒯 hk hn r hpick ∅ ∅ ∅
+  obtain ⟨-, -, -, hub⟩ := lemma2 𝒯 h𝒯 hn r hpick ∅ ∅ ∅
   have hr : ({r} : Finset L) ∈ polytreeClusters 𝒯 (fun _ => r) := by
     refine mem_erase.2 ⟨fun h => ?_, mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _,
       mem_rootedAt.2 (Or.inr (Or.inl rfl))⟩⟩
@@ -522,7 +558,15 @@ private theorem rt_rpow_ge {x : ℝ} (hx : 2 ≤ x) : 5 / 4 * x ≤ x ^ (1.726 :
 /-- **Theorem 1** (`thm1`, Zhang et al. 2018, Theorem 1: "The running time of ASTRAL-III grows as
 `O(D(nk)^{1.726})` for both binary and multifurcating gene trees"), and feature 4. For `k ≥ 1`
 unrooted gene trees on `n ≥ 3` species and a nonempty `X`, at most `28 D |X|^{1.726}` operations; with
-`|X| ≤ Cnk`, at most `28 C^{1.726} D (nk)^{1.726}`. -/
+`|X| ≤ Cnk`, at most `28 C^{1.726} D (nk)^{1.726}`.
+
+Departure from the paper: the paper cites ASTRAL-II [22] for "The running time of ASTRAL is dominated
+by computing the weights"; in the count of operations defined here (`astral3Operations`) this is not
+a fact to cite, since the count includes the recursion's own steps, one per tripartition, and the
+proof shows that they are at most the cost of the weights, which needs `D ≥ 1`, from a gene tree on at
+least three species (`hk`, `hn`). Departure from the paper: the recursion tries `|Y| + |X|`
+tripartitions, the `|X|` splits of the root `L` included, which `Y` does not contain (the report,
+E1); the proof bounds them by `2|X|^{1.726}`. -/
 theorem theorem1 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
     (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) {X : Finset (Finset L)} (hX : X.Nonempty) :

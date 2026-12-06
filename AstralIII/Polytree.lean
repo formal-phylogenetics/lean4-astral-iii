@@ -14,8 +14,9 @@ Zhang et al. 2018, Methods, "Gene trees as a Polytree".
   at given species, with the children of each cluster taken in a chosen gene tree that contains it;
 * `polytree_edges_le`: with the gene trees rooted at a common species, the polytree has at most `D`
   edges; `polytree_edges_gt`: with gene trees rooted at different species it can have more;
-* `lemma2`: the score of a tripartition takes `Θ(D)` operations: the traversal of the polytree and
-  Eq. 7 with Lemma 1.
+  `polytree_edges_le_sum`: with any roots, at most `∑_g ∑_{M ∈ N(g)} |M|` edges;
+* `lemma2`: the score of a tripartition takes `Θ(D)` operations: the traversal of the polytree, which
+  computes the intersections by Eq. 8, and Eq. 7 with Lemma 1.
 
 ## Conventions
 
@@ -213,6 +214,58 @@ theorem polytree_edges_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 
         obtain ⟨W, hW, rfl⟩ := mem_image.1 hM
         exact hmaps hW
     _ = D 𝒯 := (tr_D_eq 𝒯).symm
+
+/-- **The edges of the polytree with arbitrary rootings**: with each gene tree `i` rooted at its own
+species `ρ i`, the polytree has at most `∑_g ∑_{M ∈ N(g)} |M|` edges. A cluster with children takes them
+in one gene tree that contains it, where it is a side away from the root of that tree and its
+children are the other blocks of the node at that side; in one gene tree, distinct clusters have
+distinct nodes. This is the bound for arbitrary rootings that the report uses (E9); the bound `D` of
+the paper needs a common root (`polytree_edges_le`, `polytree_edges_gt`). -/
+theorem polytree_edges_le_sum {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
+    (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (ρ : Fin k → L) {pick : Finset L → Fin k}
+    (hpick : IsTreeChoice 𝒯 ρ pick) :
+    polytreeEdges 𝒯 ρ pick ≤ ∑ i, ∑ M ∈ N (𝒯 i), #M := by
+  set PC := (polytreeClusters 𝒯 ρ).filter (2 ≤ #·)
+  -- a cluster with at least two species is a side away from the root of its chosen gene tree
+  have hin : ∀ W ∈ PC, W ∈ innerSides (𝒯 (pick W)) (ρ (pick W)) := by
+    intro W hW
+    obtain ⟨hW, h2⟩ := mem_filter.1 hW
+    rcases mem_rootedAt.1 (hpick W hW) with h | h | ⟨h, hr⟩
+    · exact absurd h (mem_erase.1 hW).1
+    · rw [h, card_singleton] at h2
+      omega
+    · exact mem_filter.2 ⟨h, hr, h2⟩
+  calc polytreeEdges 𝒯 ρ pick
+      = ∑ W ∈ PC, #(polytreeChildren 𝒯 ρ pick W) := by
+        rw [polytreeEdges, sum_filter]
+        refine sum_congr rfl fun W _ => ?_
+        split_ifs with h2
+        · rfl
+        · rw [polytreeChildren, tr_childClusters_eq_empty (h𝒯 _) h2, card_empty]
+    _ ≤ ∑ W ∈ PC, #(TreeMetric.nodeOfSide (𝒯 (pick W)) (ρ (pick W)) W) :=
+        sum_le_sum fun W hW => by
+          rw [polytreeChildren, card_nodeOfSide (hin W hW)]
+          exact Nat.le_succ _
+    _ = ∑ i, ∑ W ∈ PC with pick W = i, #(TreeMetric.nodeOfSide (𝒯 i) (ρ i) W) := by
+        rw [← sum_fiberwise PC pick]
+        refine sum_congr rfl fun i _ => sum_congr rfl fun W hW => ?_
+        rw [(mem_filter.1 hW).2]
+    _ ≤ ∑ i, ∑ M ∈ N (𝒯 i), #M := sum_le_sum fun i _ => by
+        rcases (PC.filter (pick · = i)).eq_empty_or_nonempty with he | ⟨W₀, hW₀⟩
+        · rw [he, sum_empty]
+          exact Nat.zero_le _
+        -- the clusters that take their children in the gene tree `i` are sides of it
+        have hin' : ∀ W ∈ PC.filter (pick · = i), W ∈ innerSides (𝒯 i) (ρ i) := fun W hW => by
+          have h := hin W (mem_filter.1 hW).1
+          rwa [(mem_filter.1 hW).2] at h
+        have hL : 2 ≤ Fintype.card L :=
+          (h𝒯 i).two_le_card_of_mem (mem_filter.1 (hin' W₀ hW₀)).1
+        rw [← sum_image ((nodeOfSide_injOn (h𝒯 i) hL (ρ i)).mono fun W hW =>
+          mem_coe.2 (hin' W (mem_coe.1 hW)))]
+        refine sum_le_sum_of_subset fun M hM => ?_
+        obtain ⟨W, hW, rfl⟩ := mem_image.1 hM
+        rw [N_eq_image (h𝒯 i) hL (ρ i)]
+        exact mem_image_of_mem _ (hin' W hW)
 
 /-- **Not with arbitrary roots** (`polytree:edges:counterexample`). Two copies of the quartet tree
 `01|23`, rooted at `0` and at `3`: the polytree has `8` edges, and `D = 6`. -/
@@ -434,22 +487,50 @@ def lemma2Operations {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (ρ : Fin k 
   #(polytreeClusters 𝒯 ρ) + polytreeEdges 𝒯 ρ pick + ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1)
 
 /-- **Lemma 2** (`lemma2`, Zhang et al. 2018, Lemma 2: "The score of a tripartition `T = (A|B|C)`
-against all gene trees (i.e., the `w(T)` score) can be computed in `Θ(D)`"). With at least one gene
-tree on at least three species, rooted at one species, the weight is Eq. 7 evaluated by Eq. 6, and
-the operations of the traversal and of Eq. 7 number between `D` and `13 D`. -/
+against all gene trees (i.e., the `w(T)` score) can be computed in `Θ(D)`"). For gene trees on at
+least three species, rooted at one species `r`:
+
+* at each vertex `W` of the polytree with children, `|W ∩ S| = ∑_{Z ∈ children(W)} |Z ∩ S|` for every
+  set `S`, `A`, `B` and `C` among them (Eq. 8), so that a post-order traversal of the polytree computes
+  the intersections of all its vertices;
+* the weight is Eq. 7, `w(T) = (1/2) ∑_{(M,c) ∈ E} c × QI(T, M)`;
+* the operations of the traversal and of Eq. 7 (`lemma2Operations`: one per vertex and one per edge
+  of the polytree, then for each unique partition Eqs. 5-6 and one multiplication by its frequency)
+  number between `D` and `13 D`, with Lemma 1 for Eqs. 5-6.
+
+`n ≥ 3` is needed: on two species the gene trees have no node, `D = 0`, and the polytree has two
+vertices. Departure from the paper: the paper charges the traversal through the edges of the
+polytree, at most `D` (`polytree_edges_le`); a traversal also visits the vertices, which the paper
+does not count, and the proof bounds them by `2D` (the vertices with at least two species through
+their nodes, at most `D`, and the singletons, `n ≤ D`), a gap in the paper's count. -/
 theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i))
-    (hk : 1 ≤ k) (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
+    (hn : 3 ≤ Fintype.card L) (r : L) {pick : Finset L → Fin k}
     (hpick : IsTreeChoice 𝒯 (fun _ => r) pick) (A B C : Finset L) :
-    (w 𝒯 A B C = (1 / 2 : ℝ) * ∑ p ∈ E 𝒯, (p.2 : ℝ) * QI A B C p.1) ∧
+    (∀ W ∈ polytreeClusters 𝒯 (fun _ => r), (polytreeChildren 𝒯 (fun _ => r) pick W).Nonempty →
+      ∀ S : Finset L, #(W ∩ S) = ∑ Z ∈ polytreeChildren 𝒯 (fun _ => r) pick W, #(Z ∩ S)) ∧
+      (w 𝒯 A B C = (1 / 2 : ℝ) * ∑ p ∈ E 𝒯, (p.2 : ℝ) * QI A B C p.1) ∧
       D 𝒯 ≤ lemma2Operations 𝒯 (fun _ => r) pick ∧
       lemma2Operations 𝒯 (fun _ => r) pick ≤ 13 * D 𝒯 := by
-  refine ⟨eq7 𝒯 A B C, ?_, ?_⟩
+  -- Lemma 1: Eq. 6 at a node of degree `d` takes between `d` and `9d` operations
+  have hL1 : ∀ d : ℕ, d ≤ eq6Operations d ∧ eq6Operations d ≤ 9 * d := fun d =>
+    (lemma1 (d := d) (fun _ => 0) (fun _ => 0) (fun _ => 0)).2
+  refine ⟨?_, eq7 𝒯 A B C, ?_, ?_⟩
+  · -- Eq. 8 at a vertex with a child, which is a nonempty proper subset of it
+    intro W _ ⟨Z, hZ⟩ S
+    obtain ⟨hZH, hZW, -⟩ := mem_childClusters.1 hZ
+    have h2 : 2 ≤ #W := by
+      have := (tr_nonempty_of_mem_rootedAt (h𝒯 _) hZH).card_pos
+      have := card_lt_card hZW
+      omega
+    exact eq8 (rootedAt_isHierarchy ((h𝒯 _).isSplitFamily (by omega)) r) h2 S
   · -- `D` is at most the operations of Eq. 7
     have h : D 𝒯 ≤ ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1) :=
-      sum_le_sum fun p _ => by unfold eq6Operations; omega
+      sum_le_sum fun p _ => (hL1 #p.1).1.trans (Nat.le_succ _)
     unfold lemma2Operations
     omega
-  · have hD := tr_D_eq 𝒯
+  · -- `pick` takes values in `Fin k`, so that there is a gene tree
+    have hk : 0 < k := (pick ∅).pos
+    have hD := tr_D_eq 𝒯
     -- the unique partitions number at most `D`: each has at least three parts
     have hU : #(univ.biUnion fun i => N (𝒯 i)) ≤ D 𝒯 := by
       rw [hD, card_eq_sum_ones]
@@ -457,20 +538,19 @@ theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, Is
       obtain ⟨i, -, hi⟩ := mem_biUnion.1 hM
       have := (mem_filter.1 hi).2.three_le
       omega
-    have hE : ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1) =
+    have hE : ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1) ≤
         9 * D 𝒯 + #(univ.biUnion fun i => N (𝒯 i)) := by
-      rw [E, sum_image fun M _ M' _ h => (Prod.mk.inj h).1, hD, sum_add_distrib, mul_sum,
-        card_eq_sum_ones (univ.biUnion fun i => N (𝒯 i))]
-      congr 1
-      refine sum_congr rfl fun M _ => ?_
-      unfold eq6Operations
-      ring
-    -- `n ≤ D`: the species are blocks of the nodes of the first gene tree
+      calc ∑ p ∈ E 𝒯, (eq6Operations #p.1 + 1) ≤ ∑ p ∈ E 𝒯, (9 * #p.1 + 1) :=
+            sum_le_sum fun p _ => Nat.add_le_add_right (hL1 #p.1).2 1
+        _ = 9 * D 𝒯 + #(univ.biUnion fun i => N (𝒯 i)) := by
+            rw [E, sum_image fun M _ M' _ h => (Prod.mk.inj h).1, hD, sum_add_distrib, mul_sum,
+              card_eq_sum_ones (univ.biUnion fun i => N (𝒯 i))]
+    -- `n ≤ D`: the species are blocks of the nodes of a gene tree
     have hn' : Fintype.card L ≤ D 𝒯 := by
       refine (tr_card_le_degree_sum (h𝒯 ⟨0, hk⟩) hn).trans ?_
       rw [hD]
       exact sum_le_sum_of_subset fun M hM => mem_biUnion.2 ⟨⟨0, hk⟩, mem_univ _, hM⟩
-    -- the clusters of the polytree: the singletons, and the others through their nodes
+    -- the vertices of the polytree: the singletons, and the others through their nodes
     have hPC : #(polytreeClusters 𝒯 (fun _ => r)) ≤
         #(univ.biUnion fun i => N (𝒯 i)) + Fintype.card L := by
       rw [← card_filter_add_card_filter_not (s := polytreeClusters 𝒯 (fun _ => r)) (2 ≤ #·)]
@@ -487,7 +567,6 @@ theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, Is
           _ ≤ Fintype.card L := card_image_le
     have hedges := polytree_edges_le 𝒯 h𝒯 r hpick
     unfold lemma2Operations
-    rw [hE]
     omega
 
 /-- `D = O(nk)` (`D:linear`, Abstract: "`D = O(nk)` is the sum of degrees of all unique nodes"):
