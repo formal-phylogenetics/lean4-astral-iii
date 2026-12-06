@@ -39,6 +39,12 @@ name = "AstralII"
 git = "https://github.com/formal-phylogenetics/lean4-astral-ii"
 rev = "10eca4625a4c4c28f84a8f6da6b554419e978312"
 
+# Kane, Tao 2017 (A bound on partitioning clusters), whose bound this paper's running times use.
+[[require]]
+name = "Kane2017"
+git = "https://github.com/formal-phylogenetics/lean4-kane2017"
+rev = "8f60e69082d39537fbf164f98dae9b15db8ccf13"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

@@ -1,8 +1,6 @@
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Data.Finset.Prod
+public import Kane2017.Section1.Defs
 
 /-!
 # Kane, Tao 2017: the objects
@@ -11,11 +9,10 @@ D. Kane, T. Tao, *A bound on partitioning clusters*, Electron. J. Combin. 24 (20
 (arXiv:1702.00912).
 
 * `p = log₃(27/4)`;
-* `partitionTriples X`: the triples `(A₁, A₂, A) ∈ X × X × X` with `A = A₁ ⊎ A₂`, the disjoint union;
-* `conv f g h`: the convolution `f * g * h (1ⁿ)` on the discrete cube `{0,1}ⁿ`, with `{0,1}ⁿ` read as
-  the subsets of a finite set `ι` of coordinates: `x + y + z = 1ⁿ` says that every coordinate lies in
-  exactly one of `x`, `y`, `z`;
-* `lpNorm f`: the `ℓᵖ` norm `(∑ₓ |f x|ᵖ)^{1/p}`.
+* `partitionTriples X`: the triples `(A₁, A₂, A) ∈ X × X × X` with `A = A₁ ⊎ A₂`, the disjoint union.
+
+Both are lean4-kane2017's definitions, `Kane2017.p` and `Kane2017.partitionTriples`, with the same
+bodies (`p_eq`, `partitionTriples_eq`).
 -/
 
 @[expose] public noncomputable section
@@ -33,14 +30,11 @@ def partitionTriples {α : Type*} [DecidableEq α] (X : Finset (Finset α)) :
     Finset (Finset α × Finset α × Finset α) :=
   (X ×ˢ X ×ˢ X).filter fun t => Disjoint t.1 t.2.1 ∧ t.1 ∪ t.2.1 = t.2.2
 
-/-- The convolution `f * g * h (1ⁿ) = ∑_{x + y + z = 1ⁿ} f(x) g(y) h(z)` on `{0,1}ⁿ`, the subsets of
-the coordinates `ι`: the sum over the triples of pairwise disjoint subsets that cover `ι`. -/
-def conv {ι : Type*} [Fintype ι] [DecidableEq ι] (f g h : Finset ι → ℝ) : ℝ :=
-  ∑ x : Finset ι, ∑ y : Finset ι, ∑ z : Finset ι,
-    if Disjoint x y ∧ Disjoint x z ∧ Disjoint y z ∧ x ∪ y ∪ z = univ then f x * g y * h z else 0
+/-- `p` is lean4-kane2017's `Kane2017.p`. -/
+theorem p_eq : p = Kane2017.p := rfl
 
-/-- The `ℓᵖ` norm on `{0,1}ⁿ`: `‖f‖_{ℓᵖ} = (∑ₓ |f x|ᵖ)^{1/p}`. -/
-def lpNorm {ι : Type*} [Fintype ι] (q : ℝ) (f : Finset ι → ℝ) : ℝ :=
-  (∑ x, |f x| ^ q) ^ (1 / q)
+/-- `partitionTriples` is lean4-kane2017's `Kane2017.partitionTriples`. -/
+theorem partitionTriples_eq {α : Type*} [DecidableEq α] (X : Finset (Finset α)) :
+    partitionTriples X = Kane2017.partitionTriples X := rfl
 
 end External.KaneTao2017

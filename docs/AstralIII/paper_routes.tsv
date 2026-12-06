@@ -26,7 +26,7 @@ astral2:time	claim	0	eq4
 astral2:weight	claim	0	eq4
 Y:trivial	claim	0
 astral2:previous	claim	0	astral2:time,Y:trivial
-kane-tao	claim	0	kanetao:thm1
+kane-tao	claim	0	kane2017:main:indicator
 cor1	corollary	1	kane-tao,astral2:time
 astral2:exponential	claim	0
 feature1	claim	0	cor1,X:linear
@@ -91,15 +91,9 @@ alpha:correct:code	claim	0	U:bound
 fn-rf	claim	0
 fn-rf:counterexample	claim	0
 qscore-monotone	claim	0
-kanetao:abc	claim	1
-kanetao:abc:sharp	claim	0
-kanetao:n1	claim	1	kanetao:abc
-kanetao:prop	claim	1
-kanetao:thm2	theorem	1	kanetao:prop,kanetao:n1
-kanetao:trivial	claim	1
-kanetao:thm1	theorem	1	kanetao:thm2
-kanetao:exponent	claim	0
-kanetao:sharp	claim	1
+kane2017:main:indicator	claim	0
+kane2017:p:value	claim	0
+kane2017:main:sharp	claim	0
 astral-ii:poly:intact	claim	0
 astral2:dominated	claim	0
 astral:thm1	theorem	0
