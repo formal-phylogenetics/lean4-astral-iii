@@ -154,7 +154,8 @@ theorem eq4_cubic {d : ℕ} (hd : 3 ≤ d) : d ^ 3 ≤ 9 * eq4Operations d ∧ e
   have h1 : m + 3 - 1 = m + 2 := by omega
   have h2 : m + 3 - 2 = m + 1 := by omega
   rw [h1, h2]
-  constructor <;> nlinarith [sq_nonneg m, mul_pos (show 0 < m + 1 by omega) (show 0 < m + 1 by omega)]
+  have hm : 0 < m + 1 := by omega
+  constructor <;> nlinarith [sq_nonneg m, mul_pos hm hm]
 
 /-- A cluster `A` of a hierarchy contains at most `2|A| - 1` clusters: the clusters inside `A`
 other than `A` lie inside its children, which partition it and number at least two. -/
@@ -175,8 +176,8 @@ theorem tr_card_filter_subset_add_one_le {H : Finset (Finset L)} (hH : IsHierarc
     have hC : ∀ C ∈ ch, #(H.filter (· ⊆ C)) + 1 ≤ 2 * #C := fun C hC =>
       ih C (mem_childClusters.1 hC).2.1 (mem_childClusters.1 hC).1
     have hsumC : ∑ C ∈ ch, #C = #A := by
-      rw [← TreeMetric.card_sup_eq_sum fun B hB C hC hBC => hH.disjoint_of_mem_childClusters hB hC hBC,
-        hH.sup_childClusters h2]
+      rw [← TreeMetric.card_sup_eq_sum fun B hB C hC hBC =>
+        hH.disjoint_of_mem_childClusters hB hC hBC, hH.sup_childClusters h2]
     have hch2 : 2 ≤ #ch := hH.two_le_card_childClusters h2
     have h1 := card_le_card hsub
     have h3 := card_insert_le A (ch.biUnion fun C => H.filter (· ⊆ C))

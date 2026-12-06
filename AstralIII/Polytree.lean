@@ -285,7 +285,7 @@ theorem lemma2 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, Is
     unfold lemma2Operations
     omega
   · have hD := tr_D_eq 𝒯
-    -- the unique partitions: at most `D`, each having a part
+    -- the unique partitions number at most `D`: each has at least three parts
     have hU : #(univ.biUnion fun i => N (𝒯 i)) ≤ D 𝒯 := by
       rw [hD, card_eq_sum_ones]
       refine sum_le_sum fun M hM => ?_
