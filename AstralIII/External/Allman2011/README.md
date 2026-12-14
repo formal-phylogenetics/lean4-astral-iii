@@ -22,5 +22,5 @@ quartet gene tree [27], ASTRAL is proved statistically consistent [21]" ([`Astra
 
 ## The proof
 
-lean4-astral's [`External.Degnan2013.unrootedDist_lt_matching`](https://github.com/formal-phylogenetics/lean4-astral/blob/453397afa0eefdaa97c90135fdc6456ec14335ce/Astral/External/Degnan2013/FourTaxa.lean#L117), which compares the probabilities
+lean4-astral's [`External.Degnan2013.unrootedDist_lt_matching`](https://github.com/formal-phylogenetics/lean4-astral/blob/7653289da44010a21c215befe2d715092b89b957/Astral/External/Degnan2013/FourTaxa.lean#L117), which compares the probabilities
 `1 - (2/3)e^{-t}` and `(1/3)e^{-t}` of lean4-allman2011 (the J. Math. Biol. paper, formalized there).

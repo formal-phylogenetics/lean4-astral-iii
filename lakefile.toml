@@ -25,19 +25,19 @@ rev = "a17e78c669d5556d32e2b36f910fc87feedc45fc"
 [[require]]
 name = "Astral"
 git = "https://github.com/formal-phylogenetics/lean4-astral"
-rev = "453397afa0eefdaa97c90135fdc6456ec14335ce"
+rev = "7653289da44010a21c215befe2d715092b89b957"
 
 # Allman, Degnan, Rhodes 2011, which this paper builds on.
 [[require]]
 name = "Allman2011"
 git = "https://github.com/formal-phylogenetics/lean4-allman2011"
-rev = "70f1d24ac66454bd75c8b80d70433120e00d0f74"
+rev = "85e3e995b5e7a1407cc815a37c57e7d6ee4f8797"
 
 # ASTRAL-II (Mirarab, Warnow 2015), which this paper builds on.
 [[require]]
 name = "AstralII"
 git = "https://github.com/formal-phylogenetics/lean4-astral-ii"
-rev = "f6b56dc92665c4e5a5367aeeedd18d876c0909c5"
+rev = "c7e6d53ff34e6a22b1683a703d579bbfc62c201d"
 
 # Kane, Tao 2017 (A bound on partitioning clusters), whose bound this paper's running times use.
 [[require]]
