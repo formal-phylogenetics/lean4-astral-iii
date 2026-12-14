@@ -1,5 +1,7 @@
 # ASTRAL-III (Zhang et al. 2018), in Lean
 
+[![Lean Action CI](https://github.com/formal-phylogenetics/lean4-astral-iii/actions/workflows/lean_action_ci.yml/badge.svg)](https://github.com/formal-phylogenetics/lean4-astral-iii/actions/workflows/lean_action_ci.yml)
+
 This repository is a Lean 4 formalization of Chao Zhang, Maryam Rabiee, Erfan Sayyari and Siavash
 Mirarab (2018), "ASTRAL-III: polynomial time species tree reconstruction from partially resolved gene
 trees", BMC Bioinformatics 19 (Suppl 6), 153,
