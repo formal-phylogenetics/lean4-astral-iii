@@ -23,6 +23,6 @@ and the bound `U` of the trimming holds ([`appB_clearly`](../../Trimming.lean#L9
 
 ## The proof
 
-The theorem of lean4-astral-ii, [`AstralII.poly_intact`](https://github.com/formal-phylogenetics/lean4-astral-ii/blob/10eca4625a4c4c28f84a8f6da6b554419e978312/AstralII/Method/Polytomies.lean#L506) (`astral-ii:poly:intact`), by the argument of
+The theorem of lean4-astral-ii, [`AstralII.poly_intact`](https://github.com/formal-phylogenetics/lean4-astral-ii/blob/f6b56dc92665c4e5a5367aeeedd18d876c0909c5/AstralII/Method/Polytomies.lean#L506) (`astral-ii:poly:intact`), by the argument of
 Mirarab and Warnow 2015: each quartet tree of a gene tree maps to exactly two of its nodes, at exactly
 one of which Eq. (3) counts it.
