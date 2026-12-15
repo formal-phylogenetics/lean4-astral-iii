@@ -108,8 +108,8 @@ Kane and Tao's paper, for their results, instead of proving them itself.
   repositories: lean4-kane2017 required at `8f60e69`; in [`AstralIII/External/KaneTao2017/`](../../AstralIII/External/KaneTao2017), the
   results that ASTRAL-III's proofs use ([`External.KaneTao2017.theorem1`](../../AstralIII/External/KaneTao2017/Theorem1.lean#L29), `three_div_p_bounds`,
   `sharp`) and the definitions `p` and `partitionTriples` kept with their statements and bodies, and proved from
-  lean4-kane2017's [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Theorem1.lean#L177), [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Numerics.lean#L197) and
-  [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Sharpness.lean#L96); this repository's proofs of the convolution estimate, of
+  lean4-kane2017's [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Theorem1.lean#L177), [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Numerics.lean#L197) and
+  [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Sharpness.lean#L96); this repository's proofs of the convolution estimate, of
   inequality (4) by an entropy argument and of the sharpness by binomial bounds removed, with the
   results that nothing else used; the audit, the routes, the report and the metadata updated.
 

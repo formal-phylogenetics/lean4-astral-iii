@@ -31,16 +31,16 @@ exponent `1.726`, use `3/p < 1.726`.
 Kane and Tao's paper is formalized in lean4-kane2017, which this repository requires; each statement
 here is proved from its theorem.
 
-- [`External.KaneTao2017.theorem1`](Theorem1.lean#L29): [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Theorem1.lean#L177) (`kane2017:main:indicator`), by Kane and Tao's argument:
+- [`External.KaneTao2017.theorem1`](Theorem1.lean#L29): [`Kane2017.theorem1_finset`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Theorem1.lean#L177) (`kane2017:main:indicator`), by Kane and Tao's argument:
   the indicator functions of the collection reduce the bound to their convolution estimate on
   `{0,1}ⁿ` (Theorem 2), which is proved by induction on the dimension from the case `n = 1`, their
   inequality (4), itself proved by their analysis of the critical points.
-- [`External.KaneTao2017.three_div_p_bounds`](Theorem1.lean#L36): [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Numerics.lean#L197) (`kane2017:p:value`), `1.73814 ≤ p < 1.73815` and
+- [`External.KaneTao2017.three_div_p_bounds`](Theorem1.lean#L36): [`Kane2017.p_value`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Numerics.lean#L197) (`kane2017:p:value`), `1.73814 ≤ p < 1.73815` and
   `1.72598 ≤ 3/p < 1.72599`.
-- [`External.KaneTao2017.sharp`](Sharpness.lean#L27): [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Sharpness.lean#L96), for the source's family, whose members and triples
+- [`External.KaneTao2017.sharp`](Sharpness.lean#L27): [`Kane2017.theorem1_sharp_elementary`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Sharpness.lean#L96), for the source's family, whose members and triples
   it counts and compares by the binomial bounds `C(3m, m) ≤ (27/4)^m` and `C(2m, m) ≥ 4^m/(2m + 1)`.
   Kane and Tao compare them by Stirling's formula; lean4-kane2017 follows them in
-  [`Kane2017.theorem1_sharp`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/3e0f36bf70d4b982b37adacba763af76e852a83a/Kane2017/Section1/Stirling.lean#L255), whose statement is that some collection of sets has more than
+  [`Kane2017.theorem1_sharp`](https://github.com/formal-phylogenetics/lean4-kane2017/blob/e7df745361cbf48852f05784b9bc1f6e2d3dc176/Kane2017/Section1/Stirling.lean#L255), whose statement is that some collection of sets has more than
   `|X|^{3/q}` triples, without naming the family.
 
 ## In the collection
