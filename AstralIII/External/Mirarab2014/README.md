@@ -9,7 +9,7 @@ Supplementary Material.
 
 [`Results.lean`](Results.lean) restates the results that ASTRAL-III uses, each proved by the theorem
 of the same name of [lean4-astral](https://github.com/formal-phylogenetics/lean4-astral), which this
-repository requires at commit `c111153`: Theorem 1 and its exact version, Theorem 2 (statistical
+repository requires: Theorem 1 and its exact version, Theorem 2 (statistical
 consistency, exact and in default mode), the NP-hardness of MQSST (Lafond and Scornavacca's reduction),
 what the recursion computes, the final score, the contribution of a quartet tree to a rooted tree,
 and what `QI` counts.
