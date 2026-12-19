@@ -55,7 +55,7 @@ sources:
     type: "article"
     location: "Electronic Journal of Combinatorics 24 (2017) P2.31, https://doi.org/10.37236/6797"
     relationship: "background"
-    note: "Theorem 1, the bound on the triples A = A1 + A2 of a family of sets, which Corollary 1 and Theorem 1 use, with the value of its exponent, and its sharpness, which the Discussion cites: External.KaneTao2017, proved by the collection's formalization of Kane and Tao, lean4-kane2017 (Kane2017.theorem1_finset, Kane2017.p_value, Kane2017.theorem1_sharp_elementary)."
+    note: "Theorem 1, the bound on the triples A = A1 + A2 of a family of sets, which Corollary 1 and Theorem 1 use, and its sharpness, which the Discussion cites: External.KaneTao2017, proved by the collection's formalization of Kane and Tao, lean4-kane2017 (Kane2017.theorem1_finset, Kane2017.theorem1_sharp_elementary). The value of its exponent is lean4-kane2017's Kane2017.three_div_p_bounds, which the proofs use directly."
   - title: "ASTRAL-II: coalescent-based species tree estimation with many hundreds of taxa and thousands of genes"
     authors:
       - "Siavash Mirarab"

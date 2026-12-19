@@ -29,8 +29,9 @@ cluster ("The running time of ASTRAL is dominated by computing the weights [22]"
 `theorem1_with_enumeration` adds lean4-astral's count of that search, one operation for each pair
 `A' ⊂ A` of clusters, which is `O(|X|²)` (the report, E-item).
 
-The exponent: `3/p = 3/log₃(27/4) = 1.72598… < 1.726` (`External.KaneTao2017.three_div_p_bounds`),
-and the bounds are stated with the exponent `1.726`, as in the paper.
+The exponent: `3/p = 3/log₃(27/4) = 1.72598… < 1.726` (lean4-kane2017's
+`Kane2017.three_div_p_bounds`), and the bounds are stated with the exponent `1.726`, as in the
+paper.
 -/
 
 @[expose] public noncomputable section
@@ -266,7 +267,7 @@ theorem astral2_time_sq {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : 
 private theorem rt_card_add_le {X : Finset (Finset L)} (hX : X.Nonempty) :
     ((#(Y X) + #X : ℕ) : ℝ) ≤ 2 * (#X : ℝ) ^ (1.726 : ℝ) := by
   have h1 : (1 : ℝ) ≤ #X := by exact_mod_cast hX.card_pos
-  obtain ⟨-, hlt, -, -⟩ := External.KaneTao2017.three_div_p_bounds
+  obtain ⟨-, hlt, -, -⟩ := Kane2017.three_div_p_bounds
   have hY : (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) :=
     (card_Y_le X).trans (Real.rpow_le_rpow_of_exponent_le h1 hlt.le)
   have hXX : (#X : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) := Real.self_le_rpow_of_one_le h1 (by norm_num)
@@ -1015,7 +1016,7 @@ theorem features56 {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i
     norm_num
   · have hx : (2 : ℝ) ≤ #X := by exact_mod_cast h2
     have h1X : (1 : ℝ) ≤ #X := by linarith
-    obtain ⟨-, hlt, -, -⟩ := External.KaneTao2017.three_div_p_bounds
+    obtain ⟨-, hlt, -, -⟩ := Kane2017.three_div_p_bounds
     have hY : (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (1.726 : ℝ) :=
       (card_Y_le X).trans (Real.rpow_le_rpow_of_exponent_le h1X hlt.le)
     have := rt_rpow_ge hx

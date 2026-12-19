@@ -375,7 +375,7 @@ general, in `Basic/`, and, in a conditional formalization, the propositions assu
 The traversal stops at them. -/
 meta def externalResults : List (String × Name) :=
   [("Kane, Tao 2017, Theorem 1", ``External.KaneTao2017.theorem1),
-   ("Kane, Tao 2017, 3/p", ``External.KaneTao2017.three_div_p_bounds),
+   ("Kane, Tao 2017, 3/p", ``Kane2017.three_div_p_bounds),
    ("Kane, Tao 2017, sharpness", ``External.KaneTao2017.sharp),
    ("ASTRAL-II, weight formula", ``External.MirarabWarnow2015.weight_formula),
    ("ASTRAL, Theorem 1", ``External.Mirarab2014.theorem1),
