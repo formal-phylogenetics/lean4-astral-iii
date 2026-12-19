@@ -951,7 +951,7 @@ many nodes of a rooted tree on `Z` as it has tripartitions in `Q(Z)`. -/
 theorem appB_clearly {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (Z : Finset L) :
-    recValue (fun A B C => 2 * w 𝒯 A B C) X Z ≤ ((Uapp 𝒯 Z : ℝ) : WithBot ℝ) := by
+    clusterValue (fun A B C => 2 * w 𝒯 A B C) X Z ≤ ((Uapp 𝒯 Z : ℝ) : WithBot ℝ) := by
   rw [tm_recValue_two_mul_w 𝒯 h𝒯]
   by_cases hb : astralValue (Astral.geneWeight 𝒯) X Z = ⊥
   · rw [hb]
@@ -977,7 +977,7 @@ theorem U_bound {k : ℕ}
   have h := appB_clearly 𝒯 h𝒯 X A
   rw [appB_scale 𝒯, tm_recValue_mul (by norm_num : (0 : ℝ) ≤ 2)] at h
   unfold V
-  generalize recValue (w 𝒯) X A = v at h ⊢
+  generalize clusterValue (w 𝒯) X A = v at h ⊢
   induction v using WithBot.recBotCoe with
   | bot => exact bot_le
   | coe v =>

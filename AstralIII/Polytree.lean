@@ -1,6 +1,7 @@
 module
 
 public import AstralIII.Polytomies
+public import Phylogenetics.Tree.Star
 
 /-!
 # Gene trees as a polytree: Eqs. 7-8 and Lemma 2
@@ -327,38 +328,17 @@ theorem tr_mem_starTree {A : Finset L} : A ∈ starTree L ↔ ∃ x, A = {x} ∨
     · exact Or.inl ⟨x, rfl⟩
     · exact Or.inr ⟨x, rfl⟩
 
-/-- The star tree on at least two species is a tree: the unrooted tree of the hierarchy made of the
-root and the singletons. -/
+/-- On at least two species, the star tree is lean4-phylogenetics's star tree
+`Phylogenetics.starTree`, whose sides are those of the singletons and their complements that are
+nonempty and proper. -/
+theorem starTree_eq (hn : 2 ≤ Fintype.card L) : starTree L = Phylogenetics.starTree L :=
+  (starTree_eq_of_two_le hn).symm
+
+/-- The star tree on at least two species is a tree. -/
 theorem tr_isUnrootedTree_starTree (hn : 2 ≤ Fintype.card L) : IsUnrootedTree (starTree L) := by
-  obtain ⟨r⟩ : Nonempty L := Fintype.card_pos_iff.1 (by omega)
-  have hne : ∀ x : L, ({x} : Finset L) ≠ univ := fun x h => by
-    have := congrArg card h
-    rw [card_singleton, card_univ] at this
-    omega
-  refine ⟨insert univ (univ.image fun x : L => ({x} : Finset L)),
-    ⟨mem_insert_self _ _, fun x => mem_insert_of_mem (mem_image_of_mem _ (mem_univ x)),
-      fun A hA => ?_, fun A hA B hB => ?_⟩, ?_⟩
-  · rcases mem_insert.1 hA with rfl | hA
-    · exact ⟨r, mem_univ r⟩
-    · obtain ⟨x, -, rfl⟩ := mem_image.1 hA
-      exact singleton_nonempty x
-  · rcases mem_insert.1 hA with rfl | hA
-    · exact Or.inr (Or.inl (subset_univ B))
-    rcases mem_insert.1 hB with rfl | hB
-    · exact Or.inl (subset_univ A)
-    obtain ⟨x, -, rfl⟩ := mem_image.1 hA
-    obtain ⟨y, -, rfl⟩ := mem_image.1 hB
-    by_cases hxy : x = y
-    · subst hxy
-      exact Or.inl subset_rfl
-    · exact Or.inr (Or.inr (disjoint_singleton.2 hxy))
-  · have he : (insert univ (univ.image fun x : L => ({x} : Finset L))).erase univ =
-        univ.image fun x : L => ({x} : Finset L) := by
-      rw [erase_insert_eq_erase, erase_eq_of_notMem]
-      simp only [mem_image, mem_univ, true_and, not_exists]
-      exact hne
-    rw [unroot, he, starTree, image_image]
-    rfl
+  have : Nonempty L := Fintype.card_pos_iff.1 (by omega)
+  rw [starTree_eq hn]
+  exact Phylogenetics.isUnrootedTree_starTree
 
 /-- The star tree on at least three species has one node, the partition into singletons: a block
 `{x}ᶜ` would leave room for one other block only. -/

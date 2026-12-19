@@ -170,9 +170,9 @@ theorem al_w_nonneg {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Fins
 /-- For nonnegative weights, a cluster with a tree has a nonnegative value. -/
 theorem al_recValue_nonneg {wt : Finset L → Finset L → Finset L → ℝ}
     (hwt : ∀ A B C, 0 ≤ wt A B C) {X : Finset (Finset L)} {A : Finset L} {R : Finset (Finset L)}
-    (hR : IsBinaryClusterTree X A R) : 0 ≤ recValue wt X A := by
+    (hR : IsBinaryClusterTree X A R) : 0 ≤ clusterValue wt X A := by
   induction hR with
-  | leaf x => rw [recValue_of_card_eq_one wt X (card_singleton x)]
+  | leaf x => rw [clusterValue_of_card_eq_one wt X (card_singleton x)]
   | @node A B RA RB hA hB hAB hRA hRB ihA ihB =>
     have hAne := hRA.nonempty A hRA.self_mem
     have hBne := hRB.nonempty B hRB.self_mem
@@ -187,7 +187,7 @@ theorem al_recValue_nonneg {wt : Finset L → Finset L → Finset L → ℝ}
         ⟨x, mem_union_right _ hx, fun hxA => disjoint_left.1 hAB hxA hx⟩
     have hsd : (A ∪ B) \ A = B := union_sdiff_cancel_left hAB
     have hmem : A ∈ astralSplits X (A ∪ B) := mem_filter.2 ⟨hA, hAne, hAT, by rwa [hsd]⟩
-    rw [recValue_of_card_ne_one wt X hcard]
+    rw [clusterValue_of_card_ne_one wt X hcard]
     refine le_trans ?_ (le_sup hmem)
     simp only [hsd]
     have hw : (0 : WithBot ℝ) ≤ ((wt A B (A ∪ B)ᶜ : ℝ) : WithBot ℝ) := by
@@ -203,7 +203,7 @@ theorem valpha_one {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (F
   induction hn : #A using Nat.strong_induction_on generalizing A with
   | _ n ih =>
   by_cases h1 : #A = 1
-  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, recValue_of_card_eq_one _ _ h1,
+  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, clusterValue_of_card_eq_one _ _ h1,
       WithBot.coe_zero]
   obtain ⟨R, hR⟩ := hA
   have h0 : 0 ≤ V 𝒯 X A := al_recValue_nonneg (al_w_nonneg 𝒯) hR
@@ -214,7 +214,7 @@ theorem valpha_one {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (F
     simp [(hord A).2]
   have hsup : ((astralSplits X A).sup fun A' => ((valpha (w 𝒯) X 1 ord A' +
       valpha (w 𝒯) X 1 ord (A \ A') + w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)) = V 𝒯 X A := by
-    rw [V, recValue_of_card_ne_one _ _ h1]
+    rw [V, clusterValue_of_card_ne_one _ _ h1]
     refine Finset.sup_congr rfl fun A' hs => ?_
     obtain ⟨hAX, -, -, hcX⟩ := mem_filter.1 hs
     have e1 := ih _ (hn ▸ card_lt_of_mem_astralSplits hs) (hX A' hAX) rfl
@@ -236,7 +236,7 @@ theorem valpha_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Fi
   induction hn : #A using Nat.strong_induction_on generalizing A with
   | _ n ih =>
   by_cases h1 : #A = 1
-  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, recValue_of_card_eq_one _ _ h1,
+  · rw [Valpha, al_valpha_of_card_eq_one _ _ _ _ h1, V, clusterValue_of_card_eq_one _ _ h1,
       WithBot.coe_zero]
   obtain ⟨R, hR⟩ := hA
   have h0 : 0 ≤ V 𝒯 X A := al_recValue_nonneg (al_w_nonneg 𝒯) hR
@@ -255,7 +255,7 @@ theorem valpha_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) {X : Finset (Fi
     have e1 := ih _ (hn ▸ card_lt_of_mem_astralSplits hs) (hX A' hAX) rfl
     have e2 := ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits hs) (hX _ hcX) rfl
     rw [Valpha, V] at e1 e2
-    rw [V, recValue_of_card_ne_one _ _ h1]
+    rw [V, clusterValue_of_card_ne_one _ _ h1]
     refine le_trans ?_ (le_sup hs)
     push_cast
     exact add_le_add (add_le_add e1 e2) le_rfl
@@ -345,8 +345,8 @@ private theorem al_w_of_q {A B C : Finset (Fin 5)} {x : ℝ} (n : ℕ) (h : al_q
   ring
 
 private theorem al_recValue_singleton (wt : Finset (Fin 5) → Finset (Fin 5) → Finset (Fin 5) → ℝ)
-    (X : Finset (Finset (Fin 5))) (x : Fin 5) : recValue wt X {x} = ((0 : ℝ) : WithBot ℝ) :=
-  recValue_of_card_eq_one wt X (card_singleton x)
+    (X : Finset (Finset (Fin 5))) (x : Fin 5) : clusterValue wt X {x} = ((0 : ℝ) : WithBot ℝ) :=
+  clusterValue_of_card_eq_one wt X (card_singleton x)
 
 private theorem al_splits_01 : astralSplits cexX {0, 1} = {{0}, {1}} := by decide
 
@@ -512,33 +512,33 @@ private theorem al_w_0123 :
   ⟨al_w_of_q 0 (by decide), al_w_of_q 1 (by decide), al_w_of_q 1 (by decide),
     al_w_of_q 0 (by decide)⟩
 
-private theorem al_V_01 : recValue (w cexGenes) cexX {0, 1} = ((1 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_splits_01]
+private theorem al_V_01 : clusterValue (w cexGenes) cexX {0, 1} = ((1 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_splits_01]
   simp only [sup_insert, sup_singleton, al_sdiff_01, al_w_01, al_recValue_singleton]
   norm_cast
   norm_num
 
-private theorem al_V_13 : recValue (w cexGenes) cexX {1, 3} = ((3 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_splits_13]
+private theorem al_V_13 : clusterValue (w cexGenes) cexX {1, 3} = ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_splits_13]
   simp only [sup_insert, sup_singleton, al_sdiff_13, al_w_13, al_recValue_singleton]
   norm_cast
   norm_num
 
-private theorem al_V_012 : recValue (w cexGenes) cexX {0, 1, 2} = ((1 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_splits_012]
+private theorem al_V_012 : clusterValue (w cexGenes) cexX {0, 1, 2} = ((1 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_splits_012]
   simp only [sup_insert, sup_singleton, al_sdiff_012, al_w_012, al_recValue_singleton, al_V_01]
   norm_cast
   norm_num
 
-private theorem al_V_013 : recValue (w cexGenes) cexX {0, 1, 3} = ((5 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_splits_013]
+private theorem al_V_013 : clusterValue (w cexGenes) cexX {0, 1, 3} = ((5 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_splits_013]
   simp only [sup_insert, sup_singleton, al_sdiff_013, al_w_013, al_recValue_singleton,
     al_V_01, al_V_13]
   norm_cast
   norm_num
 
-private theorem al_V_0123 : recValue (w cexGenes) cexX {0, 1, 2, 3} = ((3 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_splits_0123]
+private theorem al_V_0123 : clusterValue (w cexGenes) cexX {0, 1, 2, 3} = ((3 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_splits_0123]
   simp only [sup_insert, sup_singleton, al_sdiff_0123, al_w_0123, al_recValue_singleton,
     al_V_012, al_V_013]
   norm_cast
@@ -860,50 +860,50 @@ private theorem al_g_w_0124 :
     al_g_w_of_q 3 (by decide +kernel), al_g_w_of_q 3 (by decide +kernel)⟩
 
 private theorem al_g_V_01 :
-    recValue (w cexSidesGenes) cexSidesX {0, 1} = ((3 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_01]
+    clusterValue (w cexSidesGenes) cexSidesX {0, 1} = ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_01]
   simp only [sup_insert, sup_singleton, al_g_sdiff_01, al_g_w_01, al_recValue_singleton]
   norm_cast
   norm_num
 
 private theorem al_g_V_04 :
-    recValue (w cexSidesGenes) cexSidesX {0, 4} = ((0 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_04]
+    clusterValue (w cexSidesGenes) cexSidesX {0, 4} = ((0 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_04]
   simp only [sup_insert, sup_singleton, al_g_sdiff_04, al_g_w_04, al_recValue_singleton]
   norm_cast
 
 private theorem al_g_V_12 :
-    recValue (w cexSidesGenes) cexSidesX {1, 2} = ((1 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_12]
+    clusterValue (w cexSidesGenes) cexSidesX {1, 2} = ((1 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_12]
   simp only [sup_insert, sup_singleton, al_g_sdiff_12, al_g_w_12, al_recValue_singleton]
   norm_cast
 
 private theorem al_g_V_14 :
-    recValue (w cexSidesGenes) cexSidesX {1, 4} = ((3 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_14]
+    clusterValue (w cexSidesGenes) cexSidesX {1, 4} = ((3 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_14]
   simp only [sup_insert, sup_singleton, al_g_sdiff_14, al_g_w_14, al_recValue_singleton]
   norm_cast
   norm_num
 
 private theorem al_g_V_012 :
-    recValue (w cexSidesGenes) cexSidesX {0, 1, 2} = ((7 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_012]
+    clusterValue (w cexSidesGenes) cexSidesX {0, 1, 2} = ((7 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_012]
   simp only [sup_insert, sup_singleton, al_g_sdiff_012, al_g_w_012, al_recValue_singleton,
     al_g_V_01, al_g_V_12]
   norm_cast
   norm_num
 
 private theorem al_g_V_124 :
-    recValue (w cexSidesGenes) cexSidesX {1, 2, 4} = ((7 / 2 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_124]
+    clusterValue (w cexSidesGenes) cexSidesX {1, 2, 4} = ((7 / 2 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_124]
   simp only [sup_insert, sup_singleton, al_g_sdiff_124, al_g_w_124, al_recValue_singleton,
     al_g_V_12, al_g_V_14]
   norm_cast
   norm_num
 
 private theorem al_g_V_0124 :
-    recValue (w cexSidesGenes) cexSidesX {0, 1, 2, 4} = ((5 : ℝ) : WithBot ℝ) := by
-  rw [recValue_of_card_ne_one _ _ (by decide), al_g_splits_0124]
+    clusterValue (w cexSidesGenes) cexSidesX {0, 1, 2, 4} = ((5 : ℝ) : WithBot ℝ) := by
+  rw [clusterValue_of_card_ne_one _ _ (by decide), al_g_splits_0124]
   simp only [sup_insert, sup_singleton, al_g_sdiff_0124, al_g_w_0124, al_recValue_singleton,
     al_g_V_04, al_g_V_12, al_g_V_012, al_g_V_124]
   norm_cast

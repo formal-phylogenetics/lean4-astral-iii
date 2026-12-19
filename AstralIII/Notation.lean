@@ -22,15 +22,18 @@ ASTRAL-II algorithms". The species are a finite type `L` with `n = |L|`; the gen
 * `qiEq4`: Eq. 4 for numbered parts, and `QI`, the same sum over the ordered triples of distinct
   parts of a node (`Astral.qiNode`), with `QI_eq_qiEq4` between them;
 * `w`: the weight of a tripartition, Eq. 3;
-* `recValue`: the recursion of the paper for any weight of tripartitions, and `V`, `Vsplit`: the
-  recursion with the weights `w`, `V(A)` and `V(A, A')`.
+* `V`, `Vsplit`: the recursion with the weights `w`, `V(A)` and `V(A, A')`. The recursion of the
+  paper for any weight of tripartitions is lean4-phylogenetics's `Phylogenetics.clusterValue`, the
+  program over allowed clusters, of which ASTRAL's `Phylogenetics.astralValue` is the case of the
+  weights of quartet trees (`Phylogenetics.astralValue_eq_clusterValue`); `recValue` and its
+  lemmas are deprecated aliases of it.
 
 ## Conventions
 
 * The recursion is read with `A = L` allowed: the paper's `Y` requires `A ∈ X`, and the root
   tripartitions `(A' | L - A' | ∅)` are in `Y` only when `L ∈ X` (the report, E-item on the root).
-  `recValue` ranges over `Phylogenetics.astralSplits X A`, the nonempty `A' ⊂ A` with `A', A - A' ∈ X`,
-  for every `A`, as `Phylogenetics.astralValue` does.
+  `Phylogenetics.clusterValue` ranges over `Phylogenetics.astralSplits X A`, the nonempty `A' ⊂ A`
+  with `A', A - A' ∈ X`, for every `A`, as `Phylogenetics.astralValue` does.
 * A cluster with no binary tree in `X` has value `⊥`, the maximum over an empty set.
 -/
 
@@ -85,54 +88,28 @@ def QI (A B C : Finset L) (M : Finset (Finset L)) : ℕ := Astral.qiNode A B C M
 def w {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (A B C : Finset L) : ℝ :=
   ∑ i, ∑ M ∈ N (𝒯 i), (1 / 2 : ℝ) * QI A B C M
 
-/-- The recursion of ASTRAL (`recursion`) for a weight `wt` of tripartitions:
-`V(A) = 0` if `|A| = 1`, and otherwise the largest `V(A') + V(A - A') + wt(A'|A - A'|L - A)` over
-the allowed `A' ⊂ A`; `⊥` if there is none. -/
-def recValue (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L)) (A : Finset L) :
-    WithBot ℝ :=
-  if #A = 1 then 0 else
-    (astralSplits X A).attach.sup fun A' =>
-      recValue wt X A'.1 + recValue wt X (A \ A'.1) + ((wt A'.1 (A \ A'.1) Aᶜ : ℝ) : WithBot ℝ)
-termination_by #A
-decreasing_by
-  · exact card_lt_of_mem_astralSplits A'.2
-  · exact card_sdiff_lt_of_mem_astralSplits A'.2
+@[deprecated (since := "2026-12-14")] alias recValue := Phylogenetics.clusterValue
 
-/-- **The recursion of ASTRAL with the weights of Eq. 3** (`recursion`): `V(A)`. -/
+/-- **The recursion of ASTRAL with the weights of Eq. 3** (`recursion`): `V(A)`, the recursion over
+allowed clusters for the weights `w`: `V(A) = 0` if `|A| = 1`, and otherwise the largest
+`V(A') + V(A - A') + w(A'|A - A'|L - A)` over the allowed `A' ⊂ A`; `⊥` if there is none. -/
 def V {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A : Finset L) :
     WithBot ℝ :=
-  recValue (w 𝒯) X A
+  clusterValue (w 𝒯) X A
 
 /-- `V(A, A') = V(A') + V(A - A') + w(A'|A - A'|L - A)` (`recursion`). -/
 def Vsplit {k : ℕ} (𝒯 : Fin k → Finset (Finset L)) (X : Finset (Finset L)) (A A' : Finset L) :
     WithBot ℝ :=
   V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)
 
-theorem recValue_of_card_eq_one (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
-    {A : Finset L} (h : #A = 1) : recValue wt X A = 0 := by
-  rw [recValue, ite_eq_left h]
+@[deprecated (since := "2026-12-14")] alias recValue_of_card_eq_one :=
+  Phylogenetics.clusterValue_of_card_eq_one
 
-theorem recValue_of_card_ne_one (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
-    {A : Finset L} (h : #A ≠ 1) :
-    recValue wt X A = (astralSplits X A).sup fun A' =>
-      recValue wt X A' + recValue wt X (A \ A') + ((wt A' (A \ A') Aᶜ : ℝ) : WithBot ℝ) := by
-  rw [recValue, ite_eq_right h]
-  exact sup_attach (astralSplits X A) fun A' =>
-    recValue wt X A' + recValue wt X (A \ A') + ((wt A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)
+@[deprecated (since := "2026-12-14")] alias recValue_of_card_ne_one :=
+  Phylogenetics.clusterValue_of_card_ne_one
 
-/-- The recursion of the root library is `recValue` with the weights of tripartitions from the
-quartet trees. -/
-theorem astralValue_eq_recValue (wq : QuartetTree L → ℝ) (X : Finset (Finset L)) (A : Finset L) :
-    astralValue wq X A = recValue (tripartitionWeight wq) X A := by
-  induction h : #A using Nat.strong_induction_on generalizing A with
-  | _ m ih =>
-    subst h
-    by_cases h1 : #A = 1
-    · rw [astralValue_of_card_eq_one wq X h1, recValue_of_card_eq_one _ X h1]
-    · rw [astralValue_of_card_ne_one wq X h1, recValue_of_card_ne_one _ X h1]
-      refine sup_congr rfl fun A' hA' => ?_
-      rw [ih _ (card_lt_of_mem_astralSplits hA') _ rfl,
-        ih _ (card_sdiff_lt_of_mem_astralSplits hA') _ rfl]
+@[deprecated (since := "2026-12-14")] alias astralValue_eq_recValue :=
+  Phylogenetics.astralValue_eq_clusterValue
 
 /-- A sum over the ordered triples of distinct indices, as nested sums or over the triples. -/
 theorem tr_sum_distinct {d : ℕ} {M : Type*} [AddCommMonoid M] (g : Fin d → Fin d → Fin d → M) :

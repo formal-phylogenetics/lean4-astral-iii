@@ -114,7 +114,7 @@ lake env lake comparator --config=palomar/AstralIII/comparator.json
 ```sh
 lake exe cache get
 lake build
-lake build Phylogenetics PhyloSpeciesTree Astral AstralII Allman2011 Kane2017 Complexity
+lake build Phylogenetics PhyloSpeciesTree PhyloAstral Astral AstralII Allman2011 Kane2017 Complexity
 lake env lean scripts/Audit.lean
 python3 scripts/route_check.py check docs/AstralIII/paper_routes.tsv --accept docs/AstralIII/route_differences.tsv
 ```

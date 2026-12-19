@@ -754,22 +754,22 @@ cluster `A ∪ C = L - D` of `X`, and `w(C|D|A) = w(A|C|D)`. -/
 private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     {X : Finset (Finset L)} (hXc : ∀ A ∈ X, Aᶜ ∈ X) (x : L) (n : ℕ) :
     ∀ A : Finset L, #Aᶜ = n → A ∈ X → A.Nonempty → x ∉ A →
-      recValue (w 𝒯) X A + recValue (w 𝒯) X Aᶜ ≤ recValue (w 𝒯) X {x}ᶜ := by
+      clusterValue (w 𝒯) X A + clusterValue (w 𝒯) X Aᶜ ≤ clusterValue (w 𝒯) X {x}ᶜ := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro A hn hAX hAne hxA
   have hxAc : x ∈ Aᶜ := mem_compl.2 hxA
   by_cases hAc : Aᶜ = {x}
   · have hA : A = {x}ᶜ := by rw [← hAc, compl_compl]
-    rw [hAc, recValue_of_card_eq_one _ _ (card_singleton x), add_zero, hA]
+    rw [hAc, clusterValue_of_card_eq_one _ _ (card_singleton x), add_zero, hA]
   have h2 : #Aᶜ ≠ 1 := by
     intro h
     obtain ⟨y, hy⟩ := card_eq_one.1 h
     rw [hy, mem_singleton] at hxAc
     exact hAc (by rw [hy, hxAc])
   have step : ∀ C D : Finset L, C ∈ X → D ∈ X → C.Nonempty → Disjoint C D → C ∪ D = Aᶜ →
-      x ∈ D → recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X D +
-        ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ)) ≤ recValue (w 𝒯) X {x}ᶜ := by
+      x ∈ D → clusterValue (w 𝒯) X A + (clusterValue (w 𝒯) X C + clusterValue (w 𝒯) X D +
+        ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ)) ≤ clusterValue (w 𝒯) X {x}ᶜ := by
     intro C D hCX hDX hCne hCD hCDA hxD
     have hm : ∀ y, y ∈ C ∨ y ∈ D ↔ y ∉ A := fun y => by rw [← mem_union, hCDA, mem_compl]
     have hAC : Disjoint A C := disjoint_left.2 fun y hyA hyC => (hm y).1 (Or.inl hyC) hyA
@@ -796,9 +796,9 @@ private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Fin
       have := card_pos.2 hAne
       have := card_pos.2 ⟨c, hc⟩
       omega
-    have hle : recValue (w 𝒯) X A + recValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ) ≤
-        recValue (w 𝒯) X Dᶜ := by
-      rw [recValue_of_card_ne_one _ _ hcard]
+    have hle : clusterValue (w 𝒯) X A + clusterValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ) ≤
+        clusterValue (w 𝒯) X Dᶜ := by
+      rw [clusterValue_of_card_ne_one _ _ hcard]
       refine le_trans (le_of_eq ?_) (le_sup hsplit)
       rw [hsd, compl_compl]
     have hDss : D ⊂ Aᶜ := by
@@ -808,20 +808,20 @@ private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Fin
     have ih' := ih #D (hn ▸ card_lt_card hDss) Dᶜ (by rw [compl_compl]) (hXc D hDX)
       (by rw [hDc]; exact hAne.mono subset_union_left) (by rw [mem_compl, not_not]; exact hxD)
     rw [compl_compl] at ih'
-    calc recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X D +
+    calc clusterValue (w 𝒯) X A + (clusterValue (w 𝒯) X C + clusterValue (w 𝒯) X D +
           ((w 𝒯 C D Aᶜᶜ : ℝ) : WithBot ℝ))
-        = (recValue (w 𝒯) X A + recValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ)) +
-            recValue (w 𝒯) X D := by
+        = (clusterValue (w 𝒯) X A + clusterValue (w 𝒯) X C + ((w 𝒯 A C D : ℝ) : WithBot ℝ)) +
+            clusterValue (w 𝒯) X D := by
           rw [compl_compl, w_rotate 𝒯 A C D]
           abel
-      _ ≤ recValue (w 𝒯) X Dᶜ + recValue (w 𝒯) X D := add_le_add hle le_rfl
-      _ ≤ recValue (w 𝒯) X {x}ᶜ := ih'
-  rw [recValue_of_card_ne_one _ _ h2]
+      _ ≤ clusterValue (w 𝒯) X Dᶜ + clusterValue (w 𝒯) X D := add_le_add hle le_rfl
+      _ ≤ clusterValue (w 𝒯) X {x}ᶜ := ih'
+  rw [clusterValue_of_card_ne_one _ _ h2]
   rcases (astralSplits X Aᶜ).eq_empty_or_nonempty with hE | hE
   · rw [hE, sup_empty, WithBot.add_bot]
     exact bot_le
   obtain ⟨C, hC, hCeq⟩ := exists_mem_eq_sup _ hE fun C =>
-    recValue (w 𝒯) X C + recValue (w 𝒯) X (Aᶜ \ C) + ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ)
+    clusterValue (w 𝒯) X C + clusterValue (w 𝒯) X (Aᶜ \ C) + ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ)
   rw [hCeq]
   obtain ⟨hCX, hCne, hCss, hDX⟩ := mem_filter.1 hC
   have hDne : (Aᶜ \ C).Nonempty := sdiff_nonempty.2 (not_subset_of_ssubset hCss)
@@ -829,12 +829,12 @@ private theorem ac_recValue_add_compl_le {k : ℕ} (𝒯 : Fin k → Finset (Fin
     rw [union_sdiff_of_subset hCss.subset]
     exact hxAc
   rcases mem_union.1 hxCD with hxC | hxD
-  · calc recValue (w 𝒯) X A + (recValue (w 𝒯) X C + recValue (w 𝒯) X (Aᶜ \ C) +
+  · calc clusterValue (w 𝒯) X A + (clusterValue (w 𝒯) X C + clusterValue (w 𝒯) X (Aᶜ \ C) +
           ((w 𝒯 C (Aᶜ \ C) Aᶜᶜ : ℝ) : WithBot ℝ))
-        = recValue (w 𝒯) X A + (recValue (w 𝒯) X (Aᶜ \ C) + recValue (w 𝒯) X C +
+        = clusterValue (w 𝒯) X A + (clusterValue (w 𝒯) X (Aᶜ \ C) + clusterValue (w 𝒯) X C +
           ((w 𝒯 (Aᶜ \ C) C Aᶜᶜ : ℝ) : WithBot ℝ)) := by
-          rw [w_swap 𝒯 C, add_comm (recValue (w 𝒯) X C)]
-      _ ≤ recValue (w 𝒯) X {x}ᶜ := step (Aᶜ \ C) C hDX hCX hDne sdiff_disjoint
+          rw [w_swap 𝒯 C, add_comm (clusterValue (w 𝒯) X C)]
+      _ ≤ clusterValue (w 𝒯) X {x}ᶜ := step (Aᶜ \ C) C hDX hCX hDne sdiff_disjoint
           (by rw [union_comm, union_sdiff_of_subset hCss.subset]) hxC
   · exact step C (Aᶜ \ C) hCX hDX hCne disjoint_sdiff (union_sdiff_of_subset hCss.subset) hxD
 
@@ -856,7 +856,7 @@ theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     mem_filter.2 ⟨hx, singleton_nonempty x, ssubset_univ_iff.2 hxu,
       by rw [← compl_eq_univ_sdiff]; exact hXc _ hx⟩
   unfold V
-  rw [recValue_of_card_ne_one _ _ huniv]
+  rw [clusterValue_of_card_ne_one _ _ huniv]
   refine le_antisymm (Finset.sup_le fun A' hA' => ?_) ?_
   · obtain ⟨hAX, hAne, hAss, -⟩ := mem_filter.1 hA'
     rw [compl_univ, w_empty, WithBot.coe_zero, add_zero, ← compl_eq_univ_sdiff]
@@ -869,7 +869,7 @@ theorem V_univ_eq_compl_singleton {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
       rwa [compl_compl, add_comm] at h
     · exact ac_recValue_add_compl_le 𝒯 hXc x _ A' rfl hAX hAne hxA
   · refine le_trans (le_of_eq ?_) (le_sup hxs)
-    rw [recValue_of_card_eq_one _ _ (card_singleton x), compl_univ, w_empty, WithBot.coe_zero,
+    rw [clusterValue_of_card_eq_one _ _ (card_singleton x), compl_univ, w_empty, WithBot.coe_zero,
       zero_add, add_zero, compl_eq_univ_sdiff]
 
 /-- A value at least `0` in `WithBot ℝ` is the coercion of its `unbotD 0`. -/
@@ -910,7 +910,7 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
     have : x ∈ ({x}ᶜ : Finset L) := h ▸ mem_univ x
     simp at this
   have hxcX : {x}ᶜ ∈ X := hXc _ hx
-  have hV1 : V 𝒯 X {x} = 0 := recValue_of_card_eq_one _ _ (card_singleton x)
+  have hV1 : V 𝒯 X {x} = 0 := clusterValue_of_card_eq_one _ _ (card_singleton x)
   have h00 : WithBot.unbotD (0 : ℝ) (0 : WithBot ℝ) = 0 := rfl
   have hcoe : ∀ A ∈ X, (((V 𝒯 X A).unbotD 0 : ℝ) : WithBot ℝ) = V 𝒯 X A := fun A hA => by
     obtain ⟨R, hR⟩ := hX A hA
@@ -945,7 +945,7 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
       have := card_pos.2 (hXne A hAX)
       omega
     show (V 𝒯 X (if A = univ then {x}ᶜ else A)).unbotD 0 = 0
-    rw [ite_eq_right hAu, V, recValue_of_card_eq_one _ _ hc1, h00]
+    rw [ite_eq_right hAu, V, clusterValue_of_card_eq_one _ _ hc1, h00]
   · intro A hA hA1 A' hA'
     by_cases hAu : A = univ
     · rw [astralRes, ite_eq_left hAu, List.mem_singleton] at hA'
@@ -969,8 +969,8 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
         ← WithBot.coe_le_coe]
       push_cast
       rw [hcoe A' hA'X, hcoe _ hcX, hcoe A hAX,
-        show V 𝒯 X A = _ from recValue_of_card_ne_one (w 𝒯) X (A := A) (by omega)]
-      exact Finset.le_sup (f := fun A' => recValue (w 𝒯) X A' + recValue (w 𝒯) X (A \ A') +
+        show V 𝒯 X A = _ from clusterValue_of_card_ne_one (w 𝒯) X (C := A) (by omega)]
+      exact Finset.le_sup (f := fun A' => clusterValue (w 𝒯) X A' + clusterValue (w 𝒯) X (A \ A') +
         ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)) hs
   · intro A hA hA1
     by_cases hAu : A = univ
@@ -988,7 +988,7 @@ theorem astral_dpSolves_of_le_U {k : ℕ} (𝒯 : Fin k → Finset (Finset L))
       have hne := ac_astralSplits_nonempty hR (by omega)
       have hVA : V 𝒯 X A = (astralSplits X A).sup fun A' =>
           V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ) :=
-        recValue_of_card_ne_one _ _ (by omega)
+        clusterValue_of_card_ne_one _ _ (by omega)
       obtain ⟨B, hB, hBeq⟩ := exists_mem_eq_sup _ hne fun A' =>
         V 𝒯 X A' + V 𝒯 X (A \ A') + ((w 𝒯 A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)
       have hVB : V 𝒯 X A = V 𝒯 X B + V 𝒯 X (A \ B) + ((w 𝒯 B (A \ B) Aᶜ : ℝ) : WithBot ℝ) :=

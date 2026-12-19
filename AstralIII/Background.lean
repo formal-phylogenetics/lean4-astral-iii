@@ -81,12 +81,12 @@ theorem astral1_consistency {σ : SpeciesTree L} (hσ : σ.IsBinary) {Ω : Type*
 disjoint parts: those of the splits `(A' | A - A' | L - A)`. -/
 theorem tm_recValue_congr {wt wt' : Finset L → Finset L → Finset L → ℝ}
     (h : ∀ A B C : Finset L, Disjoint A B → Disjoint A C → Disjoint B C → wt A B C = wt' A B C)
-    (X : Finset (Finset L)) (A : Finset L) : recValue wt X A = recValue wt' X A := by
+    (X : Finset (Finset L)) (A : Finset L) : clusterValue wt X A = clusterValue wt' X A := by
   induction hn : #A using Nat.strong_induction_on generalizing A with
   | _ n ih =>
     by_cases h1 : #A = 1
-    · rw [recValue_of_card_eq_one _ X h1, recValue_of_card_eq_one _ X h1]
-    · rw [recValue_of_card_ne_one _ X h1, recValue_of_card_ne_one _ X h1]
+    · rw [clusterValue_of_card_eq_one _ X h1, clusterValue_of_card_eq_one _ X h1]
+    · rw [clusterValue_of_card_ne_one _ X h1, clusterValue_of_card_ne_one _ X h1]
       refine Finset.sup_congr rfl fun A' hA' => ?_
       obtain ⟨-, -, hss, -⟩ := mem_filter.1 hA'
       rw [ih _ (hn ▸ card_lt_of_mem_astralSplits hA') A' rfl,
@@ -109,13 +109,13 @@ theorem tm_map_mul_add (c : ℝ) (a b : WithBot ℝ) :
 /-- Scaling the weights by `c ≥ 0` scales the value of the recursion by `c`. -/
 theorem tm_recValue_mul {c : ℝ} (hc : 0 ≤ c) (wt : Finset L → Finset L → Finset L → ℝ)
     (X : Finset (Finset L)) (A : Finset L) :
-    recValue (fun A B C => c * wt A B C) X A = (recValue wt X A).map (c * ·) := by
+    clusterValue (fun A B C => c * wt A B C) X A = (clusterValue wt X A).map (c * ·) := by
   induction hn : #A using Nat.strong_induction_on generalizing A with
   | _ n ih =>
     by_cases h1 : #A = 1
-    · rw [recValue_of_card_eq_one _ X h1, recValue_of_card_eq_one _ X h1]
+    · rw [clusterValue_of_card_eq_one _ X h1, clusterValue_of_card_eq_one _ X h1]
       rw [← WithBot.coe_zero, WithBot.map_coe, mul_zero]
-    · rw [recValue_of_card_ne_one _ X h1, recValue_of_card_ne_one _ X h1]
+    · rw [clusterValue_of_card_ne_one _ X h1, clusterValue_of_card_ne_one _ X h1]
       have hmono : Monotone (WithBot.map (c * ·)) :=
         WithBot.monotone_map_iff.2 fun x y hxy => mul_le_mul_of_nonneg_left hxy hc
       rw [Finset.apply_sup_eq_sup_comp (WithBot.map (c * ·)) (fun x y => hmono.map_max) rfl]
@@ -142,8 +142,8 @@ of lean4-astral with the weights of the quartet trees of the gene trees. -/
 theorem tm_recValue_two_mul_w {k : ℕ}
     (𝒯 : Fin k → Finset (Finset L)) (h𝒯 : ∀ i, IsUnrootedTree (𝒯 i)) (X : Finset (Finset L))
     (A : Finset L) :
-    recValue (fun A B C => 2 * w 𝒯 A B C) X A = astralValue (Astral.geneWeight 𝒯) X A := by
-  rw [astralValue_eq_recValue]
+    clusterValue (fun A B C => 2 * w 𝒯 A B C) X A = astralValue (Astral.geneWeight 𝒯) X A := by
+  rw [astralValue_eq_clusterValue]
   refine tm_recValue_congr (fun A B C hAB hAC hBC => ?_) X A
   rw [tm_w_eq 𝒯 h𝒯 hAB hAC hBC]
   ring

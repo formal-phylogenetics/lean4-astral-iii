@@ -24,11 +24,10 @@ lean4-kane2017 (`Kane2017.theorem1_sharp_elementary`), which compares the number
 family with the number of its triples by the binomial bounds `C(3m, m) ≤ (27/4)^m` and
 `C(2m, m) ≥ 4^m/(2m + 1)`. Kane and Tao compare them by Stirling's formula, which lean4-kane2017
 follows in `Kane2017.theorem1_sharp`, a statement about some collection of sets, not this one. -/
-theorem sharp {q : ℝ} (hq : p < q) :
-    ∃ m : ℕ, (#(partitionTriples
+theorem sharp {q : ℝ} (hq : Kane2017.p < q) :
+    ∃ m : ℕ, (#(Kane2017.partitionTriples
       ((univ : Finset (Finset (Fin (3 * m)))).filter fun A => #A = m ∨ #A = 2 * m)) : ℝ) >
-      (#((univ : Finset (Finset (Fin (3 * m)))).filter fun A => #A = m ∨ #A = 2 * m) : ℝ) ^ (3 / q) := by
-  rw [p_eq] at hq
-  simpa only [partitionTriples_eq] using Kane2017.theorem1_sharp_elementary hq
+      (#((univ : Finset (Finset (Fin (3 * m)))).filter fun A => #A = m ∨ #A = 2 * m) : ℝ) ^ (3 / q) :=
+  Kane2017.theorem1_sharp_elementary hq
 
 end External.KaneTao2017

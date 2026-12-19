@@ -141,16 +141,16 @@ omit [Fintype L] in
 theorem astralSplits_eq (X : Finset (Finset L)) (C : Finset L) :
     astralSplits X C = Phylogenetics.astralSplits X C := rfl
 
-/-- The recursion of the Challenge is that of the library. -/
+/-- The recursion of the Challenge is the recursion over allowed clusters of lean4-phylogenetics. -/
 theorem recValue_eq (wt : Finset L → Finset L → Finset L → ℝ) (X : Finset (Finset L))
-    (A : Finset L) : recValue wt X A = AstralIII.recValue wt X A := by
+    (A : Finset L) : recValue wt X A = Phylogenetics.clusterValue wt X A := by
   induction h : #A using Nat.strong_induction_on generalizing A with
   | _ n ih =>
     by_cases h1 : #A = 1
-    · rw [recValue, ite_eq_left h1, AstralIII.recValue_of_card_eq_one wt X h1]
-    · rw [recValue, ite_eq_right h1, AstralIII.recValue_of_card_ne_one wt X h1,
+    · rw [recValue, ite_eq_left h1, Phylogenetics.clusterValue_of_card_eq_one wt X h1]
+    · rw [recValue, ite_eq_right h1, Phylogenetics.clusterValue_of_card_ne_one wt X h1,
         ← Finset.sup_attach (Phylogenetics.astralSplits X A) fun A' =>
-          AstralIII.recValue wt X A' + AstralIII.recValue wt X (A \ A') +
+          Phylogenetics.clusterValue wt X A' + Phylogenetics.clusterValue wt X (A \ A') +
             ((wt A' (A \ A') Aᶜ : ℝ) : WithBot ℝ)]
       refine Finset.sup_congr rfl fun A' _ => ?_
       have hA' := Phylogenetics.card_lt_of_mem_astralSplits A'.2

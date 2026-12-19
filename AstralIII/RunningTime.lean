@@ -89,9 +89,9 @@ private theorem rt_card_Y_le_allowed (X : Finset (Finset L)) :
 /-- **Kane and Tao's bound for `Y`** (`kane-tao`, "ASTRAL-I and ASTRAL-II algorithms": "A recent
 result by Kane and Tao [28] ... proved that `|Y| ≤ |X|^{3/log₃(27/4)}`"). -/
 theorem card_Y_le (X : Finset (Finset L)) :
-    (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (3 / External.KaneTao2017.p) := by
+    (#(Y X) : ℝ) ≤ (#X : ℝ) ^ (3 / Kane2017.p) := by
   -- `(A', A - A', L - A) ↦ (A', A - A', A)` maps `Y` into the partition triples of `X`
-  have h : #(Y X) ≤ #(External.KaneTao2017.partitionTriples X) := by
+  have h : #(Y X) ≤ #(Kane2017.partitionTriples X) := by
     refine card_le_card_of_injOn (fun t => (t.1, t.2.1, t.2.2ᶜ)) (fun t ht => ?_)
       (fun t _ t' _ h => ?_)
     · obtain ⟨⟨A, A'⟩, hp, rfl⟩ := mem_image.1 (mem_coe.1 ht)
